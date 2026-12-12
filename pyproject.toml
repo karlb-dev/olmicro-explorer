@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "olmicro-explorer"
+version = "0.1.0"
+description = "Experiments and interactive reports for understanding Olmicro models"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[project.scripts]
+olmicro-explorer = "olmicro_explorer.__main__:main"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"*" = ["*.html", "*.css", "*.js", "*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.sh"]

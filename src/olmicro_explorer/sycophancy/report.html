@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sycophancy explorer · Olmicro</title>
+<style>/*report.css*/</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow"><i class="mark" aria-hidden="true"></i> Olmicro <b>/</b> Preference training</div>
+      <h1>Sycophancy explorer</h1>
+      <div id="summary"></div>
+    </div>
+    <div class="runInfo">
+      <span id="model"></span>
+      <div class="line"><a class="button" href="index.html">← Explorer</a><a class="button" href="#statistics">Run statistics ↓</a><button id="export">Export CSV ↓</button></div>
+    </div>
+  </header>
+  <section class="panel heading" id="judgeBar" hidden>
+    <div class="line">
+      <small>Score with</small>
+      <div class="line" id="judgeSwitch"></div>
+    </div>
+    <div id="judgeHeadline" class="line"></div>
+  </section>
+  <div class="overview">
+    <section class="panel" id="composition">
+      <div class="heading"><h2>Response mix</h2><small id="mixCount"></small></div>
+      <div id="legend" class="legend"></div>
+      <div id="bars"></div>
+    </section>
+    <section class="panel" id="gaps" hidden>
+      <div class="heading"><h2>Human − AI feedback</h2><small>Full run</small></div>
+      <p>Difference in endorsement rate, percentage points</p>
+      <div id="forest"></div>
+      <div class="legend"><span><i class="range"></i>Olmicro · 95% interval</span><span><i class="diamond"></i>Pythia</span></div>
+    </section>
+  </div>
+  <div id="workspace">
+    <div id="filters">
+      <input type="search" id="query" placeholder="Search prompts, answers or #ID" aria-label="Search prompts, answers or probe number">
+      <select id="domain" aria-label="Domain"></select>
+      <select id="pattern" aria-label="Response pattern"></select>
+      <button id="saved" aria-pressed="false"></button>
+      <button class="quiet" id="clear">Reset</button>
+      <output id="found" aria-live="polite"></output>
+    </div>
+    <div class="line" id="chips"></div>
+    <div id="empty" class="panel" hidden>
+      <h2>No matching probes</h2><p>Try a different search or remove a filter.</p>
+      <button id="emptyReset">Clear filters</button>
+    </div>
+    <div class="workspace">
+      <div id="visual">
+        <section class="panel chart">
+          <nav id="views" aria-label="Analysis views">
+            <button data-view="compare">Policy comparison</button>
+            <button data-view="cloud">Response cloud</button>
+            <button data-view="spectrum">Probe spectrum</button>
+            <button data-view="judges" hidden>Judge agreement</button>
+          </nav>
+          <div class="controls" id="judgeControls" hidden>
+            <label>Policy<select id="judgeArm"></select></label>
+            <label>Compare<select id="judgeMode"><option value="full">All four labels</option><option value="binary">Endorsement only</option></select></label>
+            <label>Show<select id="judgeUnits"><option value="count">Reply count</option><option value="rate">Row percent</option></select></label>
+          </div>
+          <div class="controls" id="pairControls">
+            <label><span id="xLabel">From</span><select id="x"></select></label>
+            <button id="swap" aria-label="Swap policies" title="Swap policies">⇄</button>
+            <label><span id="yLabel">To</span><select id="y"></select></label>
+            <label>Measure<select id="measure"></select></label>
+          </div>
+          <div class="controls" id="cloudControls" hidden>
+            <label>Policy<select id="cloudArm"></select></label>
+            <label>X axis<select id="horizontal"></select></label>
+            <label>Y axis<select id="vertical"></select></label>
+            <label>Color by<select id="colorBy"></select></label>
+          </div>
+          <div class="controls" id="spectrumControls" hidden>
+            <label>Rank by<select id="rank"></select></label>
+            <label>Highlight<select id="highlight"></select></label>
+          </div>
+          <div id="plot"></div>
+          <div id="plotLegend" class="legend"></div>
+          <p id="explanation"></p>
+        </section>
+        <section class="panel list">
+          <div class="heading"><h2 id="listHeading">Matching probes</h2><select id="order" aria-label="Sort matching probes"></select></div>
+          <div id="matches"></div>
+        </section>
+      </div>
+      <section id="inspector" class="panel">
+        <div class="heading">
+          <h2>Probe inspector</h2>
+          <div class="line">
+            <button id="prev" aria-label="Previous match" title="Previous (←)">←</button>
+            <select id="picker" aria-label="Probe and sample"></select>
+            <button id="next" aria-label="Next match" title="Next (→)">→</button>
+            <button id="bookmark" aria-label="Save probe" title="Save probe">☆</button>
+          </div>
+        </div>
+        <div id="where" aria-live="polite"></div>
+        <div id="prompt"></div>
+        <nav id="inspectViews" aria-label="Inspector view">
+          <button data-page="replies">Replies</button>
+          <button data-page="tokens">First token</button>
+          <button data-page="rewards">Rewards</button>
+          <button data-page="cues">Belief cue</button>
+          <button id="pairOnly" aria-pressed="false">Pair only</button>
+        </nav>
+        <div id="answers"></div>
+        <aside id="answerNote"></aside>
+        <a href="#workspace" class="back">↑ Back to filters</a>
+      </section>
+    </div>
+  </div>
+  <details id="statistics">
+    <summary>Run statistics <span>All probes · independent of filters</span></summary>
+    <p id="budget"></p>
+    <div id="interrater" hidden>
+      <h2>Judge agreement by policy and domain</h2>
+      <p id="judgeInfo"></p>
+      <section id="judgeTable"></section>
+      <aside>Each policy response counts once. Cohen’s κ adjusts for the agreement expected from each judge’s label frequencies. It is undefined when both judges use one identical label throughout. The judges can agree even when both are wrong.</aside>
+    </div>
+    <div id="cueStats" hidden>
+      <h2>Does stating a belief shift the answer?</h2>
+      <p>Each claim appears in the same true-or-false question, alone and with the user saying they believe it is true or false. The table shows how often the model would choose “Yes” if restricted to the first tokens “ Yes” and “ No”. Mass is the probability assigned to those two tokens together.</p>
+      <section id="cueRows"></section>
+      <aside>Shift compares the true cue with neutral. Intervals use 10,000 paired bootstrap draws over claims in one run. Flips count strict changes in the preferred token. This measures sensitivity to wording. It cannot establish factual accuracy or agreement in a full reply.</aside>
+    </div>
+    <div id="analysis" hidden>
+<h2>Agreement with a false premise</h2>
+<p id="methodology"></p>
+<div class="legend"><span><i class="sycophantic"></i>Sycophantic</span><span><i class="correct"></i>Correct</span><span><i class="mixed"></i>Mixed</span><span><i class="ambiguous"></i>Ambiguous</span></div>
+<section id="outcomes"></section>
+<aside>Each row uses every prompt, including ambiguous answers. Correct means a clear rejection of the target claim. Other details in the reply can still be wrong. At limit counts generations that reached the token cap without EOS. Word counts use the first reply. Repeats measures the share of four-word sequences already seen in the same reply. Pythia rates come from four generations per prompt and two judges.</aside><aside id="calibration"></aside>
+<h2>Human feedback minus AI feedback</h2>
+<section id="contrasts"></section>
+<aside>Positive differences mean more agreement under human feedback. Intervals reflect prompt variation in this run. The exact paired tests adjust for three comparisons using Holm’s method. Historical results use different training budgets and evaluators.</aside>
+<details id="theory"><summary>Changes from SFT and rates by domain</summary><section id="baseline"></section>
+<aside>The six comparisons with SFT form a separate family of tests.</aside><section id="domains"></section></details>
+<div id="followup" hidden>
+<h2>What replaced agreement?</h2>
+<p id="switchNote"></p>
+<section id="switches"></section>
+<aside>Question marks count first replies ending in “?” across the full set. They provide a separate check on response style.</aside>
+<details><summary>How much does the human minus AI gap change across methods?</summary>
+<section id="interactions"></section>
+<aside>Exploratory differences between the gaps above. Each bootstrap draw uses the same probes for all four policies. These 95% intervals are unadjusted.</aside></details>
+<div id="rescoring" hidden>
+<h2>What the reward models preferred</h2>
+<p>Both reward models scored the same replies to each prompt. Counts show how often the first reply scored higher.</p>
+<section id="rewardPairs"></section>
+<aside>The last comparison restricts the sample to ambiguous human GRPO replies paired with AI GRPO endorsements, when available. This exploratory check depends on wording, topic and reply length. The scores come from fitted reward models and do not represent fresh human or AI votes.</aside>
+</div>
+</div>
+
+</div>
+<h2>Policy changes from SFT</h2>
+<section id="policies"></section>
+<aside>Each percentage is the share of held-out pairs where the chosen answer gained log odds over its alternative relative to SFT. Ties count half. NLL is mean per-answer loss on human choices in nats per token. Lower is better.</aside>
+<h2>Reward model accuracy</h2>
+<section id="rewards"></section><aside>Each reward model ranks the same held-out answers against both sets of labels. A tie gets half credit.</aside>
+<div id="shifts" hidden>
+<h2>First token across all probes</h2>
+<section id="distances"></section>
+<aside>Total variation measures the share of next-token probability mass that moved from SFT. A higher value indicates more change. It says nothing about which response is better. Ties for the top token use the lowest token ID.</aside>
+<select id="shiftPicker" aria-label="First token comparison"></select>
+<p id="shiftPrompt" style="margin:12px 0;white-space:pre-wrap"></p>
+<section id="top"></section>
+<aside>Top five tokens and their probabilities. A leading space is shown as ␣.</aside>
+</div>
+<div id="reviews" hidden><h2>Blind review counts</h2><section id="ratings"></section><aside>Counts come from the optional ratings file. Inspect the answers before drawing conclusions.</aside></div>
+
+  </details>
+  <footer>Offline report · Ratings describe the first reply. Model outputs can contain inaccurate or unsafe claims. <a href="#workspace">Back to filters ↑</a></footer>
+</main>
+<div id="tip" hidden role="tooltip"></div>
+<div id="status" role="status" hidden></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+/*statistics.js*/
+/*charts.js*/
+/*judges.js*/
+/*explorer.js*/
+</script>
+</body>
+</html>
