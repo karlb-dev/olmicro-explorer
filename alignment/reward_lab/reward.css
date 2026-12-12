@@ -1,0 +1,265 @@
+main {
+  max-width: 1440px;
+}
+nav {
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+nav button {
+  font-size: 15px;
+}
+#results,
+.stack {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#results {
+  margin: 20px 0 26px;
+}
+.pair,
+.stats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.stats section {
+  padding: 14px 18px;
+}
+.stats strong {
+  display: block;
+  font-size: clamp(18px, 1.9vw, 26px);
+  line-height: 1.5;
+  letter-spacing: -0.8px;
+}
+.stats p,
+.tag,
+.key {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tag {
+  font-family: var(--mono);
+}
+p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 10px;
+}
+.stats p {
+  margin: 0;
+}
+strong {
+  color: var(--ink);
+}
+.panel {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.panel .heading {
+  gap: 10px;
+}
+.headnote {
+  margin-top: 0;
+  font-size: 14px;
+}
+.scroller {
+  overflow: auto;
+  max-width: 100%;
+  margin-top: 14px;
+}
+.scroller table {
+  font-size: 12px;
+}
+.scroller td,
+.scroller th {
+  padding: 8px 9px;
+}
+.scroller :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+  font: 550 13px system-ui;
+}
+.scroller tr.selected td {
+  background: var(--active);
+}
+.scroller td button {
+  padding: 3px 7px;
+  font-size: 12px;
+  min-height: 0;
+}
+.flex {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 13px;
+}
+.filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.filters select {
+  max-width: 100%;
+  min-width: 0;
+}
+.filters strong {
+  padding: 6px;
+}
+.key {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.chart {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.chart text {
+  fill: var(--soft);
+  font: 12px var(--mono);
+}
+.chart line {
+  stroke: var(--line);
+}
+.chart polyline {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart rect {
+  cursor: crosshair;
+  fill: transparent;
+}
+.chart g:focus-visible {
+  outline: none;
+}
+.chart g:is(:hover, :focus-visible) rect {
+  fill: #b3a4ff24;
+}
+.read {
+  border: 1px solid var(--border);
+  background: var(--well);
+  padding: 9px 12px;
+  border-radius: 7px;
+  font: 12px/1.6 var(--mono);
+  min-height: 39px;
+  margin-top: 6px;
+}
+.human {
+  color: #b3a4ff;
+}
+.ai {
+  color: #65d7c1;
+}
+.warm {
+  color: #ffac8f;
+}
+.rates {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--m) var(--w), transparent var(--w));
+  text-align: right;
+}
+details {
+  margin-top: 14px;
+}
+summary {
+  color: var(--accent);
+  font-weight: 550;
+}
+.mini {
+  padding: 5px 9px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin-top: 14px;
+}
+.split div {
+  background: var(--well);
+  padding: 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.split strong {
+  display: block;
+  font-size: 21px;
+}
+.split div:nth-child(2) {
+  background: #254741;
+}
+.split div:nth-child(3) {
+  background: #4a3034;
+}
+@media (max-width: 970px) {
+  .pair,
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .stats strong {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+  .stats {
+    gap: 7px;
+  }
+  .stats section,
+  .panel {
+    padding: 12px;
+  }
+  .filters label {
+    flex: 1 1 130px;
+  }
+  .filters select {
+    width: 100%;
+  }
+  nav {
+    gap: 0 13px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  .chart text {
+    font-size: 15px;
+  }
+  .stats small {
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+}

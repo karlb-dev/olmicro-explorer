@@ -1,0 +1,208 @@
+#tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+#tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--accent);
+}
+#settings label {
+  max-width: 100%;
+}
+#settings select {
+  max-width: 100%;
+}
+#cards > div {
+  background: linear-gradient(125deg, var(--panel) 75%, #23243d);
+}
+#cards > div:nth-child(2) b {
+  color: var(--correct);
+}
+#cards > div:nth-child(3) b {
+  color: #c4baff;
+}
+#cards small {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+#inspect {
+  margin-bottom: 16px;
+}
+#inspectTitle {
+  margin: 0;
+}
+#detail p {
+  overflow-wrap: anywhere;
+}
+.heat {
+  display: grid;
+  grid-template-columns: minmax(70px, 1.25fr) repeat(
+      var(--n),
+      minmax(min-content, 1fr)
+    );
+  align-items: stretch;
+  gap: 4px;
+  min-width: 335px;
+}
+.heat div,
+.heat button {
+  font: 12px var(--mono);
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  text-align: center;
+  padding: 10px 1px;
+  line-height: 1.4;
+}
+.heat .axis {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 5px 2px;
+}
+.heat button {
+  border: 2px solid transparent;
+  white-space: nowrap;
+}
+.heat button:hover,
+.heat button[aria-pressed="true"] {
+  border-color: #fff;
+}
+.equation {
+  background: var(--well);
+  border-radius: 7px;
+  padding: 11px;
+  font: 13px/1.6 var(--mono);
+  color: var(--ink);
+}
+.lane {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 3px;
+  margin: 12px 0 6px;
+  height: 142px;
+  align-items: end;
+  border-bottom: 1px solid var(--border);
+}
+.lane button {
+  border-radius: 4px 4px 0 0;
+  min-height: 6px;
+  padding: 0;
+  width: 100%;
+  border: 0;
+}
+.lane button:focus,
+.lane button:hover,
+.lane button[aria-pressed="true"] {
+  outline: 2px solid white;
+}
+.callout {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 12px;
+  background: var(--well);
+}
+.barline {
+  display: grid;
+  grid-template-columns: 100px 1fr 64px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin: 9px 0;
+}
+.barline b {
+  text-align: right;
+  font-family: var(--mono);
+}
+.barline i {
+  height: 13px;
+  display: block;
+  position: relative;
+  background: #242d43;
+  border-radius: 4px;
+}
+.barline i:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  width: 1px;
+  background: var(--muted);
+}
+.barline em {
+  position: absolute;
+  height: 100%;
+  border-radius: 3px;
+}
+.sweep {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  margin: 8px 0;
+}
+.sweep button,
+.sweep span {
+  padding: 8px 3px;
+  text-align: center;
+  border: 1px solid transparent;
+  font: 12px var(--mono);
+  border-radius: 5px;
+}
+.sweep button:hover {
+  border-color: #fff;
+}
+.pathChart text {
+  fill: var(--muted);
+}
+#detail summary {
+  color: var(--accent);
+}
+#detail details {
+  margin: 10px 0;
+  padding: 7px;
+  background: var(--panel);
+}
+#detail small {
+  display: block;
+}
+#detail .raw {
+  white-space: pre-wrap;
+}
+.line {
+  flex-wrap: wrap;
+}
+table span.delta {
+  font-weight: 600;
+}
+#detail mark {
+  color: var(--bg);
+  background: var(--correct);
+  border-radius: 3px;
+}
+@media (max-width: 540px) {
+  .heat {
+    min-width: 260px;
+    gap: 2px;
+    grid-template-columns: 62px repeat(var(--n), minmax(min-content, 1fr));
+  }
+  .heat div,
+  .heat button,
+  .heat .axis {
+    font-size: 10px;
+  }
+  .sweep {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #cards b {
+    font-size: 19px;
+  }
+  #cards small {
+    letter-spacing: 0;
+  }
+  .barline {
+    grid-template-columns: 78px 1fr 59px;
+  }
+  .lane {
+    gap: 2px;
+  }
+}

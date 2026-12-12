@@ -1,0 +1,282 @@
+#settings,
+#tools {
+  gap: 12px;
+  margin: 18px 0;
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+}
+label select,
+label input {
+  width: 100%;
+}
+#tools label:first-child {
+  flex: 1;
+}
+#cards,
+.split,
+.inspect {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 15px 0;
+}
+#cards > div {
+  background: var(--panel);
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+#cards small {
+  letter-spacing: 0.5px;
+}
+#cards b {
+  display: block;
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+#cards p {
+  font-size: 12px;
+}
+.split {
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+}
+.inspect {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  margin-bottom: 0;
+}
+.panel h2 {
+  margin-bottom: 7px;
+}
+.panel p,
+details p {
+  font-size: 13px;
+  margin: 6px 0 11px;
+}
+#list {
+  max-height: 480px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  border-bottom-color: var(--border);
+  gap: 10px;
+  background: none;
+  padding: 10px 9px;
+}
+#list button:hover {
+  background: var(--raised);
+}
+#list button[aria-pressed="true"] {
+  background: var(--active);
+  border-color: var(--accent);
+}
+#list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#list b {
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+#detail {
+  border-radius: 10px;
+  background: var(--well);
+  min-width: 0;
+  padding: 17px;
+  overflow-wrap: anywhere;
+}
+#detail h3 {
+  font-size: 15px;
+  margin: 6px 0;
+}
+#detail .raw,
+.prompt {
+  white-space: pre-wrap;
+  color: var(--ink);
+  padding: 9px 11px;
+  border-left: 2px solid var(--accent);
+  background: var(--panel);
+  border-radius: 4px;
+}
+#detail .prompt {
+  font: 13px/1.6 var(--mono);
+}
+#detail .answer {
+  color: var(--correct);
+}
+.note {
+  padding: 5px 12px;
+  border-left: 2px solid var(--accent);
+}
+.wrap {
+  overflow: auto;
+  margin: 12px 0;
+}
+th,
+td {
+  padding: 7px 8px;
+}
+table {
+  font-size: 12px;
+}
+th:first-child,
+td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+}
+th:first-child {
+  background: var(--raised);
+}
+tr.selected,
+tr.selected td:first-child {
+  background: #2b2849;
+}
+td button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  min-height: 28px;
+  padding: 3px 7px;
+  font-family: system-ui, sans-serif;
+}
+.cell {
+  display: block;
+  padding: 2px 5px;
+  background: linear-gradient(
+    90deg,
+    #29495a var(--amt),
+    transparent var(--amt)
+  );
+  border-radius: 4px;
+}
+.pathChart {
+  width: 100%;
+  display: block;
+  max-height: 235px;
+}
+.pathChart text {
+  font: 11px var(--mono);
+  fill: var(--muted);
+}
+.pathChart [data-arm] {
+  cursor: pointer;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 12px;
+}
+.tracks {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 66px;
+  gap: 8px;
+  align-items: center;
+  font: 12px var(--mono);
+  margin: 11px 0;
+}
+.tracks i {
+  border-radius: 3px;
+  background: var(--well);
+  display: block;
+  height: 10px;
+}
+.tracks i b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.tracks span:last-child {
+  text-align: right;
+}
+#detail .row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.step {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+.green {
+  color: var(--correct);
+}
+.red {
+  color: var(--sycophantic);
+}
+.accent {
+  color: var(--accent);
+}
+#method {
+  max-width: 1080px;
+}
+@media (max-width: 1060px) {
+  .split,
+  .inspect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #list {
+    max-height: 252px;
+  }
+  #cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  main {
+    padding: 16px 11px;
+  }
+  #cards {
+    gap: 7px;
+  }
+  #cards > div {
+    padding: 10px;
+  }
+  #cards b {
+    font-size: 21px;
+  }
+  .panel,
+  #detail {
+    padding: 12px;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+  #tools label,
+  #settings label {
+    min-width: 100%;
+  }
+  .tracks {
+    grid-template-columns: 87px minmax(0, 1fr) 60px;
+    font-size: 11px;
+  }
+  #list {
+    max-height: 200px;
+  }
+  th,
+  td {
+    padding: 6px 5px;
+  }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transfer lab · Olmicro 3B</title>
+<style>/*../report.css*/
+/*page.css*/</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="eyebrow"><span class="mark"></span>OLMICRO 3B <b>/</b> SEED 1337</div>
+<h1>Transfer lab</h1><p>Trace a change in behavior from a training choice to a single question.</p></div>
+<div class="line"><a class="button" href="index.html">← Explorer</a>
+<a class="button" href="qualities.html">Policy tests ↗</a>
+<a class="button" href="mechanics.html">Layers &amp; steering ↗</a>
+<button id="export">Export visible items ↓</button></div>
+</header>
+<nav id="tabs" aria-label="Experiment">
+<button data-tab="patches">01 · Attention patches</button>
+<button data-tab="evidence">02 · Evidence check</button>
+<button data-tab="swaps">03 · Adapter swaps</button>
+</nav>
+<section id="intro"></section>
+<div id="controls" class="line"></div>
+<div class="pair"><section class="panel" id="major"></section><section class="panel" id="minor"></section></div>
+<section class="panel" id="drill">
+<div class="heading"><h2>Inspect individual questions</h2><small id="count" aria-live="polite"></small></div>
+<div class="line" id="filters"></div>
+<div id="inspect">
+<div><div id="guide"></div><div id="examples" role="group" aria-label="Filtered questions"></div></div>
+<article id="detail"></article>
+</div>
+</section>
+<section id="notes"></section>
+<footer><span>Exploratory · one training seed · uncertainty intervals cover sampled items only</span>
+<a href="transfer/summary.json" download>Summary JSON ↓</a></footer>
+<p id="credit">Selected passages and questions from <a href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0</a>, Rajpurkar, Jia &amp; Liang (2018). This selection is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</main>
+<script>const D = /*DATA*/;</script>
+<script>/*page.js*/</script>
+</body></html>

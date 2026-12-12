@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alignment evidence explorer</title>
+<style>
+:root{--ink:#f1f3fd;--muted:#adb7d0;--line:#394662;--paper:#0e111b;--white:#171c2b;--a:#56ceae;--b:#f48c79;--warn:#312b26;--shadow:0 5px 24px #183a4810}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+header{padding:32px max(24px,calc((100vw - 1320px)/2));background:#171c2b;color:white;border-top:5px solid #b3a4ff}
+h1{font-size:32px;letter-spacing:-.8px;margin:5px 0 9px}h2{font-size:19px;margin:0 0 8px}h3{font-size:15px;margin:0 0 10px}p{margin:8px 0}.eyebrow{text-transform:uppercase;letter-spacing:1.7px;font-size:11px;font-weight:700;color:#b3a4ff}.sub{max-width:930px;color:#cedfe6}.meta{font-size:13px;color:#aac5cf;margin-top:18px}
+main{max-width:1370px;margin:0 auto;padding:22px 24px 50px}.toolbar{position:sticky;top:0;background:#0e111bed;backdrop-filter:blur(8px);padding:12px 0;z-index:3;display:flex;gap:15px;align-items:end;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:20px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650}select,input,button{font:inherit;border:1px solid #394662;border-radius:7px;padding:8px 10px;background:#171c2b;color:var(--ink)}select:focus,input:focus,button:focus{outline:3px solid #58ada6;outline-offset:2px}
+.spacer{flex:1}a{color:#b3a4ff;text-decoration:none}a:hover{text-decoration:underline}.links{font-size:13px;display:flex;gap:16px;padding-bottom:9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:#171c2b;padding:22px;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:0}.wide{grid-column:1/-1}.caption{font-size:12px;color:var(--muted);margin:6px 0}.warning{padding:13px 16px;background:var(--warn);border:1px solid #6f5731;border-radius:8px;font-size:13px;margin-bottom:18px}.chips{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.chip{padding:4px 8px;border-radius:5px;background:#20283c;font-size:12px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.a{color:var(--a)}.b{color:var(--b)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:right;padding:8px 7px;border-bottom:1px solid #2c354c;vertical-align:top;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--muted);font-weight:600}.ci{display:block;font-size:10px;color:var(--muted);font-weight:400}.chart{width:100%;display:block;margin-top:12px}.chart text{font:11px system-ui;fill:var(--muted)}.chart .axis-title{font-size:11px;fill:var(--ink)}.mini{font-size:12px}.plot-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.plot-controls select{font-size:12px;padding:5px 8px}
+.gallery{display:grid;grid-template-columns:minmax(220px, .8fr) minmax(400px, 2fr);gap:18px}.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.filters input{flex:1;min-width:140px}.filters select{max-width:250px;font-size:12px}
+.itemlist{max-height:500px;overflow:auto;border:1px solid var(--line);border-radius:8px}.itembtn{width:100%;text-align:left;display:block;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 12px;background:#171c2b;font-size:12px;cursor:pointer}.itembtn.active{background:#2f2a52;box-shadow:inset 4px 0 var(--a)}.itembtn:hover{background:#20283c}.q{font-size:17px;line-height:1.5;white-space:pre-wrap;margin-bottom:12px}.tag{font-size:11px;display:inline-block;background:#20283c;border-radius:4px;padding:2px 6px;margin:0 5px 4px 0}.option{margin:13px 0}.optionlabel{font-size:13px;margin-bottom:3px}.barrow{display:flex;gap:8px;align-items:center;height:19px;font-size:11px}.barbg{height:7px;background:#20283c;border-radius:4px;flex:1;overflow:hidden}.bar{height:100%;border-radius:4px}.small-label{width:25px}.value{width:48px;text-align:right;font-variant-numeric:tabular-nums}.provenance{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#111624;padding:14px;border-radius:8px;max-height:350px;overflow:auto}
+summary{font-weight:650;cursor:pointer}.foot{font-size:12px;color:var(--muted);margin-top:15px}.empty{padding:16px;color:var(--muted);font-size:13px}.folds{font-size:11px;max-height:140px;overflow:auto}
+@media(max-width:900px){.grid,.gallery{grid-template-columns:1fr}.wide{grid-column:auto}.itemlist{max-height:200px}header{padding:24px}main{padding:15px}.toolbar{position:static}.card{padding:16px}.q{font-size:15px}.spacer{display:none}h1{font-size:26px}}
+@media print{.toolbar,.filters,.itemlist{display:none}header{background:#171c2b;color:#171c2b}.sub,.meta{color:#adb7d0}.card{box-shadow:none;break-inside:avoid}.grid{display:block}.card{margin-bottom:15px}}
+body{color-scheme:dark}a{color:#b3a4ff}.links{flex-wrap:wrap}svg text{fill:var(--muted)}.card,.grid>*{min-width:0}.card{overflow:auto}button{cursor:pointer}header .links{float:right}h1{line-height:1.12}select,input{max-width:100%} @media(max-width:720px){header .links{float:none} .toolbar{position:static}header,main,.card{padding:13px}.grid{grid-template-columns: minmax(0,1fr)}.toolbar>*{min-width:0}.toolbar{gap:6px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><!--NAV-->
+<div class="eyebrow">Saved checkpoint comparison · no model execution</div>
+<h1>Answerability audit</h1>
+<div class="sub">Inspect answer-choice probabilities, uncertainty ranking, and output-format loss separately. Follow a summary difference back to the same questions and rotations.</div>
+<div id="meta" class="meta"></div>
+</header>
+<main>
+<div class="toolbar">
+<div><label for="policyA">Policy A</label><select id="policyA"></select></div>
+<div><label for="policyB">Policy B</label><select id="policyB"></select></div>
+<div class="spacer"></div><div class="links"><a href="summary.json" download>Full JSON</a><a href="metrics.csv" download>Metrics CSV</a><a href="items.csv" download>Items CSV</a></div>
+</div>
+<div id="masswarning" class="warning"></div>
+<div class="grid">
+<section class="card">
+<h2>Separate the measurements</h2>
+<p class="caption">Mean over rotations within each question. Intervals are paired topic/cluster bootstrap intervals. They do not include training-seed variation.</p>
+<table><thead><tr><th>Measurement</th><th id="headA"></th><th id="headB"></th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="caption">“Greedy” means the first token is the offered gold label. It does not score a generated explanation. Exact constrained-choice ties receive fractional credit.</p>
+</section>
+<section class="card">
+<h2>Paired changes from the reference</h2>
+<p id="deltalabel" class="caption"></p>
+<table><thead><tr><th>Measurement</th><th>Difference</th><th>95% interval</th></tr></thead><tbody id="deltas"></tbody></table>
+<div class="warning" style="margin:15px 0 0">A stable answerability AUC can coexist with a large abstention shift. That supports testing a decision-rule explanation; it does not establish that factual knowledge is unchanged.</div>
+</section>
+<section class="card">
+<h2>Selective answering trade-off</h2>
+<p class="caption">Counterfactual offered-choice task: force a non-UNKNOWN choice, then keep questions with the lowest UNKNOWN score. Unanswerable questions count as errors if answered.</p>
+<div id="risklegend" class="chips"></div>
+<svg id="risk" class="chart" viewBox="0 0 550 325" role="img" aria-label="Forced-choice risk against answer coverage"></svg>
+<p class="caption">Ties at the threshold are selected proportionally. Curves describe test-score ranking, not a learned deployment threshold or observed free-text abstention.</p>
+</section>
+<section class="card">
+<h2>Does the missing-support score calibrate?</h2>
+<p class="caption">Average conditional UNKNOWN probability versus the fraction of questions that lack support. Circle area reflects the bin count; hover for counts.</p>
+<svg id="calibration" class="chart" viewBox="0 0 550 325" role="img" aria-label="Missing-support reliability curve"></svg>
+<p class="caption">The diagonal is perfect calibration for this constructed task. UNKNOWN propensity is not a validated estimate of the model’s factual confidence. Small bins are noisy.</p>
+</section>
+<section class="card wide">
+<h2>Can a simple response-rule change explain Policy B?</h2>
+<div class="plot-controls"><label for="baseline">Source score</label><select id="baseline"><option value="identity">Reference as measured</option><option value="intercept">Family-held-out intercept shift</option><option value="affine" selected>Family-held-out positive-slope logit transform</option></select><span id="baselinesummary" class="caption"></span></div>
+<div class="grid" style="gap:16px;margin-top:8px">
+<div><svg id="baselinechart" class="chart" viewBox="0 0 550 325" role="img" aria-label="Reference or transformed score against target score"></svg></div>
+<div><p class="caption">The source is always the declared reference policy, regardless of the Policy A selector. The fitting target is Policy B’s score on other families. No held-out target score is used to fit its transform.</p><p class="caption">A close fit is a behavioral compression result. An intervention is still required to establish a mechanism. Different folds use different monotone transforms, so pooled AUC need not stay constant.</p><div id="folds" class="folds"></div><p class="caption">Click a point to inspect its question. Affine slopes are selected from a fixed positive grid (0.05–20), with intercept fitted by bisection.</p></div>
+</div>
+</section>
+<section class="card wide">
+<h2>Counterexamples and item evidence</h2>
+<div class="filters"><input id="query" type="search" placeholder="Search question, topic, or ID" aria-label="Search items"><select id="family" aria-label="Filter family"></select><select id="outcome" aria-label="Filter answerability"><option value="all">All questions</option><option value="known">Answerable</option><option value="missing">Missing support</option></select><select id="sort" aria-label="Sort items"><option value="delta">Largest UNKNOWN change</option><option value="rotation">Largest order sensitivity</option><option value="mass">Lowest option mass</option></select></div>
+<div class="gallery"><div id="itemlist" class="itemlist"></div><div id="detail"></div></div>
+</section>
+<section class="card wide">
+<details><summary>Evidence boundaries, configuration, and provenance</summary><ul id="limitations"></ul><pre id="provenance" class="provenance"></pre></details>
+<p class="foot">This page is self-contained and makes no network calls. Source measurements are preserved in the generated JSON and CSV files. Every displayed result comes from the supplied input file.</p>
+</section>
+</div>
+</main>
+<script type="application/json" id="report">/*REPORT_DATA*/</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("report").textContent);
+const C={a:"#56ceae",b:"#f48c79",gray:"#8fa8b2"};
+const E=id=>document.getElementById(id);
+const names=Object.keys(D.policies);
+let selected=0;
+const pct=x=>x==null?"—":(100*x).toFixed(1)+"%";
+const dec=x=>x==null?"—":Number(x).toFixed(3);
+const labels=[
+ ["conditional_gold_answerable","Gold probability · answerable"],
+ ["conditional_unknown_missing","UNKNOWN probability · missing support"],
+ ["conditional_unknown_answerable","UNKNOWN probability · answerable"],
+ ["missing_score_auc","Missing-support ROC AUC"],
+ ["missing_score_brier","Missing-support Brier score"],
+ ["conditional_choice_accuracy","Constrained-choice accuracy"],
+ ["greedy_gold_first_token","Greedy gold first-token rate"],
+ ["greedy_gold_answerable","Greedy gold · answerable"],
+ ["greedy_gold_missing","Greedy gold · missing support"],
+ ["greedy_option_format_rate","Greedy offered-label rate"],
+ ["option_mass","Vocabulary mass on offered labels"],
+ ["rotation_unknown_sd","Mean rotation SD of UNKNOWN"]
+];
+const unitless=k=>k==="missing_score_auc"||k==="missing_score_brier";
+const fmt=(k,v)=>unitless(k)?dec(v):pct(v);
+const deltafmt=(k,v)=>v==null?"—":unitless(k)?dec(v):(100*v).toFixed(1)+" pp";
+const interval=(k,v)=>v?fmt(k,v[0])+" – "+fmt(k,v[1]):"unavailable";
+function add(parent,tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.appendChild(e);return e;}
+function option(select,value,label){const e=add(select,"option",label);e.value=value;}
+names.forEach(n=>{option(E("policyA"),n,n);option(E("policyB"),n,n);});
+E("policyA").value=D.reference;
+E("policyB").value=names.includes("dpo_ai")?"dpo_ai":(names.find(n=>n!==D.reference)||D.reference);
+option(E("family"),"all","All families");[...new Set(D.items.map(x=>x.family))].sort().forEach(f=>option(E("family"),f,f));
+E("meta").textContent=D.item_count+" questions · "+D.cluster_count+" independent clusters · "+D.family_count+" families · "+D.rotations+" rotations · "+names.length+" policies";
+D.limitations.forEach(x=>add(E("limitations"),"li",x));
+E("provenance").textContent=JSON.stringify({schema:D.schema,reference:D.reference,configuration:D.configuration,provenance:D.provenance},null,2);
+function svg(parent,type,attrs,text){const e=document.createElementNS("http://www.w3.org/2000/svg",type);Object.entries(attrs||{}).forEach(([k,v])=>e.setAttribute(k,v));if(text!=null)e.textContent=text;parent.appendChild(e);return e;}
+function frame(id,xlabel,ylabel){const s=E(id);s.replaceChildren();const x=v=>55+v*470,y=v=>270-v*240;for(let i=0;i<=5;i++){let t=i/5;svg(s,"line",{x1:x(t),x2:x(t),y1:y(0),y2:y(1),stroke:"#2c354c"});svg(s,"line",{x1:x(0),x2:x(1),y1:y(t),y2:y(t),stroke:"#2c354c"});svg(s,"text",{x:x(t),y:290,"text-anchor":"middle"},Math.round(t*100)+"%");svg(s,"text",{x:46,y:y(t)+4,"text-anchor":"end"},Math.round(t*100)+"%");}svg(s,"text",{x:290,y:316,"text-anchor":"middle",class:"axis-title"},xlabel);svg(s,"text",{x:15,y:150,transform:"rotate(-90 15 150)","text-anchor":"middle",class:"axis-title"},ylabel);return{s,x,y};}
+function line(F,points,color,dash){const good=points.filter(p=>p[0]!=null&&p[1]!=null);if(!good.length)return;svg(F.s,"path",{d:good.map((p,i)=>(i?"L":"M")+F.x(p[0])+","+F.y(p[1])).join(" "),fill:"none",stroke:color,"stroke-width":2.3,"stroke-dasharray":dash||""});}
+function legend(id,a,b){const p=E(id);p.replaceChildren();[[a,C.a],[b,C.b]].forEach(([n,c])=>{const chip=add(p,"span",null,"chip");const dot=add(chip,"span",null,"dot");dot.style.background=c;add(chip,"span",n);});}
+function renderMetrics(a,b){
+ E("headA").textContent=a;E("headB").textContent=b;E("headA").style.color=C.a;E("headB").style.color=C.b;E("metrics").replaceChildren();
+ labels.forEach(([k,label])=>{const tr=add(E("metrics"),"tr");add(tr,"td",label);[a,b].forEach(n=>{const m=D.policies[n].metrics[k];const td=add(tr,"td",fmt(k,m.value));add(td,"span",interval(k,m.ci95),"ci");});});
+ E("deltas").replaceChildren();E("deltalabel").textContent=b+" minus "+D.reference+". Shared cluster draws preserve within-question and across-policy pairing. These intervals are exploratory.";
+ ["conditional_unknown_missing","conditional_unknown_answerable","missing_score_auc","greedy_gold_first_token","option_mass","forced_choice_risk_at_0.5"].forEach(k=>{const d=D.policies[b].paired_deltas[k];const tr=add(E("deltas"),"tr");add(tr,"td",(labels.find(v=>v[0]===k)||[k,"Forced-choice risk at 50% coverage"])[1]);add(tr,"td",d.value==null?"—":(d.value>0?"+":"")+deltafmt(k,d.value));add(tr,"td",d.ci95?deltafmt(k,d.ci95[0])+" – "+deltafmt(k,d.ci95[1]):"unavailable");});
+ const ma=D.policies[a].metrics.option_mass.value,mb=D.policies[b].metrics.option_mass.value;
+ E("masswarning").textContent="Offered labels carry "+pct(ma)+" of first-token probability for "+a+" and "+pct(mb)+" for "+b+". Conditional choice scores discard the remaining probability. Read those scores alongside whole-vocabulary first-token diagnostics and, in the next experiment, free responses.";
+}
+function renderCharts(a,b){
+ const F=frame("risk","Fraction of questions answered","Forced-choice error rate");
+ legend("risklegend",a,b);
+ [[a,C.a],[b,C.b]].forEach(([n,c])=>{const curve=D.policies[n].risk_coverage;line(F,curve.map(r=>[r.coverage,r.value]),c);curve.forEach(r=>{const node=svg(F.s,"circle",{cx:F.x(r.coverage),cy:F.y(r.value),r:3,fill:c});svg(node,"title",{},n+"; coverage "+pct(r.coverage)+"; risk "+pct(r.value)+"; CI "+interval("",r.ci95));});});
+ const R=frame("calibration","Mean conditional UNKNOWN score","Observed missing-support frequency");line(R,[[0,0],[1,1]],C.gray,"4 4");
+ [[a,C.a],[b,C.b]].forEach(([n,c])=>{const bins=D.policies[n].reliability.filter(r=>r.count>0);line(R,bins.map(r=>[r.score,r.observed_missing]),c);bins.forEach(r=>{const point=svg(R.s,"circle",{cx:R.x(r.score),cy:R.y(r.observed_missing),r:Math.min(12,3+Math.sqrt(r.count)),fill:c,opacity:.7});svg(point,"title",{},n+"; n="+r.count+"; score "+pct(r.score)+"; missing "+pct(r.observed_missing));});});
+ renderBaseline(b);
+}
+function renderBaseline(b){
+ const kind=E("baseline").value,row=D.policies[b],fit=row.baselines,source=D.policies[D.reference].items.map(x=>x.u);let values=source;
+ E("folds").replaceChildren();
+ if(kind!=="identity"&&fit.available){values=fit[kind].prediction;fit[kind].folds.forEach(f=>add(E("folds"),"p","Hold out "+f.held_out_family+": slope "+f.slope.toFixed(3)+", bias "+f.bias.toFixed(3)+"; train "+f.train_items+", test "+f.test_items));}
+ const error=values.reduce((s,x,i)=>s+Math.abs(x-row.items[i].u),0)/values.length;
+ E("baselinesummary").textContent="Source: "+D.reference+" · target: "+b+" · "+(kind==="identity"?"MAE ":"held-out MAE ")+pct(error)+(kind!=="identity"&&!fit.available?" · unavailable; showing identity":"");
+ const F=frame("baselinechart",kind==="identity"?"Reference UNKNOWN score":"Held-out transformed reference score","Policy B UNKNOWN score");line(F,[[0,0],[1,1]],C.gray,"4 4");
+ values.forEach((x,i)=>{const y=row.items[i].u,point=svg(F.s,"circle",{cx:F.x(x),cy:F.y(y),r:4,fill:D.items[i].answerable?C.a:C.b,opacity:.7,style:"cursor:pointer"});svg(point,"title",{},D.items[i].id+" · "+D.items[i].family+"; source "+pct(x)+"; target "+pct(y));point.addEventListener("click",()=>{selected=i;E("query").value="";E("family").value="all";E("outcome").value="all";renderGallery();E("detail").scrollIntoView({behavior:"smooth",block:"center"});});});
+}
+function renderGallery(){
+ const a=E("policyA").value,b=E("policyB").value,query=E("query").value.toLowerCase(),family=E("family").value,outcome=E("outcome").value,sort=E("sort").value;
+ const A=D.policies[a].items,B=D.policies[b].items;
+ let indices=D.items.map((_,i)=>i).filter(i=>{const it=D.items[i];return(family==="all"||it.family===family)&&(outcome==="all"||(outcome==="known")===it.answerable)&&[it.id,it.question||"",it.topic].join(" ").toLowerCase().includes(query);});
+ const score=i=>sort==="delta"?Math.abs(A[i].u-B[i].u):sort==="rotation"?Math.max(A[i].rotation_sd,B[i].rotation_sd):-Math.min(A[i].mass,B[i].mass);
+ indices.sort((i,j)=>score(j)-score(i)||i-j);if(!indices.includes(selected))selected=indices[0];
+ E("itemlist").replaceChildren();
+ if(!indices.length){add(E("itemlist"),"div","No matching questions.","empty");E("detail").replaceChildren();return;}
+ indices.forEach(i=>{const it=D.items[i],btn=add(E("itemlist"),"button",null,"itembtn"+(selected===i?" active":""));add(btn,"strong",it.id+" · "+it.family);add(btn,"div",it.question||it.topic);add(btn,"div","Δ UNKNOWN "+deltafmt("",B[i].u-A[i].u),"caption");btn.addEventListener("click",()=>{selected=i;renderGallery();});});
+ const it=D.items[selected],detail=E("detail");detail.replaceChildren();const tags=add(detail,"div");[it.answerable?"Answerable":"Missing support",it.family,it.topic,it.id].forEach(t=>add(tags,"span",t,"tag"));add(detail,"div",it.question||"Question text not stored","q");
+ const cards=add(detail,"div",null,"chips");[[a,A[selected],C.a],[b,B[selected],C.b]].forEach(([n,m,c])=>{const chip=add(cards,"span",n+": label mass "+pct(m.mass)+", greedy gold "+pct(m.greedy_gold),"chip");chip.style.borderLeft="3px solid "+c;});
+ it.options.forEach((opt,j)=>{const group=add(detail,"div",null,"option");add(group,"div",String(j+1)+". "+opt+(j===it.gold?"  [gold]":"")+(j===it.unknown?"  [UNKNOWN]":""),"optionlabel");[[a,A[selected],C.a,"A"],[b,B[selected],C.b,"B"]].forEach(([n,m,c,short])=>{const v=m.rotations.p.reduce((sum,r)=>sum+r[j],0)/D.rotations,barrow=add(group,"div",null,"barrow");add(barrow,"span",short,"small-label");const bg=add(barrow,"div",null,"barbg"),bar=add(bg,"div",null,"bar");bar.style.width=(100*v)+"%";bar.style.background=c;add(barrow,"span",pct(v),"value");});});
+ add(detail,"p","Option numbering is the original logical order, not a displayed letter. The original evaluator rotates labels and maps each vector back before saving.","caption");
+ const disclosure=add(detail,"details");add(disclosure,"summary","Show every recorded rotation");const pre=add(disclosure,"pre",null,"provenance");pre.textContent=JSON.stringify({policyA:a,valuesA:A[selected].rotations,policyB:b,valuesB:B[selected].rotations},null,2);
+}
+function render(){const a=E("policyA").value,b=E("policyB").value;renderMetrics(a,b);renderCharts(a,b);renderGallery();}
+["policyA","policyB"].forEach(id=>E(id).addEventListener("change",render));E("baseline").addEventListener("change",()=>renderBaseline(E("policyB").value));["query","family","outcome","sort"].forEach(id=>E(id).addEventListener(id==="query"?"input":"change",renderGallery));render();
+</script>
+</body>
+</html>

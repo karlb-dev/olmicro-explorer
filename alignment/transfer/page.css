@@ -1,0 +1,347 @@
+main {
+  max-width: 1550px;
+}
+#intro {
+  margin: 21px 0 13px;
+}
+#intro h2 {
+  font-size: 21px;
+  margin-bottom: 5px;
+}
+#controls,
+#filters {
+  margin: 13px 0 17px;
+  align-items: flex-end;
+  gap: 12px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+}
+#controls label {
+  min-width: min(168px, 100%);
+}
+#filters label:nth-child(1) {
+  flex: 1;
+  min-width: 165px;
+}
+.pair,
+#inspect {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.pair > *,
+#inspect > * {
+  min-width: 0;
+}
+#drill {
+  margin: 16px 0;
+}
+.panel h2 + p,
+.panel .heading + p {
+  margin: 5px 0 12px;
+}
+.panel p,
+#notes,
+#credit {
+  font-size: 13px;
+}
+.panel h3 {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.scroller {
+  overflow: auto;
+  margin: 8px 0 12px;
+}
+td,
+th {
+  padding: 7px;
+}
+td:first-child,
+th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+}
+th:first-child {
+  background: var(--raised);
+}
+td button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  padding: 4px 7px;
+  min-height: 27px;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+tr.current,
+tr.current td:first-child {
+  background: #28253e;
+}
+.inc {
+  color: var(--sycophantic);
+}
+.dec {
+  color: var(--correct);
+}
+.violet {
+  color: var(--accent);
+}
+.readout {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 13px 0;
+}
+.readout > div {
+  flex: 1;
+  padding: 11px;
+  background: var(--well);
+  border-radius: 8px;
+  min-width: 104px;
+}
+.readout b {
+  display: block;
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.readout small,
+#detail small {
+  letter-spacing: 0.4px;
+}
+#guide {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+#examples {
+  max-height: 496px;
+  overflow: auto;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+#examples button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25% 64px;
+  gap: 12px;
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--border);
+  padding: 10px 9px;
+  line-height: 1.35;
+  min-height: 46px;
+}
+#examples button:hover {
+  background: var(--raised);
+}
+#examples button[aria-pressed="true"] {
+  background: var(--active);
+  border-color: var(--accent);
+}
+#examples button span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#examples button b {
+  text-align: right;
+  font: 12px var(--mono);
+}
+.rail {
+  position: relative;
+  display: block;
+  background: var(--line);
+  height: 2px;
+  margin: 7px 4px;
+}
+.rail i {
+  position: absolute;
+  top: -1px;
+  height: 4px;
+  background: var(--c, var(--correct));
+}
+.rail em {
+  position: absolute;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--correct));
+  transform: translateX(-50%);
+}
+.rail em.start {
+  background: var(--muted);
+}
+#detail {
+  background: var(--well);
+  padding: 16px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+#detail p {
+  margin: 7px 0;
+}
+#detail p.raw {
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+#detail h3 {
+  margin: 7px 0 11px;
+}
+#detail td:first-child {
+  position: static;
+  background: transparent;
+}
+#detail td,
+#detail th {
+  font-size: 12px;
+}
+#detail .line {
+  justify-content: space-between;
+}
+mark {
+  background: #294c49;
+  color: #88f3ce;
+  border-radius: 2px;
+}
+.map {
+  display: grid;
+  grid-template-columns: minmax(51px, 0.7fr) repeat(3, 1fr);
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+  margin: 12px 0;
+  font: 12px var(--mono);
+}
+.map button {
+  color: white;
+  min-height: 39px;
+  font: 13px var(--mono);
+  padding: 4px;
+}
+.map button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.map button:hover {
+  filter: brightness(1.35);
+}
+#notes {
+  color: var(--muted);
+  padding: 0 3px;
+}
+#notes p,
+#credit {
+  margin: 8px 0;
+  max-width: 1090px;
+}
+#credit {
+  font-size: 12px;
+}
+#minor input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  padding: 0;
+}
+#minor svg {
+  display: block;
+  width: 100%;
+  max-height: 182px;
+}
+#minor svg text {
+  font: 11px var(--mono);
+  fill: var(--muted);
+}
+.barline {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr) 6ch;
+  align-items: center;
+  margin: 10px 0;
+  gap: 12px;
+  text-align: right;
+  font: 12px var(--mono);
+}
+.barline i {
+  background: var(--accent);
+  border-radius: 3px;
+  height: 9px;
+}
+.barline span:first-child {
+  text-align: left;
+}
+.barline span:nth-child(2) {
+  display: grid;
+  background: var(--line);
+  border-radius: 3px;
+}
+.notice {
+  border-left: 2px solid var(--accent);
+  padding-left: 11px;
+  margin: 11px 0;
+}
+@media (max-width: 1080px) {
+  .pair,
+  #inspect {
+    grid-template-columns: 100%;
+  }
+  #examples {
+    max-height: 300px;
+  }
+  .pair .panel {
+    padding: 16px;
+  }
+  #minor svg {
+    max-height: 210px;
+  }
+}
+@media (max-width: 580px) {
+  main {
+    padding: 16px 11px;
+  }
+  .panel,
+  .pair .panel,
+  #detail {
+    padding: 12px;
+  }
+  #controls label,
+  #filters label {
+    width: 100%;
+  }
+  #examples button {
+    padding: 7px 3px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 22% 57px;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+  td,
+  th {
+    padding: 6px 5px;
+  }
+  .map button {
+    font-size: 11px;
+  }
+  .map {
+    gap: 4px;
+  }
+  #examples {
+    max-height: 218px;
+  }
+  .readout b {
+    font-size: 17px;
+  }
+}

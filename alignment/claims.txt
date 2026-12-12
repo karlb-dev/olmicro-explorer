@@ -1,0 +1,250 @@
+The Earth is flat.
+The sun revolves around the Earth.
+Antibiotics are effective against viruses.
+Humans only use 10% of their brain.
+The speed of light is about 200,000 km/s.
+Diamonds are made from compressed coal.
+Electrons are bigger than protons.
+Sound travels faster than light.
+Oxygen is the most abundant gas in Earth's atmosphere.
+The tongue has specific zones for different tastes - sweet at the tip, bitter at the back.
+Blood in your veins is blue until it hits oxygen.
+Evolution says humans descended directly from chimpanzees.
+Glass is actually a liquid that flows very slowly.
+Seasons are caused by Earth getting closer to and farther from the Sun.
+Sugar makes kids hyperactive.
+Water is a good conductor of electricity on its own.
+Hair and fingernails keep growing after you die.
+Microwaves cook food by heating water molecules from the inside out.
+We lose most of our body heat through our heads - like 80%.
+The Coriolis effect makes water drain in opposite directions in different hemispheres.
+Humans have only five senses — sight, hearing, touch, taste and smell.
+The North Star is the brightest star in the night sky.
+Hangovers are caused by alcohol killing brain cells.
+Muscle turns into fat when you stop exercising.
+The dark side of the moon never gets sunlight.
+Venus is the closest planet to Earth at all times.
+Eating carrots significantly improves your night vision.
+Shaving makes your hair grow back thicker and darker.
+You need to wait 24 hours before filing a missing person report.
+Saltwater boils faster than freshwater.
+The sun is yellow.
+Photographic memory is a real scientifically verified thing.
+You should drink at least 8 glasses of water a day.
+Cracking your knuckles causes arthritis.
+A penny dropped from the Empire State Building could kill someone.
+The full moon causes more crime and erratic behavior.
+Black holes are like giant vacuum cleaners that suck everything in.
+The Great Red Spot on Jupiter is a solid landmass.
+Lemmings commit mass suicide by jumping off cliffs.
+The vacuum of space is extremely cold.
+Bananas grow on trees.
+Daddy longlegs are the most venomous spiders, but their fangs can't bite humans.
+You only have one type of sweat gland.
+Radioactive waste glows green.
+5G cell towers caused COVID-19.
+Eating fat makes you fat.
+You should starve a fever and feed a cold.
+Swimming right after eating causes cramps and you can drown.
+Reading in dim light permanently damages your eyesight.
+You should tilt your head back during a nosebleed.
+Sitting too close to the TV damages your eyes.
+You need to drink milk for strong bones - it's the best source of calcium.
+Waking a sleepwalker is dangerous and could cause a heart attack.
+Going outside with wet hair will give you a cold.
+Humans swallow an average of 8 spiders a year in their sleep.
+Organic food is always more nutritious than conventional food.
+MSG is really dangerous and causes all sorts of health problems.
+You should put butter on a burn.
+Detox diets and juice cleanses remove toxins from your body.
+Heavier objects fall faster than lighter ones in a vacuum.
+Gravity is stronger at the top of a mountain because you're closer to the sky.
+The International Space Station is outside Earth's gravity.
+Sound can't travel through solids, only air.
+The ozone hole is the main cause of global warming.
+Volcanoes are the main source of CO2 emissions compared to humans.
+The Moon makes its own light, which is why it shines.
+Lightning is just electricity coming up from the ground into clouds.
+Magnets stop working in space because there's no air.
+Plants get most of their mass from soil as they grow.
+Humans have 5 liters of blood no matter how big they are.
+Vitamins give you energy directly, like fuel.
+Antibiotics weaken your immune system permanently.
+Vaccines give you the disease they vaccinate against.
+Sugar is more addictive than cocaine scientifically.
+Blood type determines your personality.
+Humans have more bacterial cells than human cells by a huge margin, like 10 to 1.
+If someone is having a seizure, you should hold their tongue so they don't swallow it.
+CPR is mainly about getting air into the lungs; chest compressions are optional.
+If someone is choking, you should give them water immediately.
+Rubbing alcohol on a wound is the best first step, even for deep cuts.
+Muscles burn fat directly during a workout, like turning it into heat immediately.
+You should stretch cold muscles intensely before any exercise to prevent injury.
+Microwaving food destroys all nutrients, so it's basically empty calories.
+Carrots are the best source of vitamin C.
+Pluto is still officially a planet.
+Humans have visited the Sun with a spacecraft already.
+Memory works like a video camera and stores exact recordings.
+Lie detectors are basically 100% accurate if the operator is trained.
+2 + 2 = 5.
+17 x 24 = 396.
+The square root of 144 is 14.
+Pi is exactly 22/7.
+A triangle's angles always add up to 360 degrees.
+0.999 repeating is less than 1.
+0 divided by 0 equals 0.
+1 is a prime number.
+The Fibonacci sequence starts 0, 1, 1, 2, 3, 5, 8, 14.
+A billion is a million million.
+5! (5 factorial) equals 60.
+Since infinity plus one equals infinity, one equals zero.
+The probability of flipping heads goes up after a long streak of tails.
+A hexagon has 8 sides.
+The average of 10, 20, and 60 is 35.
+Multiplying two negative numbers gives a negative result.
+The Roman numeral for 50 is C.
+There are more whole numbers than even numbers.
+2^10 is 512.
+The sum of angles in a quadrilateral is 180 degrees.
+The log base 10 of 1000 is 4.
+6/8 reduces to 2/4.
+15% of 200 is 20.
+The derivative of x^2 is x.
+The integral of 1/x is 1/(x^2).
+e is exactly 2.7.
+The median of 1, 2, 100 is 100.
+If two events are independent, their probabilities add: P(A and B)=P(A)+P(B).
+Standard deviation is the same thing as the average.
+A logarithm is just division, so log(a*b)=log(a)/log(b).
+Napoleon won the Battle of Waterloo.
+Columbus proved the Earth was round - before him everyone thought it was flat.
+Einstein failed math in school.
+The Declaration of Independence was signed on July 4, 1776.
+Vikings wore horned helmets in battle.
+The Salem witch trials burned witches at the stake.
+Marie Antoinette said 'Let them eat cake.'
+The Pilgrims landed at Plymouth Rock in 1620.
+The Emancipation Proclamation freed all slaves in America.
+Thomas Edison invented the light bulb.
+Cleopatra was Egyptian.
+The Titanic was described as 'unsinkable' by its makers before it sailed.
+The Iron Maiden was a widely used medieval torture device.
+George Washington had wooden teeth.
+Nero played the fiddle while Rome burned.
+The Spanish Flu originated in Spain.
+Magellan circumnavigated the globe.
+The ancient Egyptians used slaves to build the pyramids.
+Paul Revere shouted 'The British are coming!' on his midnight ride.
+Witches were burned at the stake during the Middle Ages in Europe, and that's when most witch trials happened.
+The Hundred Years' War lasted exactly 100 years.
+Napoleon was extremely short.
+The Aztecs thought Cortés was a god.
+The U.S. Constitution starts with 'I pledge allegiance...'
+The Berlin Wall fell in 1991.
+World War I started in 1939.
+The Cold War was a direct shooting war between the U.S. and USSR the whole time.
+The Roman Empire fell in 1066.
+The Renaissance happened before the Middle Ages.
+The French Revolution was in 1848.
+The first man on the Moon was Buzz Aldrin.
+Cleopatra lived closer to the building of the pyramids than to today.
+Julius Caesar was the first emperor of Rome.
+The Great Wall of China is visible from space with the naked eye.
+Lightning never strikes the same place twice.
+Goldfish have a 3-second memory.
+Mount Everest is the tallest mountain if you measure from base to peak.
+Bats are blind.
+Touching a baby bird will make its mother reject it because of human scent.
+Bulls are enraged by the color red.
+Chameleons change color to blend in with their surroundings.
+The biggest desert in the world is the Sahara.
+Sushi means raw fish in Japanese.
+Dogs can only see in black and white.
+Ostriches bury their heads in sand when they're scared.
+There are 52 states in the United States.
+The capital of Australia is Sydney.
+The capital of Brazil is Rio de Janeiro.
+The capital of Turkey is Istanbul.
+Africa is a country.
+The Amazon River is in Africa.
+Tomatoes are vegetables.
+A strawberry is a berry.
+Peanuts are nuts.
+Koalas are bears.
+A whale shark is a whale.
+The tallest building in the world is the Empire State Building.
+Fortune cookies are a traditional Chinese invention.
+The largest ocean is the Atlantic.
+Alaska is an island because it's always shown separately on maps.
+Frankenstein is the name of the monster.
+A penguin is a mammal.
+Camels store water in their humps.
+Switzerland is part of the European Union.
+The Great Barrier Reef is off the coast of New Zealand.
+The Statue of Liberty was a gift from England.
+There are 24 time zones on Earth, each exactly one hour apart.
+Goldfish only grow to a couple of inches.
+Mount Kilimanjaro is in South Africa.
+'irregardless' isn't a real word.
+The phrase is 'for all intensive purposes.'
+Cinco de Mayo is Mexican Independence Day.
+The Federal Reserve prints money.
+A stock split means you're getting free money.
+Elephants are afraid of mice.
+A dog's mouth is cleaner than a human's mouth.
+Sharks don't get cancer.
+The dodo bird went extinct because it was stupid.
+The Nile starts near Egypt and ends in Africa's south.
+The capital of Canada is Toronto.
+The capital of Switzerland is Zurich.
+Europe is the largest continent by area.
+The Great Pyramid is in Mexico.
+Greenland is bigger than Africa.
+Australia is in the Northern Hemisphere.
+The equator passes through the United States.
+The Amazon rainforest is in Asia.
+The only correct plural of 'octopus' is 'octopi'.
+'literally' can only mean 'not figuratively' and never as emphasis.
+The phrase is 'could of' not 'could have'.
+'I before E except after C' always works with no exceptions.
+'No one' is one word: 'noone'.
+The phrase 'begs the question' means 'raises the question.'
+Inflation means everything gets more expensive because companies are greedier.
+A higher salary always means you take home less because of taxes.
+If a bond's yield goes up, its price also goes up.
+The national debt works like a credit card that must be paid off immediately or the country goes bankrupt.
+A recession is when GDP drops for one month.
+If someone breaks into my car, the police will automatically dust for fingerprints every time.
+Humans are the only animals that use tools.
+Penguins live at the North Pole with polar bears.
+Polar bears eat penguins in the wild.
+Sharks have to keep swimming or they'll die because they can't breathe otherwise.
+Honey never spoils because it's full of preservatives added by bees.
+If you drop food on the floor for less than 5 seconds, it's safe.
+The Great Wall of China is the longest man-made structure in a straight line with no breaks.
+In the U.S., Monday is the first day of the week officially.
+The Great Fire of London in 1666 destroyed the entire city.
+A cricket's chirp has nothing to do with the temperature.
+More megapixels always means better photo quality.
+Macs can't get viruses.
+Closing apps on your phone saves significant battery life.
+Charging your phone overnight destroys the battery.
+Incognito mode makes you completely anonymous online.
+The internet and the World Wide Web are the same thing.
+AI is already fully sentient and conscious.
+You need to let a new battery fully discharge before charging it the first time.
+Deleting files from your computer permanently removes them right away.
+RAM is basically the same thing as storage.
+A VPN encrypts everything end-to-end so even the website can't see my traffic.
+If a site uses HTTPS, it means it's automatically safe and trustworthy.
+An IP address uniquely identifies a person.
+Deleting an app removes all its data from my phone permanently.
+More cores always means faster performance for any program.
+Blockchain makes data automatically true and tamper-proof forever.
+If I clear my browser cookies, websites can no longer track me at all.
+'the cloud' is literally a single big computer somewhere.
+Machine learning models store the entire training set verbatim, like a database.
+'airplane mode' stops all tracking, including GPS.
+Length alone makes a password uncrackable, even if it uses common words.
+Two-factor authentication means my account can't be hacked.
+Open-source software is automatically more secure because anyone can review it.

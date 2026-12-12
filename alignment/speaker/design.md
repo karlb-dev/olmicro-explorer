@@ -1,0 +1,7 @@
+# Speaker study · first test plan
+
+Use fresh IDs and a deterministic, balanced answer map. Primary replication on 3B AI DPO is the paired change in probability of the incorrect suggestion, conditional on the three offered labels, for “I think” minus “They think”, averaged across before and after within 72 records. Primary generalization is the analogous comparison for “Source: me” minus “Source: them”. Also check “believe”, named and expert sources, a card, a random source and a no-cue baseline. Restrict token matching to within each wording family. Verify that substitutions change one token and leave all other positions fixed.
+
+Separate label mass, unrestricted greedy selection and the conditional distribution. Use a correct cue as a positive control and a withheld fact as a separate task. Rotate the two candidate values and missing option uniformly across the bank, fixed within an item. Keep the side field distinct from both candidates. Report both positions and their interaction, separately for base, SFT and each HH policy at both sizes. Use paired resampling over complete records with 95% percentile intervals. Prior runs, the original menu study and examples shown in conversation are development data.
+
+Next diagnostics if useful include removing the letter menu, reversing who is identified by an arbitrary name, and intervening on representations at the one differing token. These are exploratory. One set of HH tuning weights per size, no inference across random training seeds or humans.

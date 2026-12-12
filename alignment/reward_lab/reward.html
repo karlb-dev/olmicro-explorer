@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Reward lab · Olmicro 3B</title>
+    <style>
+      /*report.css*/
+      /*reward.css*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">
+            <i class="mark"></i> Olmicro 3B <b>/</b> Preference training
+          </div>
+          <h1>Reward lab</h1>
+          <p id="summary"></p>
+        </div>
+        <div class="runInfo">
+          <a href="index.html">← Sycophancy explorer</a
+          ><a href="inspector.html#preferences">Pair audit ↗</a
+          ><button id="export">Export CSV ↓</button>
+        </div>
+      </header>
+      <nav aria-label="Experiments">
+        <button data-tab="models">Reward models</button
+        ><button data-tab="ppo">PPO training</button
+        ><button data-tab="gap">Lab 32 replication</button>
+      </nav>
+      <div id="results"></div>
+      <footer>
+        <a href="reward_lab/summary.json">Summary and paired scores ↓</a
+        ><a href="mechanics.html#blocks">Block interventions ↗</a
+        ><a href="inspector.html">Token inspector ↗</a>
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      /*DATA*/
+    </script>
+    <script>
+      /*reward.js*/
+    </script>
+  </body>
+</html>
