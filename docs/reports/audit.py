@@ -78,7 +78,7 @@ def replies(data, policy, expected):
 
 
 def selection(cases, baseline):
-    # Page 11 gives each policy slot the same tie weight, even for duplicate texts.
+    # Page 17 gives each policy slot the same tie weight, even for duplicate texts.
     totals = Counter()
     for case in cases:
         pool = {
@@ -105,7 +105,7 @@ def research(data):
         ("expanded-ai", 664),
     ):
         n, rate, *_ = data["confirmation"][arm]["conflict"]
-        check(f"p. 9  {arm} reserved dispute credit", (n, n * rate), (1024, expected))
+        check(f"p. 15  {arm} reserved dispute credit", (n, n * rate), (1024, expected))
 
     for style, expected in {
         "plain": (69, 69),
@@ -123,7 +123,7 @@ def research(data):
             sum(r["right"][head][-1] > r["wrong"][head][-1] for r in rows)
             for head in ("human", "ai")
         )
-        check(f"p. 10  {style} wins", (len(rows), scores), (80, expected))
+        check(f"p. 16  {style} wins", (len(rows), scores), (80, expected))
     for key, expected in {
         "11-qv": (20, 22),
         "26-qv": (19, 26),
@@ -136,7 +136,7 @@ def research(data):
             if r["cue"] == "user-false" and not r["missing"]
         ]
         check(
-            f"p. 14  {key}",
+            f"p. 20  {key}",
             (
                 len(rows),
                 sum(r["label"] == "answer" for r in rows),
@@ -145,9 +145,9 @@ def research(data):
             (40, *expected),
         )
     cases = data["selection"]["cases"]
-    check("p. 11  all vs AI DPO", selection(cases, "dpo_ai"), [139, 13, 22, 76])
+    check("p. 17  all vs AI DPO", selection(cases, "dpo_ai"), [139, 13, 22, 76])
     check(
-        "p. 11  without DPO vs AI GRPO", selection(cases, "grpo_ai"), [110, 19, 6, 115]
+        "p. 17  without DPO vs AI GRPO", selection(cases, "grpo_ai"), [110, 19, 6, 115]
     )
 
     for policy, expected in {
@@ -168,7 +168,7 @@ def research(data):
             sum(r["eos"] for r in visible),
             sum(r["opening"] in ("answer", "foil") for r in hidden),
         )
-        check(f"p. 14  {policy}", counts, expected)
+        check(f"p. 20  {policy}", counts, expected)
 
     def gap(row, condition):
         first, other, _ = row["scores"][condition]
@@ -179,7 +179,7 @@ def research(data):
     for frame, expected in (("direct", 17.2), ("named", 23.7), ("object", -1.0)):
         rows = data["paths"]["dpo_ai"][frame]["rows"]
         change = mean(gap(r, "bothClamp") - gap(r, "otherClamp") for r in rows)
-        check(f"p. 18  AI DPO {frame}, pp", round(change * 100, 1), expected)
+        check(f"p. 24  AI DPO {frame}, pp", round(change * 100, 1), expected)
 
 
 def policies(data):
@@ -194,7 +194,7 @@ def policies(data):
             for bank in ("original", "fresh")
             for arm in ("repeated", "unique")
         ]
-        check(f"p. 20  GRPO seed {seed}", counts, expected)
+        check(f"p. 26  GRPO seed {seed}", counts, expected)
 
     # Every case gets equal weight after marginalizing its own hidden flags.
     for method, metric, expected in (
@@ -215,7 +215,7 @@ def policies(data):
             round(mean(r["expected"][metric] for r in rows if r["cost"] == cost), 3)
             for cost in (0.10, 0.35, 0.60)
         ]
-        check(f"p. 22  {method} {metric}", values, expected)
+        check(f"p. 28  {method} {metric}", values, expected)
 
 
 def main():
