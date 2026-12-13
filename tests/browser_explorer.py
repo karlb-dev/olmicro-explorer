@@ -47,8 +47,12 @@ def check(browser, url, root=None):
     page.go_back()
     wait(page, "OLX.state.view.overview.metric === ''")
     page.evaluate("location.hash = '#/r1/studies'")
-    page.locator('.study-grid a[data-key="mechanics.html"]').click()
-    page.get_by_text("Return to library").click()
+    with page.expect_popup() as popup:
+        page.locator('.study-grid a[data-key="mechanics.html"]').click()
+    classic = popup.value
+    classic.get_by_text("Return to library").click()
+    expect(classic.locator(".study-grid a")).to_have_count(2)
+    classic.close()
     expect(page.locator(".study-grid a")).to_have_count(2)
     page.locator("#studies-q").fill("punctuation")
     expect(page.locator(".study-grid a")).to_have_count(1)

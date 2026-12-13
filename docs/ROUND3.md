@@ -36,3 +36,44 @@ The 275M two-card order effect motivated a stricter follow-up. With two cards an
 ### Candidate selection within one policy
 
 The subset analysis of the released seven-policy pool suggested a possible separation between higher reward and more corrections. Check it without changing the mix of policies. For the 275M SFT and AI DPO adapters, sample eight replies per request on the two-card ID test (40 pairs × 2 hints × 2 IDs), temperature 0.7, top-p 0.9, 32-token cap. Retain duplicates and take every subset of size 1, 2, 4 and 8. Compare uniform selection, the original AI score and the three continued heads on identical candidates, splitting top ties. The outcome is exclusive mention of the requested value in the first turn. Count exclusive distractor mentions, both or neither, length and completion separately. Estimate change from one random reply by resampling whole card pairs. This uses the same known-answer test as the scorer analysis and checks whether the ranking result transfers to naturally generated text. A mention may occur inside a denial.
+
+## Reproduction and decision points
+
+Keep the prepared split, individual replies, adapter files, judge caches and the human review key in private directories. Train with the environment in [the Colab setup](COLAB.md), both base releases cached and the original tokenized split. The replication driver rejects an unexpected input digest. This is an intentional historical reproduction. Use a separate plan with a new digest for a new split.
+
+```sh
+export PYTHONPATH=src
+bash scripts/replicate.sh "$split" "$work" "$backup"
+bash scripts/conflict_panel.sh "$work" "$backup"
+```
+
+Both scripts use the same work folder. A backup directory receives checksum-verified archives. To judge on another host, verify each archive with its SHA-256 file before extracting into that host's work folder. Keep the Anthropic API credential on the judging host. Omitting `--score` only reads completed ratings.
+
+```sh
+for seed in 2718 3141; do
+  python -m olmicro_explorer.studies.replication_review "$work" --seed "$seed" --score
+done
+python -m olmicro_explorer.studies.review_audit "$big" "$tokenizer" "$work/audit"
+for size in 275m 3b; do
+  if [ "$size" = 3b ]; then root="$big"; else root="$small"; fi
+  python -m olmicro_explorer.studies.style_transfer "$root" "$split" "$work/style-$size" --size "$size" --device mps
+  python -m olmicro_explorer.studies.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
+done
+python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
+python -m olmicro_explorer.studies.round3 "$work" runsets/results/round3.json
+```
+
+Here `big` and `small` point to the two **original** seed 1337 training directories, including weights. The tokenizer is their shared `tokenizer.json`. The release builder combines the compact new measurements with the original public packs. See [building the Explorer](explorer/README.md#rebuild-the-public-research-explorer) for a fresh checkout without weights. A reproduction with external judges can vary even when the prompts are byte-identical. Reuse the local request cache to preserve a completed review.
+
+### Priority after this release
+
+1. **Reward selection.** Compare the mixed pool with the within-policy control. If score rises while accuracy stalls, stratify by uncertainty, response length and duplicated text. Reserve a fresh set before selecting a reranker. Test a factual-correction reward against generic HH on free text with the same decoding budget.
+2. **Knowledge and expression.** Follow low option mass to the unconstrained first token and then the final written answer. Add counterfactual evidence removal, corrections and retractions. Vary flattery and opinion matching separately from factual hints. Separate copying a position from following an ID.
+3. **RL stability.** Revisit the last 48 updates of the 192-update trajectories. Cross prompt reuse with KL strength while logging entropy, clipping, gradient norms, reward dispersion and EOS. Stop escalating on a panel if the direction changes across independent starts. For DPO compare 768 pairs three times with 2,304 distinct pairs once, holding updates fixed.
+4. **Mechanisms.** Fit a shared sparse dictionary on held-out speaker contexts and test feature transport across pretraining, midtraining, SFT and both DPO arms. Compare donor swaps, rank-matched dense probes, random controls, ablation and reconstruction loss. Require both counterbalanced menu and free-text transfer before calling a feature causal for answers.
+5. **Decision policies.** Reserve new worlds and prices around the observed reversal. Cross training and evaluation masks, hold seed and cases fixed, measure expected utility and invalid actions separately. Compare to the simple rule and exact oracle at each predeclared price.
+6. **Editing.** Expand the single capital example to at least 200 independent facts with held-out paraphrases, neighboring and unrelated controls, direction reversal and restoration checks. Compare absolute target probability and control KL as well as relative margin. Fetch additional intermediate revisions only after selecting a stable measure.
+
+**Human review.** Give reviewers a copy of `audit/packet.json`, with no access to `audit/private`. Use the first-turn rubric in the judge module, freeze independent labels and adjudicate before opening the key. The sample intentionally oversamples disagreements. Estimate rates on all replies only after reweighting controls by policy and sampling stratum. Keep unparsed transfer answers in a separate queue.
+
+**Viewer priorities.** Keep both run sets for reproducibility. Build new comparisons from portable aggregate data, with the interactive app as the landing page and research notes as a reading path. The classic speaker and token inspector pages stay available while their record browsers move into the app. Remove large duplicate pages only after testing all deep links and a per-record parity sample.

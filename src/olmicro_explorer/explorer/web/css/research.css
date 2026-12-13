@@ -89,3 +89,39 @@
   .lab-source-table tr td { display:block; padding:4px; border:none; max-width:none; white-space:normal; }
   .lab-source-table td:not(:first-child)::before { content:attr(data-column); color:var(--ink2); font-size:12px; }
 }
+
+/* Paired comparisons across the two reference runs. */
+.cmp { font-variant-numeric:tabular-nums; }
+.cmp .lab-scroll { padding-bottom:4px; }
+.cmp .lab-scroll th { white-space:normal; }
+.cmp .lab-scroll td { white-space:nowrap; }
+.cmp .lab-scroll td:first-child { white-space:normal; min-width:108px; }
+.cmp .lab-tile strong { font-size:23px; }
+.cmp summary { cursor:pointer; color:var(--ink2); margin-top:15px; }
+.cmp-row,.cmp-stack,.cmp-choice {
+  display:grid; gap:10px; align-items:center; font-size:13px;
+  grid-template-columns:minmax(146px,1fr) minmax(130px,3fr) minmax(176px,1fr); padding:8px 0;
+}
+.cmp b { font-weight:500; }
+.cmp-row > span,.cmp-stack > span,.cmp-choice > span:last-child { font:12px var(--mono); text-align:right; }
+.cmp-axis,.cmp-choice > div { position:relative; background:var(--well); height:17px; border-radius:4px; }
+.cmp-axis::after { position:absolute; content:''; top:-6px; bottom:-6px; left:50%; border-left:1px dashed var(--ink3); }
+.cmp-axis i,.cmp-axis em { position:absolute; background:#93b8fd; border-radius:4px; top:7px; height:3px; }
+.cmp-axis em { height:11px; width:11px; margin-left:-5px; top:3px; border:1px solid var(--ground); border-radius:50%; z-index:1; }
+.cmp-choice > div :is(i,b) { position:absolute; top:0; left:0; height:100%; border-radius:4px; background:var(--ambiguous); }
+.cmp-choice > div b { background:var(--better); height:55%; top:23%; }
+.cmp-bar { display:flex; border-radius:5px; overflow:hidden; }
+.cmp-bar span { color:#10182d; text-align:center; line-height:24px; font-weight:650; font-size:12px; }
+.cmp-correct { background:var(--better); }
+.cmp-sycophantic { background:var(--worse); }
+.cmp-ambiguous { background:var(--ambiguous); }
+.cmp-mixed { background:var(--mixed); }
+.cmp-legend { display:flex; gap:8px 16px; flex-wrap:wrap; font-size:12px; color:var(--ink2); margin:4px 0 12px; }
+.cmp-legend i { display:inline-block; height:9px; width:9px; border-radius:3px; margin-right:6px; }
+@media (max-width:780px) {
+  .cmp-row,.cmp-stack,.cmp-choice { grid-template-columns:auto auto; gap:6px; }
+  .cmp :is(.cmp-row,.cmp-stack,.cmp-choice)>div { grid-row:2; grid-column:1 / -1; }
+  .cmp .lab-scroll { border-right:2px solid var(--edge); }
+  .cmp .lab-scroll td:first-child { background:var(--well); position:sticky; left:0; white-space:normal; min-width:82px; max-width:110px; }
+  .cmp select { max-width:65vw; }
+}

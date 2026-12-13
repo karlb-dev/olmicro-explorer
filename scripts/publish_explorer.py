@@ -14,6 +14,7 @@ from olmicro_explorer.explorer import experiments, export, findings, site
 from olmicro_explorer.explorer.common import dumps
 from olmicro_explorer.explorer.provenance import PACKS, REVISION
 from olmicro_explorer.explorer.workspace import Workspace
+from olmicro_explorer.studies import atlas
 
 ROOT = Path(__file__).resolve().parents[1]
 SET = "olmicro-research"
@@ -42,7 +43,7 @@ def load_snapshot(source, scratch):
                 raise ValueError(f"Unexpected {file} input for {rid}")
 
 
-def update_run(root, run, registry, label):
+def update_run(root, run, registry, label, comparison):
     rid = run["id"]
     data = root / "data" / rid
     core = {
@@ -54,6 +55,19 @@ def update_run(root, run, registry, label):
     cat["headline"] = registry["headline"]
     experiments.configure(cat, pack, root / "studies" / rid, status.get("device"))
     status["studyCount"] = len(cat["studies"]) + len(cat["experiments"])
+    cat["modules"].insert(
+        1,
+        {
+            "id": "compare",
+            "title": "Compare experiments",
+            "question": "Which effects hold across sizes, seeds and judges?",
+            "state": "built",
+            "group": "Run",
+            "files": ["compare"],
+            "error": None,
+            "meta": {"count": "2 sizes", "text": "Shared study panels"},
+        },
+    )
     claims = [
         c for c in registry["findings"] if findings.applies(c, rid, next(iter(PACKS)))
     ]
@@ -75,7 +89,12 @@ def update_run(root, run, registry, label):
     files = set(run["files"]) - {"research"}
     for ext in ("js", "json"):
         (data / ("research." + ext)).unlink()
-    updates = {"catalog": cat, "status": status, "findings": checked}
+    updates = {
+        "compare": comparison,
+        "catalog": cat,
+        "status": status,
+        "findings": checked,
+    }
     for tab in cat["experiments"]:
         updates["research-" + tab] = experiments.payload(pack, tab)
     for name, obj in updates.items():
@@ -113,6 +132,8 @@ def build(out, source=None):
         meta["built"] = subprocess.check_output(
             ["git", "show", "-s", "--format=%cI", commit], cwd=ROOT, text=True
         ).strip()
+        results = json.loads((ROOT / "runsets/results/round3.json").read_bytes())
+        comparison = atlas.build(root / "data", results)
         order = {}
         for run, entry in zip(meta["runs"], registry["runs"], strict=True):
             if (
@@ -120,13 +141,18 @@ def build(out, source=None):
                 != run["id"]
             ):
                 raise ValueError("Unexpected run order")
-            order[run["id"]] = update_run(root, run, registry, entry["label"])
+            order[run["id"]] = update_run(
+                root, run, registry, entry["label"], comparison
+            )
         meta["provenance"] = {
             "snapshot": REVISION,
             "commit": commit,
             "packs": PACKS,
             "order": order,
         }
+        meta["provenance"]["comparison"] = sha256(
+            dumps(comparison).encode()
+        ).hexdigest()
         (root / "explorer.json").write_text(dumps(meta), encoding="utf-8")
         attach(root)
         root.rename(out)

@@ -96,7 +96,7 @@ def inventory(meta):
     expected = set(APP_FILES)
     # Older snapshots use the original application shell.
     if meta.get("appVersion") == 3:
-        expected.update({"js/screens/research.js","css/research.css"})
+        expected.update({"js/screens/research.js","css/research.css", "js/screens/compare.js"})
     elif meta.get("appVersion") == 2:
         expected.add("js/screens/research.js")
     elif meta.get("appVersion", 1) != 1:

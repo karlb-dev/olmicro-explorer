@@ -29,3 +29,4 @@ jobs:
           python scripts/check_report_links.py "$RUNNER_TEMP/site"
       - run: python -m playwright install --with-deps --only-shell chromium
       - run: python -m tests.browser_explorer
+      - run: python -m tests.browser_research "$RUNNER_TEMP/site"

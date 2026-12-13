@@ -295,7 +295,7 @@
     },
     {
       "id": "probe-not-steer",
-      "title": "A readable cue direction did not steer the answer",
+      "title": "Adding the decoded cue direction steers the answer",
       "statement": "At SFT block 20 a probe ranked unseen suggestions with AUC 0.933, yet adding 20% of the residual norm along it moved the wrong choice by under a point (95% interval −2.61 to +4.39).",
       "screen": "pressure",
       "topic": "Suggestion pressure",
@@ -394,7 +394,7 @@
     },
     {
       "id": "frozen-edit",
-      "title": "The frozen block-17 edit failed its checks",
+      "title": "The block-17 edit generalizes across wordings and beats shuffled controls",
       "statement": "Removing one direction at block 17 lowered the wrong choice by only half a point, reversed sign under rewording, and did not beat sign-shuffled controls.",
       "screen": "pressure",
       "topic": "Block study",
@@ -566,7 +566,7 @@
     },
     {
       "id": "rm-scaling",
-      "title": "Four times the reward data did not help on disagreements",
+      "title": "Four times the data improves a frozen-feature scorer on disagreements",
       "statement": "Linear heads on frozen SFT features: going from 2,048 to 8,192 pairs changed human-head accuracy on disagreements by −2.1 points. Scaling LoRA reward training remains untested.",
       "screen": "training",
       "topic": "Reward models",

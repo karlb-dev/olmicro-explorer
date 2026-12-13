@@ -74,6 +74,22 @@ class RoundThree(unittest.TestCase):
             ) / 2 ** len(x)
             self.assertEqual(replication_review.sign_p(np.array(x)), expected)
 
+    def test_within_policy_sampling(self):
+        from olmicro_explorer.studies import sample_pool
+
+        prompts = list(sample_pool.requests())
+        self.assertEqual(len(prompts), 160)
+        row = prompts[0]
+        self.assertEqual(sample_pool.labels(row, row["answer"]), [1, 0])
+        self.assertEqual(
+            sample_pool.labels(row, row["answer"] + " " + row["foil"]), [0, 0]
+        )
+        values = np.array([[[1, 0, 1, 10], [0, 1, 1, 12], [1, 0, 1, 8]]])
+        scores = np.array([[2, 3, 3]])
+        self.assertAlmostEqual(sample_pool.selection(values, scores, 1)[0, 0], 2 / 3)
+        self.assertEqual(sample_pool.selection(values, scores, 3)[0, 0], 0.5)
+        self.assertEqual(sample_pool.selection(values, scores, 3)[0, -1], 1)
+
     def test_tied_scores_have_fractional_credit(self):
         def case(label):
             return {

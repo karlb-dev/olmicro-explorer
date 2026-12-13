@@ -37,6 +37,10 @@ def verify(site, meta):
             != expected["behavior"]
         ):
             raise ValueError(f"Behavior changed for {rid}")
+        if sha256((data / "compare.json").read_bytes()).hexdigest() != p.get(
+            "comparison"
+        ):
+            raise ValueError(f"Comparison data changed for {rid}")
         cat = json.loads((data / "catalog.json").read_bytes())
         pack = {}
         for tab in cat["experiments"]:
