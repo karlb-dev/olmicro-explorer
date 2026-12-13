@@ -102,6 +102,38 @@ def path_stats(rows):
     }
 
 
+def contrasts(panels):
+    """Same prompt, same intervention, different checkpoints."""
+
+    def values(rows):
+        result = {}
+        for row in rows:
+
+            def gap(key, row=row):
+                a, b, _ = row["scores"][key]
+                return a[1] - b[1]
+
+            key = (row["id"], tuple(row["prompts"]))
+            if key in result:
+                raise ValueError("Repeated route item")
+            result[key] = gap("bothClamp") - gap("otherClamp")
+        return result
+
+    for policy, frames in panels.items():
+        for frame, panel in frames.items():
+            measured = values(panel["rows"])
+            panel["against"] = {}
+            for k, other in panels.items():
+                if k == policy or frame not in other:
+                    continue
+                reference = values(other[frame]["rows"])
+                if measured.keys() != reference.keys():
+                    raise ValueError("Unpaired route items")
+                panel["against"][k] = interval(
+                    [v - reference[i] for i, v in measured.items()]
+                )
+
+
 def attach(out, folder, root, plan, record_row):
     def entries(k):
         for p in sorted((folder / k).glob("*.json")):
@@ -179,6 +211,7 @@ def attach(out, folder, root, plan, record_row):
                 "rows": rows,
                 **path_stats(rows),
             }
+    contrasts(out.get("paths", {}))
     for key, item in entries("recency"):
         rows = item["rows"]
         by_group = {}

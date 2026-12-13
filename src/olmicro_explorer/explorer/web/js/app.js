@@ -466,6 +466,7 @@
       markup = html`<main class="page">${ui.error('The explorer failed to draw this view', String(e && e.stack || e))}</main>`;
     }
     OLX.morph(root, markup);
+    OLX.checkTip();
     const scr = byId[S.screen];
     document.title = (scr ? scr.title : 'Explorer') + (S.runId && (scr || {}).scope !== 'workspace' ? ' · ' + runLabel(S.runId) : '') + ' · Olmicro Explorer';
     if (S.ui.palette && S.ui.palette.focus) {

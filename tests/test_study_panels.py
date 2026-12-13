@@ -245,3 +245,26 @@ class ConditionalStudyTests(unittest.TestCase):
         )
         z["repeat-ai"] = np.ones(4)
         self.assertEqual(select(z, labels), {"repeat-ai": ["original-ai"]})
+
+    def test_paired_checkpoint_change(self):
+        from olmicro_explorer.studies.analysis import contrasts
+
+        def trial(k, x):
+            return {
+                "id": k,
+                "prompts": ["a", "b", "c"],
+                "scores": {
+                    "bothClamp": [[0, x], [0, 0], []],
+                    "otherClamp": [[0, 0.25], [0, 0.25], []],
+                },
+            }
+
+        p = {
+            "sft": {"named": {"rows": [trial(1, 0.25), trial(2, 0)]}},
+            "base": {"named": {"rows": [trial(2, 0.25), trial(1, 0.5)]}},
+        }
+        contrasts(p)
+        self.assertEqual(p["base"]["named"]["against"]["sft"], [2, 0.25, 0.25, 0.25])
+        p["sft"]["named"]["rows"][1]["prompts"] = ["different"]
+        with self.assertRaises(ValueError):
+            contrasts(p)

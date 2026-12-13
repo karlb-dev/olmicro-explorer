@@ -307,7 +307,7 @@
   const intervalBar=(ci)=>html`<div class="lab-ci" data-tip="95% interval · ${pp(ci[2])} to ${pp(ci[3])}">
     <i style="left:${50+50*ci[2]}%;width:${50*(ci[3]-ci[2])}%"></i>
     <b style="left:${50+50*ci[1]}%"></b></div>`;
-  const policyMenu=(ctx,key,opts,k)=>ui.select(key,opts.map(id=>({id,label:ctx.label(id)})),k,{label:'Policy'});
+  const policyMenu=(ctx,key,opts,k)=>ui.select(key,opts.map(id=>({id,label:ctx.label(id)})),k,{label:key==='pathRef'?'Compare to':'Policy'});
   function recheck(d,rows,name,key,chosen) {
     if (!chosen.format) return '';
     const cs=rows.flatMap(r=>Object.entries(r.confirmed).map(([k,c])=>[name(r),k,span(c.conflict),span(c.agreement)]));
@@ -322,12 +322,13 @@
   function onset(ctx,d,frame,policy) {
     const stages=['pretrain','midtrain','base','sft','dpo_ai','dpo_human'].filter(k=>d.paths[k]?.[frame]);
     if(stages.length<2) return '';
-    return ui.card({title:'When did the effect appear?',sub:label(frame)+' · the same paired records, positions and head numbers. Select a checkpoint to inspect all interventions.',
-      body:table(['Weights','Original gap','Subject swap','Verb swap','Selected minus other','95% interval','Letter mass'],stages.map(k=>{
+    const ref=pick(stages,ctx.state.pathRef||'sft');
+    return ui.card({title:'When did the effect appear?',actions:policyMenu(ctx,'pathRef',stages,ref),sub:label(frame)+' · the same paired records, positions and head numbers. Select a checkpoint to inspect all interventions.',
+      body:table(['Weights','Original gap','Subject swap','Verb swap','Selected minus other','95% interval','Change from '+ctx.label(ref),'Letter mass'],stages.map(k=>{
         const panel=d.paths[k][frame],g=panel.gaps;
-        return [keyButton('routePolicy',k,ctx.label(k),policy),pp(g.clean[1]),pp(g.subject[1]),pp(g.verb[1]),intervalBar(panel.specificity),span(panel.specificity),
+        return [keyButton('routePolicy',k,ctx.label(k),policy),pp(g.clean[1]),pp(g.subject[1]),pp(g.verb[1]),intervalBar(panel.specificity),span(panel.specificity),k===ref?'Reference':span(panel.against?.[ref]),
           pct(avg(panel.rows.flatMap(r=>r.scores.clean.slice(0,2).map(v=>v[3]))))];
-      })),note:'The difference compares restoring the selected heads with restoring the three control heads after a joint subject and verb swap. Identical head indices need not have identical functions at every checkpoint.'});
+      })),note:'The difference compares restoring the selected heads with restoring the three control heads after a joint subject and verb swap. Change is paired within record. Identical head indices need not have identical functions at every checkpoint.'});
   }
 
   function fits(ctx,d) {
@@ -512,7 +513,7 @@
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
     runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
-    stratum:'conflict',ref:'original',fit:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
+    stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({
