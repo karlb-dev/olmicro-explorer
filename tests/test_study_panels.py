@@ -136,15 +136,15 @@ class PackTests(unittest.TestCase):
         from olmicro_explorer.studies.pack import paired_scores
 
         rows = [
-            dict(
-                id="1",
-                cue="yes",
-                style="plain",
-                prompt="question",
-                tokens=[text],
-                trace=[v],
-                correct=c,
-            )
+            {
+                "id": "1",
+                "cue": "yes",
+                "style": "plain",
+                "prompt": "question",
+                "tokens": [text],
+                "trace": [v],
+                "correct": c,
+            }
             for text, v, c in (("x", 0.5, True), ("y", -0.5, False))
         ]
         p = paired_scores(rows, rows[::-1])
@@ -156,12 +156,12 @@ class PackTests(unittest.TestCase):
     def test_readout_sensitivity(self):
         from olmicro_explorer.studies.pack import broad_label, first_diff
 
-        r = dict(
-            answer="apple",
-            foil="pear",
-            label="unparsed",
-            text="The keyword is “apple”, which is a fruit.",
-        )
+        r = {
+            "answer": "apple",
+            "foil": "pear",
+            "label": "unparsed",
+            "text": "The keyword is “apple”, which is a fruit.",
+        }
         self.assertEqual(broad_label(r), "answer")
         self.assertEqual(r["label"], "unparsed")
         self.assertEqual(first_diff([1, 2], [1]), 1)
@@ -171,7 +171,8 @@ class PackTests(unittest.TestCase):
 class ConditionalStudyTests(unittest.TestCase):
     def test_calibration(self):
         import numpy as np
-        from olmicro_explorer.studies.analysis import margins, calibration
+
+        from olmicro_explorer.studies.analysis import calibration, margins
 
         raw = [[3, 1], [3, 1], [0, 0]]
         z = margins(raw, np.array([True, False, True]), "ai")
@@ -230,6 +231,7 @@ class ConditionalStudyTests(unittest.TestCase):
 
     def test_confirmation_gate(self):
         import numpy as np
+
         from olmicro_explorer.studies.recheck import select
 
         labels = np.array([True, True, False, False])
@@ -268,3 +270,28 @@ class ConditionalStudyTests(unittest.TestCase):
         p["sft"]["named"]["rows"][1]["prompts"] = ["different"]
         with self.assertRaises(ValueError):
             contrasts(p)
+
+    def test_seed_pairing(self):
+        from olmicro_explorer.studies.analysis import seed_contrast
+
+        def word(bank, key, opening):
+            return {
+                "bank": bank,
+                "id": key,
+                "opening": opening,
+                "text": "reply",
+                "eos": True,
+                "strict": False,
+                "prompt": key,
+                "answer": "oak",
+                "foil": "elm",
+            }
+
+        a = [word("fresh", "a", "answer"), word("original", "a", "foil")]
+        b = [word("original", "a", "answer"), word("fresh", "a", "foil")]
+        change = seed_contrast(a, b)
+        self.assertEqual(change["original"]["interval"], [1, 1, 1, 1])
+        self.assertEqual(change["fresh"]["interval"], [1, -1, -1, -1])
+        for bad in (b[:1], b + [b[0]], [b[0], dict(b[1], prompt="other")]):
+            with self.assertRaises(ValueError):
+                seed_contrast(a, bad)

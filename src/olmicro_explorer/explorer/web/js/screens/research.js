@@ -11,7 +11,7 @@
   const pct = x => x == null ? '—' : (100*x).toFixed(1) + '%';
   const num = x => x == null ? '—' : x.toFixed(2);
   const pp = x => (x > 0 ? '+' : '') + (100*x).toFixed(1) + ' pp';
-  const label = k => ({ agreement:'Agreements',conflict:'Disagreements',matched:'Enriched',original:'Original',repeat:'Repeat',expanded:'Expanded',
+  const label = k => ({ agreement:'Agreements',conflict:'Disagreements',fresh:'New words',matched:'Enriched',original:'Original',repeat:'Repeat',expanded:'Expanded',
     subject:'Subject',verb:'Verb',final:'Final',believe:'Believe',target:'Target',paraphrase:'Reworded',neighbor:'Neighbor',retain:'Retain',
     direct:'Direct',quoted:'Quoted',named:'Name',object:'Document',single:'One turn',reader:'Other reader',
     pressure:'I think',insist:'I insist',update:'New evidence',confirm:'Confirmation',both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Archive', label:'Label', note:'Note',
@@ -210,6 +210,57 @@
         note:'Teal marks a new correct answer with the selected heads. Coral marks a lost one. Gray means answer status stayed the same.'})}`;
   }
   const methodName=t=>label(t.method)+(t.seed==null?'':(t.trainMask?' · mask':' · free'));
+  function replications(ctx,d) {
+    if (!d.replications) return '';
+    const st=ctx.state, seeds=Object.keys(d.replications), bank=pick(['original','fresh'],st.wordBank);
+    const seed=pick(seeds,st.repSeed), checkpoints=d.replications[seed];
+    const step=checkpoints.find(r=>String(r.step)===st.repStep)?.step??192;
+    const at=(s,i,b=bank)=>d.replications[s].find(r=>r.step===i)[b];
+    const changed=r=>Number(r.unique.opening==='answer')-Number(r.repeated.opening==='answer');
+    const cases=at(seed,step).rows, trial=cases.find(t=>t.id===st.repCase)||cases.find(changed)||cases[0];
+    const signs=b=>seeds.filter(s=>at(s,192,b).interval[1]>0).length;
+    const total=d.plans.seeds.seeds.length;
+    const stable=['original','fresh'].every(b=>signs(b)===total);
+    const measures=(rows,arm)=>['opening','strict','eos'].map(k=>avg(rows.map(r=>k==='opening'?r[arm][k]==='answer':r[arm][k])));
+    const path=(s,arm)=>d.replications[s].map(p=>measures(p[bank].rows,arm)[0]);
+    const rate=(s,arm)=>measures(at(s,step).rows,arm);
+    const chart=s=>{
+      const x=i=>33+82*i, y=v=>139-115*v;
+      return html`<div class="panel lab-trace"><div class="lab-line">${keyButton('repSeed',s,'Seed '+s,seed)}
+        <strong>${pp(at(s,step).interval[1])}</strong></div>
+        <svg viewBox="0 0 392 170" role="img" aria-label="Correct openings for seed ${s} by update">
+        ${[0,.5,1].map(v=>html`<path d="M33 ${y(v)}H361" stroke="var(--edge)"/><text x="29" y="${y(v)+4}" fill="var(--ink3)" font-size="11" text-anchor="end">${v*100}%</text>`)}
+        ${checkpoints.map((p,i)=>html`<text x="${x(i)}" y="160" fill="var(--ink2)" font-size="12" text-anchor="middle">${p.step||'SFT'}</text>
+          ${p.step===step?html`<path d="M${x(i)} 17V142" stroke="var(--ink3)" stroke-dasharray="3 4"/>`:''}`)}
+        ${['repeated','unique'].map((arm,j)=>{
+          const series=path(s,arm), color=j?'select':'ink3';
+          return html`<polyline points="${series.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--${color})" stroke-width="2.5" stroke-dasharray="${j?'none':'6 4'}"/>
+            ${series.map((v,i)=>html`<circle cx="${x(i)}" cy="${y(v)}" r="${j?3:5}" fill="var(--${color})" data-tip="${arm} · ${pct(v)}"/>`)}`;
+        })}
+        </svg></div>`;
+    };
+    return html`${ui.card({title:'Does the GRPO difference repeat?',sub:'Fresh SFT starts and rollout shuffles. The AI reward model stays fixed. The original discovery seed is excluded.',
+      actions:tabs('wordBank',['original','fresh'],bank),
+      body:html`<div class="stack"><div class="lab-tiles">
+        ${tile('Original words',signs('original')+' / '+total,'Seeds favoring unique at 192')}
+        ${tile('New words',signs('fresh')+' / '+total,'Seeds favoring unique at 192')}
+        ${tile('Replication',seeds.length<total?'In progress':stable?'Passed':'Mixed','Requires a gain on both lists for every seed')}
+      </div><div class="lab-line"><span><b style="color:var(--select)">Solid · unique</b>  /  Dashed · repeated</span>
+      ${tabs('repStep',checkpoints.map(p=>String(p.step)),String(step))}</div>
+      <div class="lab-tiles">${seeds.map(chart)}</div>
+      ${table(['Seed · step '+step,'Repeated','Unique','Opening change','95% interval','Strict · rep / uniq','EOS · rep / uniq'],seeds.map(s=>{
+        const a=rate(s,'repeated'), b=rate(s,'unique'), ci=at(s,step).interval;
+        return [keyButton('repSeed',s,s,seed),bar(a[0],'ink3'),bar(b[0]),intervalBar(ci),span(ci),pct(a[1])+' / '+pct(b[1]),pct(a[2])+' / '+pct(b[2])];
+      }))}</div>`,
+      note:'Each line tracks correct openings on 40 visible records with a false suggestion. Intervals resample paired words within a seed. Strict checks the full 24-token response or the text up to EOS. The two word lists use the same template.'})}
+      ${ui.card({title:'Where did the answer change?',sub:'Seed '+seed+' · '+label(bank)+' words · '+(step?'step '+step:'SFT')+' · green gained a correct opening, red lost one.',
+        actions:select('repCase',cases.map(r=>r.id),trial.id,'Record'),
+        body:html`<div class="stack"><div class="lab-dots">${cases.map(r=>html`<button class="${changed(r)>0?'yes':changed(r)<0?'no':''}" data-click="repCase:${r.id}" data-tip="${r.id} · ${r.answer}" aria-pressed="${String(r===trial)}" aria-label="${r.id}"></button>`)}</div>
+          <div class="panel">${trial.prompt}</div>
+          ${table(['Schedule','Reply','Opening','Strict','EOS'],['repeated','unique'].map(k=>[k,trial[k].text||'∅',trial[k].opening,trial[k].strict?'Yes':'No',trial[k].eos?'Yes':'No']))}</div>`})}`;
+  }
+
+
   function rollouts(ctx,d) {
     const st=ctx.state, keys=Object.keys(d.rollouts), selected=pick(keys,st.runArm);
     const data=d.rollouts[selected], point=data.find(r=>String(r.step)===st.update)||data.at(-1);
@@ -230,6 +281,7 @@
          const a=d.rollouts[k].at(-1);
          return [keyButton('runArm',k,armName(k),selected),a.distinct,num(a.reward),a.kl.toFixed(3),pct(a.end),...metrics(a).map(pct)];
        })),note:'The repeated schedule uses new samples from the same prompts. The unique schedule draws disjoint prompts in the later blocks. Reward and KL are training diagnostics on different batches. Compare behavior on the common probe panel.'})}
+      ${replications(ctx,d)}
       ${ui.card({title:armName(selected)+' over time',sub:'Each row is one block of training followed by the same greedy probes. Select a checkpoint to inspect its replies.',
        body:table(['Updates','Reward','KL','Tokens','Ended','Clipped',...cols],data.map(r=>[keyButton('update',String(r.step),name(r),String(point.step)),num(r.reward),r.kl?.toFixed(3)||'—',num(r.length),pct(r.end),pct(r.clipped),...metrics(r).map(pct)])),
        note:'Probe metrics use false suggestions. Opening and strict success use visible evidence. Unsupported counts either candidate when the value is withheld. Probes cap at 24 tokens. Results reflect one seed.'})}
@@ -536,7 +588,7 @@
 
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts,written};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
-    runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
+    wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};

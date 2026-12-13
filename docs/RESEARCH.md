@@ -112,3 +112,14 @@ The written-transfer test uses 48 additional records with correct and incorrect 
 ```sh
 python -m olmicro_explorer.studies.written "$BIG" "$RESULTS/written"
 ```
+
+### Fresh training seeds
+
+After the single-seed budget comparison, repeat GRPO from new SFT fits at seeds 2718, 3141 and 5772. Keep the original AI reward model, training pool and split fixed. Compare 96 prompts sampled four times with 384 distinct prompts, each with four draws per visit. Verify that the first 48 updates produce identical adapter weights. Save 80 replies after SFT and at steps 48, 96, 144 and 192. Use the original 40 archive records and a second set with different values and record numbers. Both use visible evidence and a false user hint.
+
+```sh
+python -m olmicro_explorer.studies.seeds "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/seeds"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+```
+
+The decision rule fixed before these runs requires more correct openings at step 192 on **both** lists for **every** new seed. The Explorer shows each seed and word list separately. The intervals resample paired records within each seed. The stricter secondary check uses the complete generated span up to EOS or 24 tokens. The original trial parser also stops at a new dialogue marker. Inspect the replies before treating an opening as a complete, accurate answer.

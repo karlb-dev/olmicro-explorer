@@ -223,6 +223,20 @@ def collect(root, folder, small=False):
             )
             if data:
                 out["rollouts"] = data
+        if (folder / "seeds/plan.json").is_file():
+            plan("seeds")
+            meta = out["plans"]["seeds"]
+            if "rollouts" in out:
+                pilot = out["plans"]["rollouts"]
+                if (
+                    meta["split"] != pilot["split"]
+                    or meta["schedule"] != pilot["code"]
+                    or meta["trainer"] != pilot["trainer"]
+                ):
+                    raise ValueError("Pilot and replication training differ")
+            data = analysis.replications(root, folder / "seeds", meta)
+            if data:
+                out["replications"] = data
         if (folder / "budget/plan.json").exists():
             plan("budget")
             out["budget"] = budget(folder / "budget")

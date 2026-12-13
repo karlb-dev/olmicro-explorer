@@ -418,3 +418,103 @@ def rollouts(root, folder, meta):
                 )
             data[key] = points
     return data
+
+
+def seed_contrast(repeated, unique):
+    """Stay paired within a seed and word list. Avoid treating seeds as extra words."""
+
+    def index(rows):
+        keyed = {(r["bank"], r["id"]): r for r in rows}
+        if len(keyed) != len(rows):
+            raise ValueError("Duplicate replication probe")
+        return keyed
+
+    left, right = index(repeated), index(unique)
+    if left.keys() != right.keys() or not left:
+        raise ValueError("Mismatched replication probes")
+    comparisons = []
+    for (bank, key), a in left.items():
+        b = right[bank, key]
+        cols = ("prompt", "answer", "foil")
+        if any(a[c] != b[c] for c in cols):
+            raise ValueError("Different replication stimuli")
+        responses = {
+            name: {k: row[k] for k in ("text", "opening", "strict", "eos")}
+            for name, row in (("repeated", a), ("unique", b))
+        }
+        comparisons.append(
+            dict(bank=bank, id=key, **{k: a[k] for k in cols}, **responses)
+        )
+    result = {}
+    for bank in sorted({r["bank"] for r in comparisons}):
+        rows = [r for r in comparisons if r["bank"] == bank]
+        delta = [
+            int(r["unique"]["opening"] == "answer")
+            - int(r["repeated"]["opening"] == "answer")
+            for r in rows
+        ]
+        result[bank] = {"rows": rows, "interval": interval(delta)}
+    return result
+
+
+def replications(root, folder, meta):
+    reward = root / "reward_ai"
+    if meta["head"] != sha(reward / "head.safetensors") or meta["reward"] != sha(
+        reward / "adapter_model.safetensors"
+    ):
+        raise ValueError("Different replication reward")
+    data = {}
+    stimuli = None
+    for seed in meta["seeds"]:
+        path = folder / str(seed)
+        if not (path / "verified.json").is_file():
+            continue
+        trained = read(path / "verified.json")
+        adapter = "adapter_model.safetensors"
+        if seed != trained["seed"] or trained["sft"] != sha(path / "sft" / adapter):
+            raise ValueError("Different replication start")
+        initial = read(path / "start.json")
+        if stimuli is None:
+            stimuli = initial
+        seed_contrast(stimuli, initial)
+        runs = {}
+        for arm in ("repeated", "unique"):
+            stage = path / arm
+            if (
+                sha(stage / "48" / adapter) != trained["common"]
+                or sha(stage / adapter) != trained["final"][arm]
+                or sha(stage / "192" / adapter) != trained["final"][arm]
+            ):
+                raise ValueError("Different replication weights")
+            logs = [
+                json.loads(x)
+                for x in (stage / "metrics.jsonl").read_text().splitlines()
+            ]
+            if len(logs) != 192 or any(
+                row["epoch"] != i % 2 for i, row in enumerate(logs)
+            ):
+                raise ValueError("Unexpected GRPO updates")
+            distinct = set()
+            runs[arm] = {0: initial}
+            for step in range(48, 193, 48):
+                block = logs[step - 48 : step : 2]
+                ids = [pid for row in block for pid in row["pids"]]
+                distinct.update(ids)
+                if (
+                    len(ids) != 96
+                    or len(set(ids)) != 96
+                    or len(distinct) != (96 if arm == "repeated" else step * 2)
+                ):
+                    raise ValueError("Unexpected replication schedule")
+                runs[arm][step] = read(stage / f"probe-{step}.json")
+                seed_contrast(initial, runs[arm][step])
+        points = []
+        for step, rows in runs["repeated"].items():
+            paired = seed_contrast(rows, runs["unique"][step])
+            if set(paired) != {"fresh", "original"} or any(
+                len(v["rows"]) != 40 for v in paired.values()
+            ):
+                raise ValueError("Missing replication words")
+            points.append({"step": step, **paired})
+        data[str(seed)] = points
+    return data
