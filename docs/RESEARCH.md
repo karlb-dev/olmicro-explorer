@@ -21,3 +21,7 @@ Use a separate destination with `--pilot` to test first. Rerun an identical comm
 3. On a separate factual panel, copy blocks' final-prompt activations from neutral donors. Freeze block 20 heads 9, 5 and 10 (one-based). Test identity, unrelated donors, nonselected heads and correct hints. Score generated replies directly. Keep the effect on the first next token separate from behavioral success.
 4. Only advance larger policy training arms if validated reward quality improves without sacrificing the agreement controls. Require a fresh replication before generalizing. Compare independent seed estimates rather than counting repeated training states as new prompts.
 5. On 275M compare imitation and leave-one-out at identical budgets with and without an illegal-query mask. Evaluate both ways on fresh cases with the same hidden draws and compare utility, coverage and answer quality.
+
+## Punctuation check
+
+After seeing a drop in correct-pair rankings when removing the terminal period on the 40 archive keywords, freeze a second panel of 40 other words and two new prompt frames. The endpoint is the change from bare to period in the proportion of matched pairs ranking the correct value higher, with half credit for ties. Average both cue directions and both frames within a word. Resample words. Report each reward head separately and their paired difference. Exclamation and shared-suffix conditions are exploratory. Words also serve as foils, so the small set is a diagnostic for these templates.
