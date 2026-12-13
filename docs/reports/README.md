@@ -12,8 +12,8 @@ This expanded research report and learning guide pairs self-contained background
 | 3–11 | **Part I · Foundations & Theory:** Residual stream, Gated DeltaNet & LoRA, experiment tree, SFT/Bradley--Terry, DPO derivation, PPO/GRPO/RLOO, statistical methodology, logit lens/probes and causal patching/SAEs |
 | 12–17 | **Part II · Preference Training & Rewards:** 250 misconceptions, held-out pairs, PPO replay, eight reward fits, last-token shortcuts and best-of-pool selection |
 | 18–25 | **Part III · Speakers, Format & Mechanisms:** Speaker identity, answer format, written evidence, SQuAD 2.0 answerability, pressure across stages, tokens/probes/weights, block-20 speaker paths and intervention transfer |
-| 26–29 | **Part IV · Replication, Decisions & Live Extensions:** 275M seed replication, budgeted decisions, exact expected utility and matched replications and mechanistic controls |
-| 30–35 | **Explorer App & Reference:** 14-screen app map, hands-on CLI workflow, five guided investigations, desk glossary, proposed experiments, reproducibility and curated further reading |
+| 26–29 | **Part IV · Replication, Decisions & Interventions:** 275M seed replication, budgeted decisions, exact expected utility and matched replications and mechanistic controls |
+| 30–35 | **Explorer App & Reference:** 15-screen app map, hands-on CLI workflow, five guided investigations, desk glossary, proposed experiments, reproducibility and curated further reading |
 
 ## Rebuild the PDF
 
