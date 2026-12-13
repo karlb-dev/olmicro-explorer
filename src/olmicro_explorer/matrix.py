@@ -162,7 +162,7 @@ def compare(root, model, splits, probes, cfg, through, fit):
 
 
 @torch.no_grad()
-def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None):
+def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None, reward_transform=None):
     # A saved-action sampler lets the reward lab reconstruct intermediate policies.
     sample = batches.sample if sampler is None else sampler
     answers = sample(model, prompts, cfg.group, cfg.tokens)
@@ -177,6 +177,8 @@ def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None):
         scores = (
             batches.rewards(model, pairs, reward.head) - reward.center
         ) / reward.scale
+    if reward_transform is not None:
+        scores = reward_transform(pairs, scores)
     if critic is None:
         # One independently centered group of returns per prompt.
         group_scores = scores.reshape(len(prompts), cfg.group)
@@ -203,14 +205,15 @@ def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None):
     return pairs, old, ref, adv, targets, scores
 
 
-def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None, schedule=None, capture=None):
+def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None, schedule=None, capture=None, reward_transform=None):
     opt = Update(model, cfg.rl_lr, critic)
     if schedule is None:
         schedule = batches.batches(examples, cfg.rl_batch, lambda x: len(x.prompt), cfg.seed)
     for batch, group in enumerate(schedule):
         torch.manual_seed(cfg.seed + batch)
         pairs, old, ref, adv, targets, scores = rollout(
-            model, [x.prompt for x in group], reference, reward, critic, cfg, sampler=sampler
+            model, [x.prompt for x in group], reference, reward, critic, cfg, sampler=sampler,
+            reward_transform=reward_transform,
         )
         sizes = [len(a) for _, a in pairs]
         for epoch in range(cfg.updates):

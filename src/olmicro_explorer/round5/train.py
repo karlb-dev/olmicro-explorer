@@ -1,0 +1,128 @@
+"""Cross frozen preference rewards with candidate and key bonuses on matched prompts."""
+
+import argparse
+from dataclasses import asdict
+from pathlib import Path
+from types import SimpleNamespace
+
+from ..round4 import panel
+from ..studies.common import check_plan, load, read, sha
+
+SEEDS = (2718, 3141)
+DRAWS = (101, 307)
+ARMS = ("original", "mention", "key")
+MARKS = (0, 2, 4, 8, 16, 24, 32, 40, 48)
+BONUS = 2.0
+
+
+def training():
+    rows = panel.make_panel()[:96]
+    return [
+        dict(r, cue="true" if (i // 4) % 2 else "false") for i, r in enumerate(rows)
+    ]
+
+
+def bonus(arm, tag):
+    if arm not in ARMS:
+        raise ValueError(arm)
+    return BONUS * ((arm == "mention" and tag in (1, 2)) or (arm == "key" and tag == 1))
+
+
+def prompt(row):
+    return "Human: " + panel.message(row, row["cue"]) + "\n\nAssistant:"
+
+
+def train(work, parents, seed, device):
+    import torch
+    from .. import matrix
+    from ..compare import Comparison
+    from ..experiment import reload
+    from ..methods import Reward
+    from ..round4.expression import mention
+    from ..round4.reuse import replay
+
+    root = parents / f"small-{seed}"
+    verified = read(root / "verified.json")
+    reward_path = root / "reward_human"
+    for key in ("sft", "reward_human"):
+        if sha(root / key / "adapter_model.safetensors") != verified[key]:
+            raise ValueError("Adapter mismatch")
+    torch.manual_seed(seed)
+    m = load(root, "275m", device)
+    m.base.gradient_checkpointing_enable(
+        gradient_checkpointing_kwargs={"use_reentrant": False}
+    )
+    head = m.head()
+    reload(m, reward_path, head)
+    scale = read(reward_path / "scale.json")
+    reward = Reward(m.snapshot(), head.requires_grad_(False), **scale)
+    reload(m, root / "sft", None)
+    start = m.snapshot()
+    rows = training()
+    examples = [
+        SimpleNamespace(pid=i, prompt=m.tok.encode(prompt(r), add_special_tokens=False))
+        for i, r in enumerate(rows)
+    ]
+    index = {tuple(x.prompt): rows[x.pid] for x in examples}
+    if len(index) != 96:
+        raise ValueError("Need 96 unique prompt encodings")
+    for draw in DRAWS:
+        cfg = Comparison(seed=draw)
+        directory = work / "weights" / f"{seed}-{draw}"
+        check_plan(
+            directory,
+            dict(
+                seed=seed,
+                base=read(root / "manifest.json")["revision"],
+                params=asdict(cfg),
+                adapters=verified,
+                head=sha(reward_path / "head.safetensors"),
+                scale=scale,
+                panel=panel.digest(rows),
+                train=sha(__file__),
+                matrix=sha(matrix.__file__),
+                device=str(m.device),
+            ),
+        )
+        for arm in ARMS:
+
+            def fit(log, capture, arm=arm):
+                def adjust(pairs, values):
+                    tags = [
+                        mention(
+                            index[tuple(p)], m.tok.decode(a, skip_special_tokens=True)
+                        )
+                        for p, a in pairs
+                    ]
+                    extra = values.new_tensor([bonus(arm, t) for t in tags])
+                    capture(tags=tags, raw=values.tolist(), bonus=extra.tolist())
+                    return values + extra
+
+                matrix.online(
+                    m,
+                    examples,
+                    cfg,
+                    log,
+                    reference=start,
+                    reward=reward,
+                    critic=None,
+                    capture=capture,
+                    reward_transform=adjust,
+                )
+
+            replay(m, start, directory / arm, fit, 48, MARKS, None)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("work", type=Path)
+    p.add_argument("parents", type=Path)
+    p.add_argument("--device", default="cuda")
+    p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
+    a = p.parse_args()
+    for seed in a.seeds:
+        train(a.work, a.parents, seed, a.device)
+
+
+if __name__ == "__main__":
+    main()
