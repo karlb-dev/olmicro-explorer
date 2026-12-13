@@ -2,6 +2,12 @@
 
 This roadmap extends the [round 3 protocol](ROUND3.md). Its first priority is to explain the divergence between the 275M and 2.7B DPO responses. Its second is to distinguish genuine corrections from brief, evasive answers and shortcuts in a reward function. A technique earns a place here when it can distinguish those explanations.
 
+## Round 5 status
+
+The [Answer lab](ROUND5.md) tested the three priorities from Round 4. The strict reward was rarely sampled. The adaptive sparse edits were sensitive to dictionary initialization. A fresh-word test of the 275M final block separated content from position even on the untuned base. The 2.7B final block did not replicate that advantage.
+
+Next priorities are a small supervised warm-up before strict answer rewards, a pretraining checkpoint trace of the small final-block heads, and a preregistered test of the block 20 and 25 contrast at 2.7B on new domains. The independent human review is still open.
+
 ## Round 4 status
 
 [Methods lab and reproduction instructions](ROUND4.md) track the first tests of the proposals below. Preserve the original proposals as a record of the questions and controls.

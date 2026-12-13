@@ -26,6 +26,7 @@ cache/
 *.npy
 *.gz
 !/runsets/results/round4.json.gz
+!/runsets/results/round5.json.gz
 *.tgz
 *.tar
 *.zip

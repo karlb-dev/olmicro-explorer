@@ -122,7 +122,7 @@ def export(workspace, set_id, out, only=None, log=print):
             log(f"  {rid}: {len(files)} files, {sum(files.values()) / 1e6:.1f} MB")
         meta = {
             "schema": SITE_SCHEMA,
-            "appVersion": 4,
+            "appVersion": 5,
             "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "set": {k: s.get(k) for k in ("id", "title", "description", "repo", "headline")},
             "runs": entries,

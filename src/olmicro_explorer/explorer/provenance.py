@@ -41,7 +41,10 @@ def verify(site, meta):
             "comparison"
         ):
             raise ValueError(f"Comparison data changed for {rid}")
-        if meta.get("appVersion") == 4:
+        if meta.get("appVersion") == 5:
+            if sha256((data / "answers.json").read_bytes()).hexdigest() != p.get("answers"):
+                raise ValueError(f"Answer lab data changed for {rid}")
+        if meta.get("appVersion") in (4, 5):
             if sha256((data / "methods.json").read_bytes()).hexdigest() != p.get("methods"):
                 raise ValueError(f"Methods data changed for {rid}")
         raw = reassemble(data, rid, p["order"][rid])

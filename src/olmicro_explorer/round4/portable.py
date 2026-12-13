@@ -8,7 +8,7 @@ from .release import load
 
 WEB = Path(__file__).parents[1] / "explorer" / "web"
 BOOT = """const study=OLX.screens[0];
-const data={methods:JSON.parse(document.getElementById("dataset").textContent)};
+const data={[study.id]:JSON.parse(document.getElementById("dataset").textContent)};
 const root=document.getElementById("workbench");
 function render(){
   const state={...study.defaults,...Object.fromEntries(new URLSearchParams(location.hash.slice(1)))};
@@ -27,10 +27,14 @@ render();
 """
 
 
-def write(data, out):
+def write(data, out, *, screen="methods"):
+    if screen not in {"methods", "answers"}:
+        raise ValueError(screen)
+    title = "Methods lab" if screen == "methods" else "Answer lab"
     css = "\n".join((WEB / k).read_text() for k in ["app.css", "css/research.css"])
     js = "\n".join(
-        (WEB / "js" / k).read_text() for k in ("core.js", "ui.js", "screens/methods.js")
+        (WEB / "js" / k).read_text()
+        for k in ("core.js", "ui.js", f"screens/{screen}.js")
     )
     payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
@@ -39,7 +43,7 @@ def write(data, out):
     out.write_text(
         f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Olmicro Explorer · Methods lab</title>
+<title>Olmicro Explorer · {title}</title>
 <style>{css}
 #workbench {{margin:32px auto;padding:0 clamp(14px,4vw,50px);max-width:1300px}}
 </style></head><body>

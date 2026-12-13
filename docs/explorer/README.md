@@ -161,6 +161,12 @@ With Google Chrome installed, skip the browser download and use
 a saved site directly from disk and at a project URL on a local HTTP server. A separate
 loopback server exercises live updates. The full experiment suite needs the project dependencies in the root README.
 
+## Answer lab
+
+Version 5 adds [eight Round 5 views](../ROUND5.md) for reward interventions, request reversals, response inspection, matched feature edits and donor controls. Pick **Answer lab** in either published run. Its model selectors are specific to these experiments. Click a saved update to read actual replies. In **Patch inspector**, switch the requested ID and compare what the intervention did to both candidate probabilities.
+
+`PYTHONPATH=src python3 -m olmicro_explorer.round5.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
+
 ## Methods lab
 
 Version 4 adds a shared Methods lab to published exports with [Round 4 measurements](../ROUND4.md). Select the model size, training seed, policy and task inside this screen. These selections are independent of the legacy run in the sidebar. The URL retains a selected item and token. Start at **Interventions** to compare answer letters with words. **Training** includes saved updates and raw metric trajectories. **Item inspector** includes both option orders and generated text where measured.

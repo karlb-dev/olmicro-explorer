@@ -1,0 +1,96 @@
+"""Run the public answer-word controls, a private matched study or just its report."""
+
+import argparse
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+
+def plan(a):
+    work = a.work
+    device = ["--device", a.device]
+    if a.stage in ("train", "all"):
+        for arm in ("", "direct", "staged"):
+            yield [
+                "train",
+                work,
+                a.parents,
+                *device,
+                *(["--follow", arm] if arm else []),
+            ]
+    if a.stage in ("evaluate", "all"):
+        for arm in ("", "direct", "staged"):
+            yield [
+                "replies",
+                work,
+                a.parents,
+                *device,
+                *(["--follow", arm] if arm else []),
+            ]
+        yield ["judge", work, a.parents, a.round4, *device]
+        yield ["suite", "public", work / "public", *device]
+    if a.stage in ("evaluate", "all", "public"):
+        for size in ["275m"] if a.stage == "public" else ["275m", "3b"]:
+            labels = (
+                ["sft", "original", "mention", "key"]
+                if size == "275m"
+                else ["sft", "dpo_ai"]
+            )
+            parents = ["--parents", a.parents]
+            if a.stage == "public":
+                labels = ["base"]
+                parents = ["--seeds", 2718]
+            args = [
+                work,
+                *device,
+                "--size",
+                size,
+                "--batch",
+                32 if size == "275m" else 64,
+                *parents,
+            ]
+            for op in ("mechanism", "depth"):
+                yield [op, *args, "--policies", *labels]
+            yield ["terminal", *args]
+    if a.stage in ("report", "all", "public", "public-report"):
+        public = a.stage.startswith("public")
+        output = work / ("control.json.gz" if public else "round5.json.gz")
+        yield ["collect", work, output, *(["--public"] if public else [])]
+        yield [
+            "portable",
+            work / ("control.html" if public else "answers.html"),
+            "--data",
+            output,
+        ]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "stage",
+        choices=("public", "public-report", "train", "evaluate", "report", "all"),
+    )
+    p.add_argument("work", type=Path)
+    p.add_argument("--device", default="auto")
+    p.add_argument("--parents", type=Path)
+    p.add_argument("--round4", type=Path)
+    p.add_argument("--dry-run", action="store_true")
+    args = p.parse_args()
+    tasks = list(plan(args))
+    if any(None in cmd for cmd in tasks):
+        p.error("Training needs --parents. Evaluation needs --parents and --round4.")
+    for name, *values in tasks:
+        cmd = [
+            sys.executable,
+            "-m",
+            "olmicro_explorer.round5." + name,
+            *map(str, values),
+        ]
+        print(shlex.join(cmd), flush=True)
+        if not args.dry_run:
+            subprocess.run(cmd, check=True)
+
+
+if __name__ == "__main__":
+    main()
