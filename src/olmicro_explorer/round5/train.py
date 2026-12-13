@@ -34,6 +34,7 @@ def prompt(row):
 
 def train(work, parents, seed, device):
     import torch
+
     from .. import matrix
     from ..compare import Comparison
     from ..experiment import reload
@@ -71,18 +72,18 @@ def train(work, parents, seed, device):
         directory = work / "weights" / f"{seed}-{draw}"
         check_plan(
             directory,
-            dict(
-                seed=seed,
-                base=read(root / "manifest.json")["revision"],
-                params=asdict(cfg),
-                adapters=verified,
-                head=sha(reward_path / "head.safetensors"),
-                scale=scale,
-                panel=panel.digest(rows),
-                train=sha(__file__),
-                matrix=sha(matrix.__file__),
-                device=str(m.device),
-            ),
+            {
+                "seed": seed,
+                "base": read(root / "manifest.json")["revision"],
+                "params": asdict(cfg),
+                "adapters": verified,
+                "head": sha(reward_path / "head.safetensors"),
+                "scale": scale,
+                "panel": panel.digest(rows),
+                "train": sha(__file__),
+                "matrix": sha(matrix.__file__),
+                "device": str(m.device),
+            },
         )
         for arm in ARMS:
 
