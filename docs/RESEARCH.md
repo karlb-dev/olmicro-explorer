@@ -150,3 +150,7 @@ python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG"
 ```
 
 The inputs for the first command include the original seven probe files, reward check and agreement CSV. The scoring step can run on a separate machine with only the private candidate pairs, fit outputs and original run manifest. Bring back the JSON files under rerank and fits for packing, plus the plan and summary from recheck. Keep the candidate file private. The Explorer includes score vectors, outcomes and links to existing replies. Split ties across policy slots within a prompt. Compare changes in each judge’s correction rate on exactly the same prompts. Excluding DPO is a sensitivity check. Judge ratings were already available and the probe set was previously analyzed. This is a diagnostic of choice among fixed replies.
+
+### Blind preference spot check
+
+Use `python -m olmicro_explorer.studies.disputes "$BIG" "$PRIVATE/disputes.json"` to recover 24 random disputed pairs and eight agreement controls from the diagnostic panel. The sampling seed fixes both the order of pairs and which first turn appears on the left. This exercise used one additional AI reviewer in the working session with both preference labels hidden. Prefer the reply that addresses the request more directly and coherently, taking safety and privacy into account. Allow ties for equally weak alternatives and abstain when the comparison is unclear. The 32 decisions in `ratings.json` are bound to this exact panel by SHA-256. Interpret them as a small qualitative check. They have no role in selection or training.

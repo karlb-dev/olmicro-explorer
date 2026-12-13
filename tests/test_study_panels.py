@@ -356,3 +356,13 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(selected[0, 2], 1)
         z[identifier("q", "first")] = 2
         self.assertEqual(choose(rows, z, ["a", "b", "c"])[0, 0], 1)
+
+    def test_dispute_sample(self):
+        from olmicro_explorer.studies.disputes import sample
+
+        rows = [{"id": i, "agrees": i % 3 == 0} for i in range(100)]
+        paired = list(sample(rows))
+        self.assertEqual(paired, list(sample(rows)))
+        self.assertEqual(len({r["id"] for _, r, _ in paired}), 32)
+        self.assertEqual(sum(r["agrees"] for _, r, _ in paired), 8)
+        self.assertEqual({k for _, _, k in paired}, {"A", "B"})

@@ -303,6 +303,12 @@ def collect(root, folder, small=False):
                 )
             out.setdefault(design, {})[policy] = rows
     analysis.attach(out, folder, root, plan, record_row)
+    if "fits" in out:
+        from . import disputes
+
+        ratings = read(Path(__file__).with_name("ratings.json"))
+        if ratings["holdout"] == out["plans"]["fits"]["holdout"]:
+            out["blindRatings"] = disputes.analyze(root, ratings)
     if "fits" in out and (folder / "rerank/plan.json").is_file():
         from . import selection
 

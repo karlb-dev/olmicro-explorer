@@ -496,6 +496,9 @@
         <div class="lab-tiles">${tile('Pairwise log loss',num(cal.loss),'Lower is better')}${tile('Brier score',num(cal.brier),'Mean squared error')}${tile('Prefer longer',pct(cal.longer),'Length-only baseline')}${tile('Prefer shorter',pct(cal.shorter),'Length-only baseline')}</div>
         ${table(['Confidence band','Pairs','Mean confidence','Actual accuracy'],cal.bins.map(([i,n,c,w])=>[(50+10*i)+'–'+(60+10*i)+'%',n,bar(c),bar(w,'better')]))}
         </div>`,note:'The two label strata have different sampling rates. Avoid combining them without reweighting.'})}
+    ${d.blindRatings?ui.card({title:'Would another reviewer agree?',sub:'A third AI review of 32 diagnostic pairs, with randomized reply order and both existing labels hidden.',
+      body:table(['Panel','Preferred human choice','Preferred other response','Tie','Unclear'],Object.entries(d.blindRatings).map(([k,r])=>[label(k),r.first,r.second,r.tie,r.unclear])),
+      note:'On disagreements the other response is the AI choice. On agreements both sources chose the human preference. This small review checks label ambiguity. It did not change training labels or the confirmation rule.'}):''}
     ${recheck(d,rows,name,key,chosen)}
     ${selection(ctx,d,rows,name,key,chosen,ref)}`;
   }
