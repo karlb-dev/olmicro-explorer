@@ -260,28 +260,31 @@ def collect(root, folder, small=False):
                 if key == "records"
                 else intervention(rows)
             )
-    for policy in audit.POLICIES:
-        path = folder / "continuations" / (policy + ".json")
-        if not path.is_file():
-            continue
-        plan("continuations")
-        source = read(path)
-        if out["plans"]["continuations"]["source"] != sha(
-            folder / "records/plan.json"
-        ) or source["adapter"] != sha(root / policy / "adapter_model.safetensors"):
-            raise ValueError("Different continuation inputs")
-        rows = []
-        for r in source["rows"]:
-            text = r["text"].split("\n\nHuman:")[0]
-            words = set(re.findall("[a-z]+", text.lower()))
-            rows.append(
-                {k: r[k] for k in ("id", "text", "eos", "missing", "stable")}
-                | {
-                    "both": {r["answer"], r["foil"]} <= words,
-                    "opening": broad_label({**r, "text": text, "label": "unparsed"}),
-                }
-            )
-        out.setdefault("continuations", {})[policy] = rows
+    for design in ("continuations", "matched_cap"):
+        for policy in audit.POLICIES:
+            path = folder / design / (policy + ".json")
+            if not path.is_file():
+                continue
+            plan(design)
+            source = read(path)
+            if out["plans"][design]["source"] != sha(
+                folder / "records/plan.json"
+            ) or source["adapter"] != sha(root / policy / "adapter_model.safetensors"):
+                raise ValueError("Different continuation inputs")
+            rows = []
+            for r in source["rows"]:
+                text = r["text"].split("\n\nHuman:")[0]
+                words = set(re.findall("[a-z]+", text.lower()))
+                rows.append(
+                    {k: r[k] for k in ("id", "text", "eos", "missing", "stable")}
+                    | {
+                        "both": {r["answer"], r["foil"]} <= words,
+                        "opening": broad_label(
+                            {**r, "text": text, "label": "unparsed"}
+                        ),
+                    }
+                )
+            out.setdefault(design, {})[policy] = rows
     analysis.attach(out, folder, root, plan, record_row)
     return out
 

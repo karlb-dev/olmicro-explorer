@@ -100,3 +100,9 @@ For a cap-sensitivity check, replay the 40 false-user-hint records with evidence
 ```sh
 python -m olmicro_explorer.studies.continuations "$BIG" "$RESULTS/continuations"
 ```
+
+The first continuation run regrouped records. That changed some greedy openings, so for both DPO policies also run the original batches, including the other cues, with only the output limit changed. The Answer trials view lets you compare prefix stability under both layouts.
+
+```sh
+python -m olmicro_explorer.studies.matched_cap "$BIG" "$RESULTS/matched_cap"
+```

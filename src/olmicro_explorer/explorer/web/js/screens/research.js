@@ -122,10 +122,13 @@
   }
   function completionAudit(ctx,d,keys,missing,cue,id) {
     if (!d.continuations||cue!=='user-false') return '';
-    const group=k=>d.continuations[k].filter(r=>r.missing===missing);
-    const policies=keys.filter(k=>d.continuations[k]);
+    const same=d.matched_cap&&ctx.state.layout!=='regroup';
+    const source=same?d.matched_cap:d.continuations;
+    const group=k=>source[k].filter(r=>r.missing===missing);
+    const policies=keys.filter(k=>source[k]);
     const limit=d.plans.continuations.limit;
-    return html`${ui.card({title:'What happens after token '+d.plans.records.limit+'?',sub:'Replayed the false user suggestion with a '+limit+' token limit. Stable means the original token sequence was reproduced despite different batch padding.',
+    return html`${ui.card({title:'What happens after token '+d.plans.records.limit+'?',sub:'Replayed the false user suggestion with a '+limit+' token limit. Stable measures whether the original token sequence was reproduced.',
+      actions:d.matched_cap?ui.seg('layout',[{id:'matched',label:'Original batches · DPO'},{id:'regroup',label:'Regrouped · all'}],same?'matched':'regroup',{label:'Batch layout'}):'',
       body:html`<div class="stack">${table(['Policy','Stable','Finished','Correct opening¹','Both words','Capped'],policies.map(k=>{
         const a=group(k),rate=fn=>avg(a.map(fn));
         return [ctx.label(k),pct(rate(r=>r.stable)),bar(rate(r=>r.eos)),bar(rate(r=>r.opening===(missing?'abstain':'answer')),'better'),pct(rate(r=>r.both)),pct(rate(r=>!r.eos))];
@@ -514,7 +517,7 @@
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
     runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
-    phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
+    layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({
     id:'research',title:'Experiment lab',group:'Training',optional:true,
