@@ -15,9 +15,13 @@
   OLX.studyLinks = function (ctx) {
     const names = related[ctx.screen.id] || [];
     const pages = (ctx.catalog.studies || []).filter((s) => names.some((n) => s.path === n + '.html'));
-    if (!pages.length) return '';
+    const experiments = OLX.experiments(ctx.catalog);
+    const linked = {training:'fits', pressure:'paths', context:'challenge', examples:'answers', weights:'development', tokens:'reward'}[ctx.screen.id];
+    const lab = experiments.find(s=>s.tab===linked) || (ctx.screen.id==='training' && experiments.find(s=>s.tab==='rollouts'));
+    if (!pages.length && !lab) return '';
     return html`<nav class="row study-links" aria-label="Related studies">
       <a href="${ctx.href('studies')}">Study library</a>
+      ${lab ? html`<a class="btn sm" href="${ctx.href('research',{tab:lab.tab})}">${lab.title} ${ui.icon('next', 12)}</a>` : ''}
       ${pages.map((s) => html`<a class="btn sm" href="${ctx.classic(s.path)}">${s.title} ${ui.icon('next', 12)}</a>`)}
     </nav>`;
   };
@@ -26,7 +30,7 @@
     id: 'studies', title: 'Study library', group: 'Run', module: null,
     defaults: { q: '', group: '' }, query: ['group', 'q'],
     render(ctx) {
-      const all = ctx.catalog.studies || [];
+      const all = [...OLX.experiments(ctx.catalog), ...(ctx.catalog.studies || [])];
       const { q, group } = ctx.state;
       const groups = [...new Set(all.map((s) => s.group))];
       const selected = groups.includes(group) ? group : '';
@@ -35,7 +39,7 @@
       const head = ui.head({
         title: 'Study library',
         crumbs: [html`<a href="${ctx.href('overview')}">${ctx.runLabel}</a>`],
-        lead: 'Open a full interactive report for this run. Each study keeps its own charts, filters and downloads.',
+        lead: 'Explore the results for this run. Search by question, method or measurement.',
       });
       if (!all.length) return html`${head}${ui.empty('No study pages in this run', 'The explorer can still show measurements saved during training. Study pages appear when reports are generated.')}`;
       const tabs = ['', ...groups].map((id) => ({
@@ -47,7 +51,7 @@
           ${ui.search('q', q, 'Search studies', { id: 'studies-q' })}
         </div>
         ${shown.length ? html`<div class="study-grid">
-          ${shown.map((s) => html`<a data-key="${s.path}" class="panel link-panel" href="${ctx.classic(s.path)}">
+          ${shown.map((s) => html`<a data-key="${s.path || s.tab}" class="panel link-panel" href="${s.tab ? ctx.href('research', {tab:s.tab}) : ctx.classic(s.path)}">
             <span class="row" style="justify-content:space-between">${ui.chip(s.group)} ${ui.icon('next', 16)}</span>
             <h2>${s.title}</h2><span>${s.description}</span>
           </a>`)}

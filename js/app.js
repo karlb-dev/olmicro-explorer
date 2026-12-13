@@ -466,6 +466,7 @@
       markup = html`<main class="page">${ui.error('The explorer failed to draw this view', String(e && e.stack || e))}</main>`;
     }
     OLX.morph(root, markup);
+    OLX.checkTip();
     const scr = byId[S.screen];
     document.title = (scr ? scr.title : 'Explorer') + (S.runId && (scr || {}).scope !== 'workspace' ? ' · ' + runLabel(S.runId) : '') + ' · Olmicro Explorer';
     if (S.ui.palette && S.ui.palette.focus) {
@@ -491,7 +492,7 @@
     const cat = S.catalog;
     const s = currentSet();
     const groups = GROUPS.map((g) => {
-      const items = OLX.screens.filter((x) => x.group === g);
+      const items = OLX.screens.filter((x) => x.group === g && (!x.optional || moduleOf(x)?.state === 'built'));
       if (!items.length) return '';
       return html`<div class="nav-group">${g !== 'Run' ? html`<span>${g}</span>` : ''}
         ${items.map((x) => {
@@ -504,7 +505,7 @@
             const active = S.runs.filter((r) => r.active && (!s || s.runs.includes(r.id))).length;
             meta = active ? html`${phaseDot('training', true)} ${active}` : String(n);
           } else if (cat && x.id === 'studies') {
-            const n = (cat.studies || []).length;
+            const n = (cat.studies || []).length + (cat.experiments || []).length;
             meta = n ? String(n) : 'none';
             if (!n) cls = 'off';
           } else if (m) {

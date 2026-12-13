@@ -161,10 +161,11 @@
   });
 
   // Tooltips: any element with data-tip.
-  let tipEl = null;
+  let tipEl = null, tipTarget = null;
   function showTip(el, x, y) {
     tipEl = tipEl || document.getElementById('tip');
     if (!tipEl) return;
+    tipTarget = el;
     tipEl.textContent = el.getAttribute('data-tip');
     tipEl.hidden = false;
     const r = tipEl.getBoundingClientRect();
@@ -173,7 +174,10 @@
     tipEl.style.left = Math.max(8, px) + 'px';
     tipEl.style.top = Math.max(8, py) + 'px';
   }
-  function hideTip() { if (tipEl) tipEl.hidden = true; }
+  function hideTip() { tipTarget = null; if (tipEl) tipEl.hidden = true; }
+  OLX.checkTip = () => {
+    if (tipTarget && (!tipTarget.isConnected || tipTarget.getAttribute('data-tip') !== tipEl.textContent)) hideTip();
+  };
   document.addEventListener('mousemove', (ev) => {
     const el = ev.target.closest && ev.target.closest('[data-tip]');
     if (el && el.getAttribute('data-tip')) showTip(el, ev.clientX, ev.clientY);
