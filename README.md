@@ -79,7 +79,7 @@ Open `index.html` inside the run folder. Use a new folder for each experiment. T
 
 ## Explorer app
 
-`olexp serve --open` starts a local explorer for every run under `alignment/runs`. It follows runs in progress on this machine or synced from Colab. It shows each run's training curves, replies and judges, suggestion pressure, token traces, adapters, context tests and findings. `olexp export <set> <folder>` writes a run set, such as [`runsets/olmicro-2.7b.json`](runsets/olmicro-2.7b.json), as a static site with its data embedded, for GitHub Pages or to open from disk. See the [explorer guide](docs/explorer/README.md).
+`olexp serve --open` starts a local explorer for every run under `alignment/runs`. It follows runs in progress on this machine or synced from Colab. It shows each run's training curves, replies and judges, suggestion pressure, token traces, adapters, context tests and findings. **Examples** compares matched prompts, choices and replies across policies. **Study library** opens the available interactive reports for the selected run. `olexp export <set> <folder>` writes a run set, such as [`runsets/olmicro-2.7b.json`](runsets/olmicro-2.7b.json), as a static site with its data embedded, for GitHub Pages or to open from disk. See the [explorer guide](docs/explorer/README.md).
 
 ## Explore the studies
 

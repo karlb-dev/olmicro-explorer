@@ -74,3 +74,37 @@
 .cx-pairtbl thead th { background: var(--raised); }
 .cx-pairtbl tbody th { color: var(--ink2); font-size: 12.5px; }
 .cx-pairtbl .cx-pol { justify-content: flex-end; gap: 5px; }
+
+/* Paired example browser */
+.ex-browser { display: grid; grid-template-columns: minmax(248px, 26%) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ex-browser .spread { justify-content: space-between; }
+.ex-browser .stack { gap: 14px; }
+.ex-browser .ex-list { padding: 12px; gap: 10px; }
+.ex-filter .search { flex: 1 1 230px; max-width: 420px; }
+.ex-filter .search input { width: 100%; }
+.ex-options { display: grid; gap: 3px; min-width: 0; }
+.ex-options button { background: none; padding: 9px; color: var(--ink2); text-align: left; border: 1px solid transparent; border-radius: 8px; display: grid; gap: 4px; font-size: 13px; cursor: pointer; min-width: 0; }
+.ex-options button:hover { background: var(--raised); }
+.ex-options button[aria-pressed=true] { border-color: var(--select); color: var(--select-ink); background: var(--row-sel); }
+.ex-options button > .faint { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.ex-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; }
+.ex-policy h3 { display: flex; gap: 8px; align-items: center; }
+.ex-policy .stack { gap: 8px; margin-top: auto; }
+.ex-choice { display: grid; grid-template-columns: 1fr minmax(36px, 1fr) 58px; align-items: center; gap: 8px; font-size: 13px; }
+.ex-choice .mono { text-align: right; }
+.ex-gold { color: var(--better); }
+.ex-bar { background: var(--axis); height: 7px; border-radius: 5px; overflow: hidden; }
+.ex-bar span { display: block; height: 100%; background: var(--select); }
+.ex-prompt, .ex-reply, .ex-passage { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.ex-prompt { padding: 16px; background: var(--ground); border-radius: 9px; }
+.ex-reply { margin: 5px 0; }
+.ex-passage { color: var(--ink2); max-height: 16em; overflow: auto; }
+.ex-mobile { display: none; }
+@media (max-width: 900px) {
+  .ex-browser { grid-template-columns: minmax(0, 1fr); }
+  .ex-options { display: none; }
+  .ex-mobile { display: block; }
+  .ex-mobile .field, .ex-mobile select { min-width: 0; max-width: 100%; }
+  .ex-mobile .field { display: flex; }
+  .ex-mobile select { flex: 1; }
+}

@@ -11,7 +11,7 @@ import time
 import traceback
 
 from . import findings as findings_mod
-from . import details, runs, studies
+from . import details, examples, runs, studies
 from .common import Run, dumps, label, r
 
 SCHEMA = "olmicro-explorer/catalog@1"
@@ -25,6 +25,7 @@ MODULES = {
     "tokens": ("Token traces", "Which tokens carry the change, and at what depth do they form?", "Inside the model"),
     "weights": ("Adapters", "How do the trained updates differ, and what happens when parts are swapped or restored?", "Inside the model"),
     "training": ("Training and rewards", "What did each stage optimize, and did the reward models learn their labels?", "Training"),
+    "examples": ("Examples", "How do the same policies respond to the same input?", "Context"),
     "context": ("Context and evidence", "Does the model follow the speaker, the wording or the record?", "Context"),
 }
 STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context")
@@ -69,6 +70,7 @@ def build_core(root, rid=None, rel=None, claims=None):
         if found:
             out["findings"] = found
     out = {k: v for k, v in out.items() if v is not None}
+    sets = _guard(errors, "examples", lambda: examples.build(run, out)) or []
     traces = errors.pop("_trace", {})
     present = {
         "overview": "overview" in out,
@@ -79,8 +81,11 @@ def build_core(root, rid=None, rel=None, claims=None):
         "weights": "weights" in out,
         "training": "training" in out,
         "context": "context" in out,
+        "examples": bool(sets),
     }
     meta = (out.get("overview") or {}).get("modules", {})
+    if sets:
+        meta["examples"] = {"count": f"{sum(s['count'] for s in sets):,}", "text": "Individual prompts and responses"}
     files = {
         "overview": ["overview"],
         "findings": ["findings"],
@@ -90,9 +95,11 @@ def build_core(root, rid=None, rel=None, claims=None):
         "weights": ["weights"],
         "training": ["training"],
         "context": ["context"],
+        "examples": [s["file"] for s in sets],
     }
     catalog = {
         "schema": SCHEMA,
+        "examples": sets,
         "studies": details.library(details.available(run.root)),
         "run": {
             "id": rid,

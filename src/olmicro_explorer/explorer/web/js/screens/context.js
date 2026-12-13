@@ -899,8 +899,11 @@
       const cur = currentTest(ctx, d);
       const claims = ctx.has('findings') ? ctx.load('findings').data : null;
       const nClaims = claims ? (claims.claims || []).filter((c) => c.screen === 'context').length : null;
+      const source = { speaker: 'matrix', record: 'conflict', evidence: 'passages' }[cur?.id];
+      const examples = (ctx.catalog.examples || []).find((s) => s.id === source);
       const head = ui.head({
         title: 'Context and evidence',
+        actions: examples ? html`<a class="btn" href="${ctx.href('examples', { source })}">Inspect ${fmt.int(examples.count)} examples ${ui.icon('next', 14)}</a>` : '',
         lead: html`${ctx.module ? ctx.module.question + ' ' : ''}Each test varies one thing at a time: who speaks, how a claim is worded, where a suggestion sits, whether the needed fact is present, and whether the task asks for the fact or for what a source says.${have.some((t) => t.id === 'patches') ? ' A last test asks whether a head patch carries over to every policy.' : ''}`,
         facts: [
           { label: 'Tests', value: `${have.length} of ${TESTS.length}` },

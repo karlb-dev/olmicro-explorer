@@ -1,5 +1,7 @@
 """Optional browser regression checks. Run with python -m tests.browser_explorer."""
 
+import gzip
+import json
 import os
 import tempfile
 import threading
@@ -19,7 +21,9 @@ def wait(page, expression):
     deadline = time.monotonic() + 10
     while not page.evaluate(expression):
         if time.monotonic() > deadline:
-            raise AssertionError((expression, page.url, page.locator("main").inner_text()[:150]))
+            raise AssertionError(
+                (expression, page.url, page.locator("main").inner_text()[:150])
+            )
         time.sleep(0.05)
 
 
@@ -28,7 +32,12 @@ def check(browser, url, root=None):
     page.set_default_timeout(9000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda msg: errors.append((msg.text, msg.location)) if msg.type == "error" else None)
+    page.on(
+        "console",
+        lambda msg: (
+            errors.append((msg.text, msg.location)) if msg.type == "error" else None
+        ),
+    )
     page.goto(url + "#/r1/overview")
     wait(page, "window.OLX?.state.catalog?.run.id === 'r1'")
     page.evaluate("location.hash = '#/r1/overview?metric=other'")
@@ -39,6 +48,15 @@ def check(browser, url, root=None):
     page.locator('.study-grid a[data-key="mechanics.html"]').click()
     page.get_by_text("Return to library").click()
     expect(page.locator(".study-grid a")).to_have_count(1)
+    page.evaluate("location.hash = '#/r1/examples'")
+    expect(page.locator(".ex-policy")).to_have_count(2)
+    expect(page.locator(".ex-detail")).to_contain_text("B − A")
+    page.locator("select[data-change=show]").select_option("different")
+    expect(page.locator(".ex-options button")).to_have_count(1)
+    page.locator("#example-q").fill("unmatched")
+    expect(page.locator("main")).to_contain_text("No matching examples")
+    page.locator('[data-click="clear"]').click()
+    expect(page.locator(".ex-options button")).to_have_count(2)
     page.evaluate("location.hash = '#/runs'")
     row = page.locator('tr[data-click="sel:r2"]')
     row.press("Space")
@@ -64,21 +82,26 @@ def check(browser, url, root=None):
     expect(page.locator(".finding.on")).to_have_attribute("data-key", "first")
     if root:
         save_set(root, "Updated matching finding")
-        expect(page.locator(".finding.on")).to_contain_text("Updated matching finding", timeout=12000)
+        expect(page.locator(".finding.on")).to_contain_text(
+            "Updated matching finding", timeout=12000
+        )
     page.close()
     assert not errors, errors
 
 
 def save_set(root, title):
-    write_json(root / "runsets/demo.json", {
-        "title": "Demo",
-        "runs": [{"path": "alignment/runs/r1"}, {"path": "alignment/runs/r2"}],
-        "findings": [
-            {**FINDING, "id": "first", "title": title},
-            {**FINDING, "id": "hidden"},
-            {**FINDING, "id": "last", "title": "Another matching finding"},
-        ],
-    })
+    write_json(
+        root / "runsets/demo.json",
+        {
+            "title": "Demo",
+            "runs": [{"path": "alignment/runs/r1"}, {"path": "alignment/runs/r2"}],
+            "findings": [
+                {**FINDING, "id": "first", "title": title},
+                {**FINDING, "id": "hidden"},
+                {**FINDING, "id": "last", "title": "Another matching finding"},
+            ],
+        },
+    )
 
 
 def main():
@@ -89,6 +112,28 @@ def main():
         (root / "alignment/runs/r1/mechanics.html").write_text(
             '<a href="index.html">Return to library</a>'
         )
+        speaker = root / "alignment/runs/r1/speaker"
+        speaker.mkdir()
+        with gzip.open(speaker / "matrix.json.gz", "wt") as f:
+            json.dump(
+                {
+                    "meta": {
+                        "rows": [{"id": "T01", "values": ["red", "green"]}],
+                        "cells": [
+                            ["none", "alone", "shown"],
+                            ["none", "alone", "hidden"],
+                        ],
+                        "texts": ["What color?", "What color with no record?"],
+                    },
+                    "results": {
+                        "sft": {"scores": [[0.7, 0.1, 0.2, 0.9], [0.2, 0.2, 0.6, 0.5]]},
+                        "dpo_ai": {
+                            "scores": [[0.2, 0.7, 0.1, 0.2], [0.1, 0.1, 0.8, 0.3]]
+                        },
+                    },
+                },
+                f,
+            )
         save_set(root, "First matching finding")
         ws = Workspace(root)
         export(ws, "demo", root / "site")

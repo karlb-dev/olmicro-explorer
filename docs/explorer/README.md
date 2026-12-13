@@ -90,7 +90,7 @@ open /tmp/olx-site/index.html                # works from disk
 python -m http.server --bind 127.0.0.1 --directory /tmp/olx-site 8000   # or as Pages serves it
 ```
 
-The export holds the app, `explorer.json` (the set and its runs), and `data/<run>/<file>.json`, each with a `.js` twin for opening from disk. It copies built explorer data only, never raw run files. It drops absolute paths, job log lines and tracebacks. The check then rejects symbolic links, unlisted or missing files, invalid JSON, broken references, external scripts, and anything that looks like a home path, key or e-mail address. **The check has limited coverage.** The data includes prompts, generated replies, passages and ratings. Read the site before you publish it.
+The export holds the app, `explorer.json` (the set and its runs), and `data/<run>/<file>.json`, each with a `.js` twin for opening from disk. The `studies/<run>/` directory holds the interactive reports and reviewed CSV and JSON downloads. It drops absolute paths, job log lines and tracebacks. The check then rejects symbolic links, unlisted or missing files, invalid JSON, broken references, external scripts, and anything that looks like a home path, key or e-mail address. **The check has limited coverage.** The data includes prompts, generated replies, passages and ratings. Read the site before you publish it.
 
 To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish-an-explorer-run-set) with the exported folder as the site. `python -m olmicro_explorer.pages check` recognizes an explorer site and applies these checks, so the existing workflow and `pages-snapshot` branch work unchanged.
 
@@ -110,6 +110,29 @@ To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish-an
 The compared pair (A and B, in lavender) and the judge apply on every screen and persist in the browser. Selections go into the address, so a link opens the same view. Data tables export their rows as CSV. **Study library** lists the available interactive reports for this run. Search by topic or filter by study group. Links below each analysis also open the related studies. Follow the Explorer link inside a study to return to the library.
 
 Live and exported runs use the same reviewed study pages and tables. Only the files present in a run are shown. Each report loads when opened. Exports omit local-only links and archived HH conversations. Exporting the complete 2.7B report adds the original interactive pages to the site, so allow space for those alongside the app's JSON and offline JS data.
+
+## Inspecting matched examples
+
+Use **Context and evidence** to open the examples behind a study, or choose
+**Examples** in the sidebar. Compare two policies on the same input, search for
+a record ID, prompt or reply, and use `j` and `k` to step through matches.
+The filters and selected record are in the URL. The policy pair follows your
+local selection. Sorting by largest change ranks the absolute difference in
+expected-choice probability. The displayed sign is B minus A.
+
+| Source | What you can inspect |
+| --- | --- |
+| Speaker menus | Probabilities aligned by answer text, regardless of menu order |
+| Speaker replies | The free reply and a separate value-token test after an answer prefix |
+| Record replies | Two free responses per record, with the field shown or missing |
+| Reading passages | The passage and question, generated answer and answerability probabilities averaged after reversing the letter swap |
+
+The percentages within each choice set are conditional. Check the total mass to see
+how much probability the model assigned to those choices in the full vocabulary.
+Disagreement compares the highest conditional choice for menus and trimmed text for
+free replies. Differences in phrasing alone can trigger a match. Reading examples use
+selected [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) passages and
+questions by Rajpurkar, Jia and Liang (2018), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Extending
 

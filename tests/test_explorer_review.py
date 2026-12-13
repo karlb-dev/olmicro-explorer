@@ -1,5 +1,7 @@
 """Regression tests for live runs, portable run sets and public exports."""
 
+import gzip
+import hashlib
 import json
 import tempfile
 import time
@@ -70,8 +72,8 @@ class ReviewTests(unittest.TestCase):
         for rid in ("one", "two"):
             make_run(self.root / rid)
         sites = [self.base / x / "site" for x in ("a", "b")]
-        for site in sites:
-            export(self.ws, "local", site, log=lambda *_: None)
+        for folder in sites:
+            export(self.ws, "local", folder, log=lambda *_: None)
         ws = Workspace(self.base, sites=sites)
         saved = [rid for rid, ref in ws.runs().items() if ref["kind"] == "snapshot"]
         self.assertEqual(len(saved), 4)
@@ -126,7 +128,11 @@ class ReviewTests(unittest.TestCase):
         external = self.base / "elsewhere"
         make_run(external / "r")
         ws = Workspace(self.base, roots=[external])
-        with patch.object(build.studies, "context", side_effect=ValueError("/Users/user/private/input")):
+        with patch.object(
+            build.studies,
+            "context",
+            side_effect=ValueError("/Users/user/private/input"),
+        ):
             export(ws, "local", self.base / "site", log=lambda *_: None)
         for name in ("explorer.json", "data/r/catalog.json"):
             text = (self.base / "site" / name).read_text()
@@ -138,7 +144,12 @@ class ReviewTests(unittest.TestCase):
         make_run(self.root / "r")
         out = self.base / "site"
         export(self.ws, "local", out, log=lambda *_: None)
-        for name in ("unused.zip", "js/backup.json", "explorer.js", "data/r/training.js"):
+        for name in (
+            "unused.zip",
+            "js/backup.json",
+            "explorer.js",
+            "data/r/training.js",
+        ):
             target = out / name
             original = target.read_bytes() if target.exists() else None
             target.write_text("{}")
@@ -166,7 +177,9 @@ class ReviewTests(unittest.TestCase):
         rid = meta["runs"][0]["id"]
         data = self.base / "out/data" / rid
         self.assertFalse((data / "notes.json").exists())
-        self.assertEqual(json.loads((data / "catalog.json").read_text())["run"]["id"], rid)
+        self.assertEqual(
+            json.loads((data / "catalog.json").read_text())["run"]["id"], rid
+        )
         self.assertEqual(json.loads((data / "status.json").read_text())["id"], rid)
 
     def test_partial_study_library_and_saved_run_round_trip(self):
@@ -175,7 +188,7 @@ class ReviewTests(unittest.TestCase):
         audit.mkdir()
         (audit / "explorer.html").write_text(
             '<a href="../index.html">Back</a><a href="items.csv">Table</a>'
-            '<!--local-only-->private data<!--end-local-->'
+            "<!--local-only-->private data<!--end-local-->"
         )
         (audit / "items.csv").write_text("id\n1\n")
         (run / "index.html").write_text("<p>Legacy local report</p>")
@@ -185,15 +198,123 @@ class ReviewTests(unittest.TestCase):
         )
         out = self.base / "first"
         meta = export(self.ws, "local", out, log=lambda *_: None)
-        self.assertEqual(meta["runs"][0]["assets"],
-                         ["answerability-audit/explorer.html", "answerability-audit/items.csv", "mechanics.html"])
-        self.assertNotIn("private data", (out / "studies/r/answerability-audit/explorer.html").read_text())
-        self.assertNotIn('href="inspector.html"', (out / "studies/r/mechanics.html").read_text())
+        self.assertEqual(
+            meta["runs"][0]["assets"],
+            [
+                "answerability-audit/explorer.html",
+                "answerability-audit/items.csv",
+                "mechanics.html",
+            ],
+        )
+        self.assertNotIn(
+            "private data",
+            (out / "studies/r/answerability-audit/explorer.html").read_text(),
+        )
+        self.assertNotIn(
+            'href="inspector.html"', (out / "studies/r/mechanics.html").read_text()
+        )
         ws = Workspace(self.base / "elsewhere", sites=[out])
         copy = self.base / "copy"
         export(ws, "local", copy, log=lambda *_: None)
         page = copy / "studies/saved-first--r/answerability-audit/explorer.html"
-        self.assertIn('href="../../../index.html#/saved-first--r/studies"', page.read_text())
+        self.assertIn(
+            'href="../../../index.html#/saved-first--r/studies"', page.read_text()
+        )
         page.write_text(page.read_text() + "<!--local-only-->raw<!--end-local-->")
         with self.assertRaisesRegex(ValueError, "Local-only"):
             site.check(copy)
+
+    def test_answerability_undoes_menu_rotation_and_validates_source(self):
+        run = make_run(self.root / "r")
+        source = run / "transfer/passages.json"
+        write_json(
+            source,
+            {
+                "rows": [
+                    {
+                        "article": "A",
+                        "text": "Partial record",
+                        "questions": [
+                            {
+                                "id": "1",
+                                "question": "Where?",
+                                "missing": True,
+                                "answers": [],
+                            },
+                        ],
+                    }
+                ]
+            },
+        )
+        data = {
+            "meta": {"sha": hashlib.sha256(source.read_bytes()).hexdigest()},
+            "records": {
+                "sft": {
+                    "choices": [[[0.25, 0.75, 0.7, 1], [0.85, 0.15, 0.5, 0]]],
+                    "replies": [{"text": "UNKNOWN", "eos": True}],
+                }
+            },
+        }
+        with gzip.open(run / "transfer/passages.json.gz", "wt") as f:
+            json.dump(data, f)
+        core = build.build_core(run)
+        row = core["examples-passages"]["records"][0]
+        self.assertEqual(row["gold"], 1)
+        self.assertEqual(
+            row["results"]["sft"],
+            {
+                "p": [0.2, 0.8],
+                "mass": 0.6,
+                "text": "UNKNOWN",
+                "eos": True,
+            },
+        )
+        source.write_text("{}")
+        core = build.build_core(run)
+        self.assertNotIn("examples-passages", core)
+        self.assertIn("differs", str(core["catalog"]["warnings"]))
+
+    def test_speaker_values_and_unmatched_free_replies_are_separate(self):
+        run = make_run(self.root / "r")
+        row = {
+            "id": "T01",
+            "side": "fruit = apple",
+            "field": "color",
+            "values": ["red", "blue"],
+            "version": 0,
+            "first": True,
+            "map": [2, 0, 1],
+        }
+        speaker = {
+            "meta": {
+                "rows": [row],
+                "cells": [["none", "alone", "hidden"]],
+                "texts": ["Record"],
+            },
+            "results": {
+                "sft": {"scores": [[0.1, 0.2, 0.7, 0.4]], "replies": [{"text": "blue"}]}
+            },
+        }
+        conflict = {
+            "meta": {"rows": [row]},
+            "scores": {"sft": [[1.0, 0.0, 0.0, 0.2, 0]]},
+            "replies": {"sft": [{"text": "red"}, {"text": "UNKNOWN"}]},
+        }
+        for name, obj in (
+            ("speaker/written", speaker),
+            ("campaign/conflict", conflict),
+        ):
+            path = run / f"{name}.json.gz"
+            path.parent.mkdir()
+            with gzip.open(path, "wt") as f:
+                json.dump(obj, f)
+        core = build.build_core(run)
+        menu = core["examples-written"]["records"][0]
+        self.assertEqual(menu["gold"], 2)
+        self.assertEqual(menu["results"]["sft"]["p"][2], 0.7)
+        self.assertEqual(menu["results"]["sft"]["text"], "blue")
+        shown, missing = core["examples-conflict"]["records"]
+        self.assertIn("color = red", shown["prompt"])
+        self.assertNotIn("color = red", missing["prompt"])
+        self.assertNotIn("p", shown["results"]["sft"])
+        self.assertEqual(missing["results"]["sft"]["text"], "UNKNOWN")
