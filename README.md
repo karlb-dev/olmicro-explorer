@@ -2,7 +2,7 @@
 
 **[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Research notes](https://karlb-dev.github.io/olmicro-explorer/research.html) · [2.7B findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
 
-**[Round 4 Methods lab](docs/ROUND4.md)** · **[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
+**[Open the Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods)** · [Round 4 results and reproduction](docs/ROUND4.md) · **[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
@@ -12,7 +12,7 @@ Olmicro Explorer is a browser lab for studying how preference training changes A
 
 ## Can we change what the model knows, or just which letter it picks?
 
-In the [Round 4 Methods lab](docs/ROUND4.md), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
+In the [Round 4 Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=swap&arm=sft), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
 
 Build the interactive lab from the checked-in data with Python 3.11+ from the repository root. Open `methods.html` directly. It works offline without installing packages.
 
