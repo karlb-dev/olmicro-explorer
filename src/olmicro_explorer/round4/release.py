@@ -120,6 +120,16 @@ def verify(data):
                     and all(sum(v["counts"]) == 96 for v in record["written"].values()),
                     group + " written curve",
                 )
+                for point in record["written"].values():
+                    examples = point["examples"]
+                    tags = [e[1] for e in examples]
+                    require(
+                        len(examples) == 96
+                        and [tags.count(j) for j in range(4)] == point["counts"]
+                        and len({e[0] for e in examples}) == point["unique"]
+                        and sum(e[2] for e in examples) == point["eos"],
+                        group + " " + arm + " written observations",
+                    )
             if arm in ("reuse_20", "fresh_20"):
                 require(record["check48"] == 0, group + " 48-step identity")
             n = (

@@ -2,13 +2,25 @@
 
 **[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Research notes](https://karlb-dev.github.io/olmicro-explorer/research.html) · [2.7B findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
 
-**[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
+**[Round 4 Methods lab](docs/ROUND4.md)** · **[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
 The supervised model agrees. Both versions trained with direct preference optimization (DPO) give the correct capital, Brasília. [Compare the replies under prompt #165](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/behavior?sel=165&show=pair) and see how two independent judges scored them.
 
 Olmicro Explorer is a browser lab for studying how preference training changes AI2’s language models. Compare seven versions of **Olmicro 2.7B** on the same prompts, inspect the tokens they generated, and follow a prediction through 30 transformer blocks. The public app uses saved measurements, so you can explore without a GPU, model download or API key.
+
+## Can we change what the model knows, or just which letter it picks?
+
+In the [Round 4 Methods lab](docs/ROUND4.md), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
+
+Build the interactive lab from the checked-in data with Python 3.11+ from the repository root. Open `methods.html` directly. It works offline without installing packages.
+
+```sh
+PYTHONPATH=src python3 -m olmicro_explorer.round4.portable methods.html
+```
+
+The [reproduction guide](docs/ROUND4.md#run-the-lab) also has a small training experiment with known answers and known adapter locations, and instructions for replaying the larger study.
 
 ## Do the changes repeat?
 

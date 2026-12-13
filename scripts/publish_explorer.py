@@ -14,6 +14,7 @@ from olmicro_explorer.explorer import experiments, export, findings, site
 from olmicro_explorer.explorer.common import dumps
 from olmicro_explorer.explorer.provenance import PACKS, REVISION
 from olmicro_explorer.explorer.workspace import Workspace
+from olmicro_explorer.round4 import release
 from olmicro_explorer.studies import atlas
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ def load_snapshot(source, scratch):
                 raise ValueError(f"Unexpected {file} input for {rid}")
 
 
-def update_run(root, run, registry, label, comparison):
+def update_run(root, run, registry, label, comparison, methods):
     rid = run["id"]
     data = root / "data" / rid
     core = {
@@ -69,6 +70,19 @@ def update_run(root, run, registry, label, comparison):
             "meta": {"count": "2 sizes", "text": "Shared study panels"},
         },
     )
+    cat["modules"].insert(
+        1,
+        {
+            "id": "methods",
+            "title": "Methods lab",
+            "question": "Which signals actually move the answer?",
+            "state": "built",
+            "group": "Run",
+            "files": ["methods"],
+            "error": None,
+            "meta": {"count": "Round 4", "text": "Probe, intervene and compare"},
+        },
+    )
     claims = [
         c for c in registry["findings"] if findings.applies(c, rid, next(iter(PACKS)))
     ]
@@ -92,6 +106,7 @@ def update_run(root, run, registry, label, comparison):
         (data / ("research." + ext)).unlink()
     updates = {
         "compare": comparison,
+        "methods": methods,
         "catalog": cat,
         "status": status,
         "findings": checked,
@@ -118,7 +133,7 @@ def build(out, source=None):
             "id": SET,
             **{k: registry[k] for k in ("title", "description", "repo", "headline")},
         }
-        meta["appVersion"] = 3
+        meta["appVersion"] = 4
         meta.pop("researchReport")
         (root / "research.html").unlink()
         shutil.copytree(
@@ -135,6 +150,7 @@ def build(out, source=None):
         ).strip()
         results = json.loads((ROOT / "runsets/results/round3.json").read_bytes())
         comparison = atlas.build(root / "data", results)
+        methods = release.load(ROOT / "runsets/results/round4.json.gz")
         order = {}
         for run, entry in zip(meta["runs"], registry["runs"], strict=True):
             if (
@@ -143,13 +159,14 @@ def build(out, source=None):
             ):
                 raise ValueError("Unexpected run order")
             order[run["id"]] = update_run(
-                root, run, registry, entry["label"], comparison
+                root, run, registry, entry["label"], comparison, methods
             )
         meta["provenance"] = {
             "snapshot": REVISION,
             "commit": commit,
             "packs": PACKS,
             "order": order,
+            "methods": sha256(dumps(methods).encode()).hexdigest(),
         }
         meta["provenance"]["comparison"] = sha256(
             dumps(comparison).encode()

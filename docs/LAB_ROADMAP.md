@@ -2,6 +2,19 @@
 
 This roadmap extends the [round 3 protocol](ROUND3.md). Its first priority is to explain the divergence between the 275M and 2.7B DPO responses. Its second is to distinguish genuine corrections from brief, evasive answers and shortcuts in a reward function. A technique earns a place here when it can distinguish those explanations.
 
+## Round 4 status
+
+[Methods lab and reproduction instructions](ROUND4.md) track the first tests of the proposals below. Preserve the original proposals as a record of the questions and controls.
+
+| Question | Measured | Decision for the next round |
+| --- | --- | --- |
+| Can we locate a known effect? | Three restricted 275M adapters, five-block reversions, method-matched controls and 24 sparse dictionaries | Require a word-level effect and specificity to the donor before expanding to path graphs. |
+| Does a readout survive training? | Frozen, recalibrated and refitted readouts at every block, plus shared dictionaries across starts | Train with more diverse text and measure feature stability across dictionary seeds. |
+| What changed during optimization? | Seven archived endpoints replayed and 18 additional training histories, with update-matched DPO and longer GRPO | Repeat the omission experiment with additional starts and matched completion styles. |
+| What changes the reward? | Position, order, reply form, held-out records and reserved decision worlds | Separate sensitivity to order from answer length and evidence binding. |
+
+The independent human review is still open. New public control fits and a complete historical training replay have different input requirements. The held-out results below inform which follow-ups are worth doing. They do not establish a general mechanism for agreement.
+
 ## Read the current release
 
 | Start here | Question | Evidence and limit |

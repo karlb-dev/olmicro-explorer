@@ -630,6 +630,6 @@ def written_curve(folder, arm):
             "eos": sum(v["eos"] for v in rows),
             "unique": len({v["text"] for v in rows}),
             "change": interval((tags == 0).astype(int) - (parent == 0).astype(int)),
-            "examples": [v["text"] for v in rows[:4]],
+            "examples": [[v["text"], v["mention"], v["eos"]] for v in rows],
         }
     return data
