@@ -216,6 +216,13 @@ def collect(root, folder, small=False):
         out["plans"][key] = p
 
     if small:
+        if (folder / "rollouts/plan.json").is_file():
+            plan("rollouts")
+            data = analysis.rollouts(
+                root, folder / "rollouts", out["plans"]["rollouts"]
+            )
+            if data:
+                out["rollouts"] = data
         if (folder / "budget/plan.json").exists():
             plan("budget")
             out["budget"] = budget(folder / "budget")

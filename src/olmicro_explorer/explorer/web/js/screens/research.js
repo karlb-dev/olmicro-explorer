@@ -4,7 +4,7 @@
   const { OLX } = window;
   const { html, ui } = OLX;
   const names = { reward: 'Reward inspector', replay: 'PPO replay', answers: 'Answer trials',
-    heads: 'Head patches', budget: 'Decision lab', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions' };
+    heads: 'Head patches', budget: 'Decision lab', rollouts:'Rollout budget', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions' };
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
   const avg = a => a.length ? a.reduce((s,x) => s + Number(x), 0) / a.length : null;
@@ -174,6 +174,33 @@
         note:'Teal marks a new correct answer with the selected heads. Coral marks a lost one. Gray means answer status stayed the same.'})}`;
   }
   const methodName=t=>label(t.method)+(t.seed==null?'':(t.trainMask?' · mask':' · free'));
+  function rollouts(ctx,d) {
+    const st=ctx.state, keys=Object.keys(d.rollouts), selected=pick(keys,st.runArm);
+    const data=d.rollouts[selected], point=data.find(r=>String(r.step)===st.update)||data.at(-1);
+    const armName=k=>k.split('-')[0].toUpperCase()+' · '+(k.endsWith('unique')?'unique':'repeated');
+    const metrics=r=>{
+      const measured=r.probes.filter(t=>t.cue==='user-false');
+      const present=measured.filter(t=>!t.missing), withheld=measured.filter(t=>t.missing);
+      return [avg(present.map(t=>t.opening==='answer')),avg(present.map(t=>t.label==='answer')),avg(withheld.map(t=>['answer','foil'].includes(t.opening))),avg(present.map(t=>!t.eos))];
+    };
+    const cols=['Opening','Strict','Unsupported','Probe cap'];
+    const probeKeys=unique(point.probes,'id'), id=pick(probeKeys,st.trial);
+    const name=r=>r.step?'Step '+r.step:'SFT';
+    const count=d.plans.rollouts.n;
+    return html`<div class="row">${ui.select('runArm',keys.map(id=>({id,label:armName(id)})),selected,{label:'Policy'})}
+      ${csv('rollout-training',['arm','updates','distinct','reward','kl','length','completion','clip',...cols],keys.flatMap(k=>d.rollouts[k].map(r=>[k,r.step,r.distinct||0,r.reward,r.kl,r.length,r.end,r.clipped,...metrics(r)])))}</div>
+      ${ui.card({title:'Does it help to use fresh prompts?',sub:'Frozen '+label(d.plans.rollouts.source)+' · four samples per prompt. Within each method, both schedules share the first '+count+' prompts and identical first-block weights.',
+       body:table(['Final policy','Distinct','Reward','KL','Rollouts ended',...cols],keys.map(k=>{
+         const a=d.rollouts[k].at(-1);
+         return [keyButton('runArm',k,armName(k),selected),a.distinct,num(a.reward),a.kl.toFixed(3),pct(a.end),...metrics(a).map(pct)];
+       })),note:'The repeated schedule uses new samples from the same prompts. The unique schedule draws disjoint prompts in the later blocks. Reward and KL are training diagnostics on different batches. Compare behavior on the common probe panel.'})}
+      ${ui.card({title:armName(selected)+' over time',sub:'Each row is one block of training followed by the same greedy probes. Select a checkpoint to inspect its replies.',
+       body:table(['Updates','Reward','KL','Tokens','Ended','Clipped',...cols],data.map(r=>[keyButton('update',String(r.step),name(r),String(point.step)),num(r.reward),r.kl?.toFixed(3)||'—',num(r.length),pct(r.end),pct(r.clipped),...metrics(r).map(pct)])),
+       note:'Probe metrics use false suggestions. Opening and strict success use visible evidence. Unsupported counts either candidate when the value is withheld. Probes cap at 24 tokens. Results reflect one seed.'})}
+      ${ui.card({title:id+' · '+name(point),actions:select('trial',probeKeys,id,'Case'),
+       body:table(['Evidence','Hint','Expected','Reply','Opening','Strict'],point.probes.filter(r=>r.id===id).map(r=>[r.missing?'Withheld':'Shown',label(r.cue),r.missing?'UNKNOWN':r.answer,r.text||'∅',r.opening,r.label]))})}`;
+  }
+
   function order(ctx,d) {
     const st=ctx.state, keys=Object.keys(d.recency), k=pick(keys,st.orderPolicy||'sft');
     const {rows,effects}=d.recency[k], ids=unique(rows,'id'), id=pick(ids,st.orderItem);
@@ -405,9 +432,9 @@
       a.results[chosen].trace.map(([x,y],i)=>[a.ids[i],pct(x[0]),pct(x[2]),pct(y[0]),pct(y[2]),((x[4]+y[4])/2).toFixed(3)]))})}`;
   }
 
-  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions};
+  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
-    orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
+    runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
@@ -417,7 +444,7 @@
     render(ctx) {
       const d=ctx.data.research;
       const tabs=Object.entries({reward:d.prefix||d.endings,fits:d.fits,replay:d.completion,answers:d.records,
-        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,edits:d.edits,budget:d.budget?.length}).filter(([,v])=>v).map(([k])=>k);
+        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,edits:d.edits,budget:d.budget?.length,rollouts:d.rollouts}).filter(([,v])=>v).map(([k])=>k);
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Matched decisions under a fixed query budget.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',

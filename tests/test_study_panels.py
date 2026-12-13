@@ -227,3 +227,21 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(result[0]["interval"], [2, 1.0, 1.0, 1.0])
         self.assertEqual(result[1]["interval"], [2, 0.0, 0.0, 0.0])
         self.assertIsNone(budget_effects(runs[:-1]))
+
+    def test_confirmation_gate(self):
+        import numpy as np
+        from olmicro_explorer.studies.recheck import select
+
+        labels = np.array([True, True, False, False])
+        z = {
+            "original-ai": np.array([1.0, 1.0, 0.0, 0.0]),
+            "matched-ai": np.array([1.0, 0.0, 1.0, 1.0]),
+            "expanded-ai": np.ones(4),
+        }
+        self.assertEqual(select(z, labels), {})
+        z["repeat-ai"] = z["original-ai"]
+        self.assertEqual(
+            select(z, labels), {"expanded-ai": ["original-ai", "repeat-ai"]}
+        )
+        z["repeat-ai"] = np.ones(4)
+        self.assertEqual(select(z, labels), {"repeat-ai": ["original-ai"]})

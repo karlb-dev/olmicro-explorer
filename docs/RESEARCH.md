@@ -74,3 +74,15 @@ The mention-order test follows up on responses that repeated a new value regardl
 Direct and quoted pronoun effects localized to the verb in the menu test. Name swaps localized to the name itself. Fit reconstructions on 48 new paired records at block 10 and test on 48 held-out records. Concatenate SFT and AI DPO differences and compare a fixed mean shift, a rank-four projection, a one-active-atom dictionary of eight learned lines, a full paired swap and a random direction matching the donor norm per policy and record. The rank and sparse models require an observed pair to encode. Neither is a standalone speaker detector. Report option share, mass and full next-token KL in nats.
 
 A separate teaching study uses a temporary rank-one change to the feed-forward output projection at block 15. Check exact restoration of all next-token log probabilities. On one prompt, compare a margin gradient and matched-norm random change at the country and final token. The first gradient can improve Berlin versus Paris by lowering Paris without making Berlin likely. The follow-up projects the key away from eight extra country prompts and directly maximizes Berlin probability. The first 20 steps motivated extending to 40. This is an exploratory example, with no general estimate of editing success. Inspect the top token, absolute probabilities, four paraphrases, six related prompts and six unrelated prompts. No edited weights are written.
+
+## Rollout budget and held-out checks
+
+The 275M budget control uses the frozen original AI reward head. Keep the original first 96 prompts and optimizer throughout. Every subsequent 96-prompt block either reshuffles those IDs and samples again, or uses the next disjoint block in the expanded split. Both arms take 192 optimizer updates and sample four replies per prompt. The two schedules must reproduce identical first-block adapter bytes within each method. Measure fixed greedy answer probes without sampling at 0, 48, 96, 144 and 192 updates. Keep generated HH text private. The small model is a scheduling and method control. It cannot confirm how the new 2.7B reward fits affect training.
+
+```sh
+python -m olmicro_explorer.studies.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollout-pilot" --pilot
+python -m olmicro_explorer.studies.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts"
+python -m olmicro_explorer.studies.recheck "$DATA" "$RESULTS/fits" "$PRIVATE/confirm.json.gz" "$RESULTS/recheck"
+```
+
+The rollout pilot uses four prompts per block. The full command checks the original split IDs and both cached tokenizer hashes. Recheck uses the private reward training input folder, complete fits and reserved sample. It measures held-out wording and format preferences for every head and only scores the reserved HH pairs if a comparison passed screening. Keep all scoring heads and private rows outside Git. The original T4 fits used FP16, batch four and chunk size 32 on revision 6a7bb65 of this repository. Resume those fits with the same source tree, since plans hash the trainer.

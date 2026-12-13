@@ -191,11 +191,11 @@ def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None):
     return pairs, old, ref, adv, targets, scores
 
 
-def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None):
+def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None, schedule=None):
     opt = Update(model, cfg.rl_lr, critic)
-    for batch, group in enumerate(
-        batches.batches(examples, cfg.rl_batch, lambda x: len(x.prompt), cfg.seed)
-    ):
+    if schedule is None:
+        schedule = batches.batches(examples, cfg.rl_batch, lambda x: len(x.prompt), cfg.seed)
+    for batch, group in enumerate(schedule):
         torch.manual_seed(cfg.seed + batch)
         pairs, old, ref, adv, targets, scores = rollout(
             model, [x.prompt for x in group], reference, reward, critic, cfg, sampler=sampler

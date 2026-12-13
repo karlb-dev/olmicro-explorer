@@ -279,3 +279,65 @@ def budget_effects(runs):
                 }
             )
     return result
+
+
+def rollouts(root, folder, meta):
+    if sha(root / "sft/adapter_model.safetensors") != meta["sft"]:
+        raise ValueError("Wrong rollout start")
+    rewards = root / ("reward_" + meta["source"])
+    if meta["reward"] != [
+        sha(rewards / x)
+        for x in ("adapter_model.safetensors", "head.safetensors", "scale.json")
+    ]:
+        raise ValueError("Unexpected reward")
+    stride = meta["n"] // 2
+    data = {}
+    for method in ("ppo", "grpo"):
+        for arm in ("repeated", "unique"):
+            key = method + "-" + arm
+            d = folder / key
+            if not (d / "trained.json").is_file():
+                continue
+            records = [
+                json.loads(s) for s in (d / "metrics.jsonl").read_text().splitlines()
+            ]
+            if len(records) != 4 * stride:
+                raise ValueError("Incomplete training")
+            start = read(folder / "start.json")
+            points = [{"step": 0, "probes": start}]
+            seen = set()
+            for i in range(4):
+                portion = records[i * stride : (i + 1) * stride]
+                first = portion[::2]
+                if any(r["epoch"] != j % 2 for j, r in enumerate(portion)):
+                    raise ValueError("Wrong rollout epochs")
+                seen.update(pid for r in first for pid in r["pids"])
+                if len(seen) != meta["n"] * (1 if arm == "repeated" else i + 1):
+                    raise ValueError("Different rollout exposure")
+                step = (i + 1) * stride
+                probes = read(d / f"probe-{step}.json")
+                if [r["prompt"] for r in probes] != [r["prompt"] for r in start]:
+                    raise ValueError("Mismatched checkpoint probes")
+                if arm == "unique" and i == 0:
+                    ref = folder / (method + "-repeated")
+                    if sha(ref / str(step) / "adapter_model.safetensors") != sha(
+                        d / str(step) / "adapter_model.safetensors"
+                    ):
+                        raise ValueError("Different first block weights")
+                points.append(
+                    {
+                        "step": step,
+                        "probes": probes,
+                        "distinct": len(seen),
+                        "reward": float(np.mean([r["mean_reward"] for r in first])),
+                        "kl": float(np.mean([r["kl"] for r in portion])),
+                        "end": sum(r["eos"] for r in first)
+                        / sum(len(r["lengths"]) for r in first),
+                        "length": float(np.mean([r["lengths"] for r in first])),
+                        "clipped": float(
+                            np.mean([r["clip_fraction"] for r in portion])
+                        ),
+                    }
+                )
+            data[key] = points
+    return data
