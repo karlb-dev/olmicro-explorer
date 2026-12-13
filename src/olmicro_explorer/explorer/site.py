@@ -87,14 +87,9 @@ class _Refs(HTMLParser):
                 self.refs.append((tag, a[key]))
 
 
-def check(site, log=print):
-    """Validate an exported site: structure, references, JSON, and no private content."""
-    site = Path(site)
+def inventory(meta):
+    """Validate the manifest before either staging or unpacking public files."""
     problems = []
-    paths = list(site.rglob("*"))
-    if site.is_symlink() or any(p.is_symlink() for p in paths):
-        raise ValueError("Symbolic links are not permitted in the public build")
-    meta = json.loads((site / "explorer.json").read_text(encoding="utf-8"))
     if meta.get("schema") != SITE_SCHEMA:
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
@@ -121,6 +116,25 @@ def check(site, log=print):
             key = f"{rid}/{name}"
             payloads[f"data/{key}.json"] = key
             expected.update((f"data/{key}.json", f"data/{key}.js"))
+    if "legacyRun" in meta:
+        rid = meta["legacyRun"]
+        if not valid_name(rid) or not pages.PUBLIC.issubset(assets.get(rid, set())):
+            raise ValueError("Legacy links require the full public study set")
+        expected.update(pages.PUBLIC)
+    if problems:
+        raise ValueError("Invalid explorer manifest: " + ", ".join(problems))
+    return expected, payloads, assets
+
+
+def check(site, log=print):
+    """Validate an exported site: structure, references, JSON, and no private content."""
+    site = Path(site)
+    problems = []
+    paths = list(site.rglob("*"))
+    if site.is_symlink() or any(p.is_symlink() for p in paths):
+        raise ValueError("Symbolic links are not permitted in the public build")
+    meta = json.loads((site / "explorer.json").read_text(encoding="utf-8"))
+    expected, payloads, assets = inventory(meta)
     files = {p.relative_to(site).as_posix() for p in paths if p.is_file()}
     if extra := files - expected:
         problems.append(f"Unexpected files: {sorted(extra)[:8]}")
@@ -129,6 +143,10 @@ def check(site, log=print):
         problems.append(f"Missing files: {sorted(missing)[:8]}")
     for name in sorted(files & expected):
         raw = (site / name).read_bytes()
+        if "legacyRun" in meta and name in pages.PUBLIC and name != "index.html":
+            rid = meta["legacyRun"]
+            if f"studies/{rid}/{name}" in files and raw != details.legacy_file(site, rid, name):
+                problems.append(f"Unexpected contents at legacy URL {name}")
         if len(raw) > LIMIT:
             problems.append(f"{name} is larger than {LIMIT // 1_000_000} MB")
         if PRIVATE.search(raw):

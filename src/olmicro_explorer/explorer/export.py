@@ -17,6 +17,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from .. import pages
 from . import build, details, runs
 from .common import dumps
 from .server import WEB
@@ -55,6 +56,7 @@ def export(workspace, set_id, out, only=None, log=print):
     s = workspace.get(set_id)
     if s is None:
         raise KeyError(f"No run set {set_id!r}")
+    public_comparison = set_id == "olmicro-2.7b"
     known = workspace.runs()
     ids = [rid for rid in s["runs"] if not only or rid in only]
     if not ids:
@@ -85,9 +87,15 @@ def export(workspace, set_id, out, only=None, log=print):
                         obj["run"]["label"] = s.get("labels", {}).get(rid) or ref["label"]
                     if name == "status":
                         st = obj = {**obj, "id": rid, "rel": ref["rel"]}
+                        if public_comparison:
+                            obj["jobs"] = []
                     files[name] = _write(data_dir, rid, name, public(name, obj))
             else:
-                core = build.build_core(ref["path"], rid, ref["rel"], workspace.claims_for(set_id, rid))
+                # The shared Colab parent also holds unrelated pilot and collector jobs.
+                core = build.build_core(
+                    ref["path"], rid, ref["rel"], workspace.claims_for(set_id, rid),
+                    include_jobs=not public_comparison,
+                )
                 cat = core["catalog"]
                 cat["run"]["label"] = s.get("labels", {}).get(rid)
                 cat["headline"] = s.get("headline", [])
@@ -120,6 +128,13 @@ def export(workspace, set_id, out, only=None, log=print):
         }
         if s["id"] == "local":
             meta["set"]["description"] = "Selected runs from the local workspace."
+        # Keep the original study URLs working on the public 2.7B site.
+        if public_comparison and len(entries) == 1 and pages.PUBLIC.issubset(entries[0]["assets"]):
+            meta["legacyRun"] = entries[0]["id"]
+            for name in pages.PUBLIC - {"index.html"}:
+                path = site / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(details.legacy_file(site, meta["legacyRun"], name))
         text = dumps(meta)
         (site / "explorer.json").write_text(text, encoding="utf-8")
         (site / "explorer.js").write_text(site_wrapper(text), encoding="utf-8")

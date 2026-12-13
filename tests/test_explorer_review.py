@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 import json
+import re
 import tempfile
 import time
 import unittest
@@ -10,10 +11,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
+from olmicro_explorer import pages
 from olmicro_explorer.explorer import build, findings, runs, server, site
 from olmicro_explorer.explorer.__main__ import main
 from olmicro_explorer.explorer.export import export
 from olmicro_explorer.explorer.workspace import Workspace
+from olmicro_explorer.runtime import reference
 from tests.test_explorer import FINDING, make_run, write_json
 
 
@@ -318,3 +321,100 @@ class ReviewTests(unittest.TestCase):
         self.assertNotIn("color = red", missing["prompt"])
         self.assertNotIn("p", shown["results"]["sft"])
         self.assertEqual(missing["results"]["sft"]["text"], "UNKNOWN")
+
+    def test_public_study_aliases_and_download_integrity(self):
+        run = make_run(self.root / "r")
+        for name in pages.PUBLIC:
+            file = run / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            if name == "index.html":
+                text = "<title>2.7B · Olmicro Explorer</title><body></body>"
+            elif name in pages.PAGES:
+                text = '<a href="index.html">Back</a>'
+                if name == "restoration.html":
+                    text += '<script>const D={"pairs":[]};</script>'
+            else:
+                text = "{}" if name.endswith(".json") else "score\n1\n"
+            file.write_text(text)
+        write_json(
+            self.base / "runsets/olmicro-2.7b.json",
+            {
+                "title": "Public run",
+                "runs": [{"path": "alignment/runs/r"}],
+            },
+        )
+        (self.root / "unrelated-pilot.log").write_text("Pilot pending")
+        out = self.base / "published"
+        meta = export(self.ws, "olmicro-2.7b", out, log=lambda *_: None)
+        self.assertEqual(meta["legacyRun"], "r")
+        self.assertEqual(
+            json.loads((out / "data/r/status.json").read_text())["jobs"], []
+        )
+        self.assertIn(
+            "../studies/r/answerability-audit/explorer.html",
+            (out / "answerability-audit/explorer.html").read_text(),
+        )
+        self.assertIn("location.hash", (out / "inspector.html").read_text())
+        self.assertEqual(
+            (out / "campaign/geometry.csv").read_bytes(),
+            (out / "studies/r/campaign/geometry.csv").read_bytes(),
+        )
+        for name in ("inspector.html", "campaign/geometry.csv"):
+            path = out / name
+            original = path.read_bytes()
+            path.write_text("unreviewed")
+            with (
+                self.subTest(name=name),
+                self.assertRaisesRegex(ValueError, "legacy URL"),
+            ):
+                site.check(out)
+            path.write_bytes(original)
+
+    def test_public_snapshot_and_historical_comparison_are_independent(self):
+        make_run(self.root / "r")
+        out = self.base / "published"
+        export(self.ws, "local", out, log=lambda *_: None)
+        current = "a" * 40
+        (self.base / "pages-revision.txt").write_text(current)
+        names = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
+
+        def tree(files):
+            return "".join(f"100644 blob {'0' * 40}\t{name}\n" for name in files)
+
+        manifest = (out / "explorer.json").read_bytes()
+        with patch.object(
+            reference.subprocess,
+            "check_output",
+            side_effect=[tree(names), manifest, tree(pages.PUBLIC)],
+        ):
+            revision, expected = reference.published(self.base)
+            self.assertEqual(revision, current)
+            self.assertEqual(set(expected), set(names))
+            revision, expected = reference.published(self.base, historical=True)
+            self.assertEqual(revision, reference.PINNED["report_commit"])
+            self.assertEqual(set(expected), pages.PUBLIC)
+        with (
+            patch.object(
+                reference.subprocess,
+                "check_output",
+                side_effect=[tree([*names, "extra.json"]), manifest],
+            ),
+            self.assertRaisesRegex(ValueError, "inventory"),
+        ):
+            reference.published(self.base)
+
+    def test_published_findings_link_to_repo_sources(self):
+        repo = Path(__file__).resolve().parents[1]
+        data = json.loads((repo / "runsets/olmicro-2.7b.json").read_text())
+        for claim in data["findings"]:
+            with self.subTest(claim=claim["id"]):
+                source = claim["source"]
+                self.assertNotIn("where", source)
+                doc = (repo / source["doc"]).read_text()
+                if anchor := source.get("anchor"):
+                    headings = re.findall(r"^#+ (.+)", doc, re.MULTILINE)
+                    slugs = [
+                        re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-")
+                        for h in headings
+                    ]
+                    self.assertIn(anchor, slugs)

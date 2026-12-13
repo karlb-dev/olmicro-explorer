@@ -5,7 +5,7 @@ The public snapshot, the historical measurements and a new training run answer d
 | Command | What it tests | Inputs | Output |
 | --- | --- | --- | --- |
 | `snapshot` | Can a reader open the pinned website? | Public Git checkout | `site/index.html` |
-| `reference` | Can this code regenerate the public site? | Frozen private measurements, adapters, splits and reviews for both sizes | Both offline explorers, `site/index.html` and `reference.json` |
+| `reference` | Can this code regenerate the original 37-file comparison? | Frozen private measurements, adapters, splits and reviews for both sizes | Both offline explorers, `site/index.html` and `reference.json` |
 | `train --smoke` | Does every training arm run on this VM? | Base 2.7B checkpoint, short prefixes of the prepared split | 13 updates, 28 responses and a small unrated viewer |
 | `train` | Do the core results hold up from base weights? | Base 2.7B checkpoint, prepared split and Lab 14 questions | 1,664 updates, 1,750 responses, seven policy profiles, adapter geometry, answerability audit and layer interventions |
 | `train --rewards` | How well do the models generalize to a separate HH sample? | Same plus 1,536 held-out pairs and expanded-split exclusions | All the above plus the reward and PPO explorer |
@@ -14,15 +14,15 @@ The Git repository contains public results, source, model revisions, checksums a
 
 ## From GitHub to an offline site
 
-Use a regular clone so Git has the commit in `pages-revision.txt`. For a shallow or single-branch checkout, fetch it with `git fetch --no-tags --depth=1 origin "$(cat pages-revision.txt)"`. Once the feature merges, use `main` in the clone command.
+Use a regular clone so Git has the commit in `pages-revision.txt`. For a shallow or single-branch checkout, fetch it with `git fetch --no-tags --depth=1 origin "$(cat pages-revision.txt)"`.
 
 ```sh
-git clone --branch feature/reproducibility https://github.com/karlb-dev/olmicro-explorer.git
+git clone --branch main https://github.com/karlb-dev/olmicro-explorer.git
 cd olmicro-explorer
 PYTHONPATH=src python3 -m olmicro_explorer.runtime.reproduce snapshot reproductions/public
 ```
 
-Open `reproductions/public/site/index.html`. This path uses Python 3.11+ and Git. It validates the file list, content, links and Git blob hashes. No GPU, Python dependencies or Drive mount is needed.
+Open `reproductions/public/site/index.html` to use the current Explorer offline. This path uses Python 3.11+ and Git. It validates the file list, content, links and Git blob hashes. No GPU, Python dependencies or Drive mount is needed.
 
 ## Colab from a clean runtime
 
@@ -39,14 +39,14 @@ In a new cell, clone the code once and reproduce the historical site first.
 %%bash
 set -euo pipefail
 cd /content
-git clone --branch feature/reproducibility https://github.com/karlb-dev/olmicro-explorer.git
+git clone --branch main https://github.com/karlb-dev/olmicro-explorer.git
 cd olmicro-explorer
 bash scripts/colab.sh reference /content/reference
 ```
 
 The launcher creates `.venv-colab` over the Colab system packages, verifies five pinned wheels and installs only those wheels offline. Training stages only the 2.7B base, checked against `runtime/bases.json`, with no Hub downloads. Set `OLMICRO_HF_HOME` to reuse a cache elsewhere on the VM. The default store is `/content/drive/MyDrive/olmicro`. Set `OLMICRO_STORE` to use another mounted copy. Keep the active workspace on VM disk, separate from the store.
 
-The reference command requires the reviewed `data/prepared`, `outputs` and `models` archives, the four inventories listed in `runtime/reference_inputs.json` and their files. It restores no HTML. It renders both model sizes and applies the existing public export profile. After rendering, it compares each exported file to the pinned Git tree. `reference.json` records both blob hashes for every differing file, the source commit, input hashes and comparison details. The comparison requires exact text, integer counts and data structure. It allows absolute floating-point error up to 1e-12 and a different recorded NumPy version in the audit. Use `--exact` for byte identity. Missing pages, changed links or larger errors fail the command. Run in a new directory each time.
+The reference command requires the reviewed `data/prepared`, `outputs` and `models` archives, the four inventories listed in `runtime/reference_inputs.json` and their files. It restores no HTML. It renders both model sizes and applies the existing public export profile. It compares the 37 files to the historical `report_commit` in `runtime/reference_inputs.json`. This baseline stays fixed as the live design changes. Use a full clone for this replay so that the historical commit is available. `reference.json` records both blob hashes for every differing file, the source commit, input hashes and comparison details. The comparison requires exact text, integer counts and data structure. It allows absolute floating-point error up to 1e-12 and a different recorded NumPy version in the audit. Use `--exact` for byte identity. Missing pages, changed links or larger errors fail the command. Run in a new directory each time.
 
 ### Fresh data
 

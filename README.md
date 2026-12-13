@@ -2,7 +2,7 @@
 
 [Open the live 2.7B explorer](https://karlb-dev.github.io/olmicro-explorer/) · [Study notes](docs/README.md) · [Publishing guide](docs/PAGES.md)
 
-Explore how Olmicro changes during training and how a suggestion can alter its answers. Start with a [token](https://karlb-dev.github.io/olmicro-explorer/inspector.html), [compare checkpoints](https://karlb-dev.github.io/olmicro-explorer/mechanics.html) or [swap parts of a model](https://karlb-dev.github.io/olmicro-explorer/transfer.html). The current site presents 11 studies from the 2.7B comparison. Sycophancy is one of the behavioral studies.
+Explore how preference training changes Olmicro 2.7B. Start with the [findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings), [compare matched examples](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/examples) or [trace token predictions](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/tokens). The [study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) includes the 11 detailed reports for seed 1337.
 
 ## Reproduce a run
 
