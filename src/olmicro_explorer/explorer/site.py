@@ -95,7 +95,9 @@ def inventory(meta):
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
     # Older snapshots use the original application shell.
-    if meta.get("appVersion") == 3:
+    if meta.get("appVersion") == 4:
+        expected.add("js/screens/methods.js")
+    if meta.get("appVersion") in (3, 4):
         expected.update({"js/screens/research.js","css/research.css", "js/screens/compare.js"})
     elif meta.get("appVersion") == 2:
         expected.add("js/screens/research.js")

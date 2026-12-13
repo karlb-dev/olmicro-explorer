@@ -47,7 +47,7 @@ def select(model, sequences, positions):
     return states.flatten(0, 1).index_select(0, indices)
 
 
-def scores(model, pairs, critic=None):
+def scores(model, pairs, critic=None, *, capture=None):
     """Flatten only action positions. Return one log probability and value per action."""
     seq = [p + a[:-1] for p, a in pairs]
     positions = [range(len(p) - 1, len(p) + len(a) - 1) for p, a in pairs]
@@ -57,6 +57,14 @@ def scores(model, pairs, critic=None):
     targets = torch.tensor([j for _, a in pairs for j in a], device=model.device)
     logp = -F.cross_entropy(logits, targets, reduction="none")
     values = critic(states.float()).squeeze(-1) if critic is not None else None
+    if capture is not None:
+        with torch.no_grad():
+            # Chunk the temporary full-vocabulary distribution on the GPU.
+            chunks = []
+            for z in logits.detach().split(64):
+                log_probs = z.log_softmax(-1)
+                chunks.append(-(log_probs.exp() * log_probs.nan_to_num()).sum(-1))
+            capture(entropy=torch.cat(chunks).tolist())
     return logp, values
 
 

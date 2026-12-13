@@ -161,6 +161,12 @@ With Google Chrome installed, skip the browser download and use
 a saved site directly from disk and at a project URL on a local HTTP server. A separate
 loopback server exercises live updates. The full experiment suite needs the project dependencies in the root README.
 
+## Methods lab
+
+Version 4 adds a shared Methods lab to published exports with [Round 4 measurements](../ROUND4.md). Select the model size, training seed, policy and task inside this screen. These selections are independent of the legacy run in the sidebar. The URL retains a selected item and token. Start at **Interventions** to compare answer letters with words. **Training** includes saved updates and raw metric trajectories. **Item inspector** includes both option orders and generated text where measured.
+
+The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.round4.portable methods.html` at the repository root.
+
 ## Rebuild the public research Explorer
 
 The two-run set is [olmicro-research](../../runsets/olmicro-research.json). It inherits the 27 first-checkpoint claims from the historical one-run set and adds checks against both sizes. All 38 claims must match. With Python 3.13, Git and a clean checkout, run the following from the repository root. The commands write a local site. Deployment is a separate action.

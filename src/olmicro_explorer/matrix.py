@@ -32,7 +32,7 @@ def reference_scores(model, examples, cfg):
     return result
 
 
-def preference(model, examples, cfg, log, *, label, reference=None, head=None):
+def preference(model, examples, cfg, log, *, label, reference=None, head=None, capture=None):
     is_dpo = head is None
     opt = Update(model, cfg.dpo_lr if is_dpo else cfg.rm_lr, head)
     for epoch in range(cfg.dpo_epochs if is_dpo else cfg.rm_epochs):
@@ -46,7 +46,14 @@ def preference(model, examples, cfg, log, *, label, reference=None, head=None):
             )
             pairs = batches.comparisons(group)
             if is_dpo:
-                current = gap(batches.sequence_logps(model, pairs))
+                scores = batches.sequence_logps(model, pairs)
+                current = gap(scores)
+                if capture is not None:
+                    capture(
+                        pair_logps=scores.detach().reshape(-1, 2).tolist(),
+                        sft_gap=reference[key].tolist(),
+                        orientation=sign.tolist(),
+                    )
                 margin = sign * (current - reference[key])
                 if epoch == i == 0 and margin.abs().max().item() > 1e-4:
                     raise RuntimeError("Initial policy and SFT scores differ")
@@ -196,7 +203,7 @@ def rollout(model, prompts, reference, reward, critic, cfg, *, sampler=None):
     return pairs, old, ref, adv, targets, scores
 
 
-def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None, schedule=None):
+def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None, schedule=None, capture=None):
     opt = Update(model, cfg.rl_lr, critic)
     if schedule is None:
         schedule = batches.batches(examples, cfg.rl_batch, lambda x: len(x.prompt), cfg.seed)
@@ -207,7 +214,16 @@ def online(model, examples, cfg, log, *, reference, reward, critic, sampler=None
         )
         sizes = [len(a) for _, a in pairs]
         for epoch in range(cfg.updates):
-            lp, v = batches.scores(model, pairs, critic)
+            if capture is None:
+                lp, v = batches.scores(model, pairs, critic)
+            else:
+                lp, v = batches.scores(model, pairs, critic, capture=capture)
+                capture(
+                    logps=lp.detach().tolist(),
+                    previous=old.tolist(),
+                    reference=ref.tolist(),
+                    advantage=adv.tolist(),
+                )
             if epoch == 0 and (lp.detach() - old).abs().max().item() > 1e-4:
                 raise RuntimeError("Old log probabilities differ before first update")
             if batch == epoch == 0 and (old - ref).abs().max().item() > 1e-4:
