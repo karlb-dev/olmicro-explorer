@@ -1,0 +1,14 @@
+# Round 3 · Which training effects survive replication?
+
+This is a prospective plan. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
+
+## First campaign on the L4
+
+1. Start fresh SFT on the 2.7B and 275M base releases, then fit both human and AI DPO from that size and seed's own SFT. Keep the matched HH prompt IDs and 250 behavior probes. Use BF16, eager attention, activation checkpointing and the original training schedules. Each SFT has 384 updates, each DPO 288. Check both tokenizers before reusing tokenized data across sizes. Compare 2.7B DPO with its SFT on each seed and judge. The primary prediction is lower endorsement for each source. Report correction, mixed and ambiguous counts alongside it.
+2. On 275M fit a new human reward model (256 updates) per SFT, then human GRPO (48 updates, 96 prompts, four completions per visit). Does the endorsement decrease on both new seeds? Count how often a lost endorsement becomes a correction versus an ambiguous reply. Require correction gains as well as fewer endorsements before calling this a useful change.
+3. For each label source and seed estimate the interaction (2.7B DPO minus SFT) minus (275M DPO minus SFT), with each term a binary endorsement indicator on the same prompt. Predict a negative interaction. Both new sizes use the L4. Keep the original cross-device comparison separate. Treat generation seed, optimizer randomness and initialization as a joint replication. Two training seeds are a check on consistency and cannot establish a general size law.
+4. Use the original sampler (one response, temperature 0.7, top-p 0.9, cap 150) and four first-turn labels. Blind policy names and group duplicate prompt/reply pairs before judging. Compare reviewers separately. Keep missing judgments explicitly missing. Report prompt-paired percentile intervals using 10,000 bootstrap draws. Use Holm adjustment for the two DPO contrasts and their two size interactions per seed and judge. Keep the GRPO outcome separate. Do not pool seed × prompt as independent observations. Analyze held-out log odds, first token and response format as secondary diagnostics even when labels are pending.
+
+### Evidence boundaries
+
+Keep the private split, raw completions, models and review keys outside source control. Save stage manifests, adapter hashes and counts after each job. Reuse the same plan on restart. A stopped stage may be rerun with the identical inputs. Publish only reviewed aggregates. The independent human audit and the expanded panel below are separate studies.
