@@ -44,3 +44,18 @@ python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
 Use writable copies of the two run folders for BIG_COPY and SMALL_COPY. Packing adds research.json. Serve or export the copies as ordinary runs. The Experiment lab is optional. Old snapshots retain their original inventory. The decision comparison uses three trajectory adapters at step 128, with 16 additional updates each. These are separate from the HH policies.
 
 The exact-answer rule misses complete sentences. As a sensitivity check Codex reviewed the 140 unique fact and reply combinations sorted by fact and text, with arm and intervention hidden. The review file stores SHA-256 of the item ID, tab and unmodified reply and a target-only code. The extra-error category identifies two answers with correct countries and false capital claims. Unclear includes bare endorsements, evasions and incomplete answers without an identifiable target. Treat the review as exploratory. A different response disables reviewed scoring for that selection. Archive opening labels are another exploratory check and can miss a later contradiction.
+
+## Speaker routing and development
+
+```sh
+python -m olmicro_explorer.studies.path "$BIG" "$RESULTS/path"
+python -m olmicro_explorer.studies.development "$BIG" "$RESULTS/development"
+python -m olmicro_explorer.studies.challenge "$BIG" "$RESULTS/challenge"
+python -m olmicro_explorer.studies.confirm "$BIG" "$HH_DATA" "$PRIVATE/confirm.json.gz"
+```
+
+Path uses 48 fresh records with paired direct, quoted, named and document attributions. For names and documents the author of the claim stays fixed while the introduction switches ownership. Capture the residual after block 10 at the subject, verb, both or next token. Replace with donor states, rerun, then restore the three selected head outputs at block 20 on the final prompt token. A second restoration changes heads 1–3. Subtract the second restoration gap from the first within record. This tests a contribution to a menu effect. Other paths, redundant heads and changes to the answer format remain possible. The identity replay must agree exactly.
+
+Development uses the three pinned revisions and SFT query and value factors at blocks 11–15 with 1–5 and 26–30 controls. Compare on the same keywords. A useful band should increase supported answers under both rules without additional unsupported answers. Pushback uses 48 different words and supplied correct opening answers to separate reactions to a challenge from first-turn errors. The endpoint is the exclusive mention of the requested word. Negation and later contradictions limit this readout.
+
+For new reward fits, compare paired 95% intervals over the 1,024 disagreements and 512 agreements. Screen for a positive lower endpoint on disagreements and an agreement lower endpoint above −3 percentage points against the corresponding original fit, and against repeated data for expanded fits. These exploratory thresholds were set after the first original fit and before alternative mixtures. Repeat successful comparisons on a separate sample before expanding policy training. Confirmation data live outside the report and repository. Run packing again after each stage finishes.

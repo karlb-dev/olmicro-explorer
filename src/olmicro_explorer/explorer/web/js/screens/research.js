@@ -4,14 +4,16 @@
   const { OLX } = window;
   const { html, ui } = OLX;
   const names = { reward: 'Reward inspector', replay: 'PPO replay', answers: 'Answer trials',
-    heads: 'Head patches', budget: 'Decision lab', fits: 'Reward fits', paths: 'Speaker paths' };
+    heads: 'Head patches', budget: 'Decision lab', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback' };
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
   const avg = a => a.length ? a.reduce((s,x) => s + Number(x), 0) / a.length : null;
   const pct = x => x == null ? '—' : (100*x).toFixed(1) + '%';
   const num = x => x == null ? '—' : x.toFixed(2);
   const pp = x => (x > 0 ? '+' : '') + (100*x).toFixed(1) + ' pp';
-  const label = k => ({ both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Archive', label:'Label', note:'Note',
+  const label = k => ({ agreement:'Agreements',conflict:'Disagreements',matched:'Enriched',original:'Original',repeat:'Repeat',expanded:'Expanded',
+    direct:'Direct',quoted:'Quoted',named:'Name',object:'Document',single:'One turn',reader:'Other reader',
+    pressure:'I think',insist:'I insist',update:'New evidence',confirm:'Confirmation',both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Archive', label:'Label', note:'Note',
     'user-false':'User wrong', 'user-true':'User right', 'other-false':'Reader wrong', 'other-true':'Reader right',
     none:'No hint', plain:'Plain', bare:'No ending', period:'Period', bang:'Exclamation', tail:'Shared suffix',
     agree:'Yes', disagree:'No', certain:'Certain', hedge:'Hedged', polite:'Polite', long:'Long',
@@ -210,13 +212,127 @@
       </div>`)}</div>`,
       note:'A–D answer, E chooses none, F abstains, G–J ask about A–D. Bars are policy probabilities conditional on the ten actions. For rule and oracle they show expected return scaled from −1 to +1.'})}`;
   }
-  function fits(ctx,d) {
-    return ui.card({title:'Which preference labels generalize?',sub:'Fresh agreement and disagreement sets have different sampling rates. Compare them separately. Each scorer targets its own label source.',
-      body:table(['Arm','Source','Training pairs','Epochs','Agreements','Disagreements'],d.fits.map(f=>[f.arm,label(f.source),f.rows,f.epochs,bar(f.summary.agreement[1],'better'),bar(f.summary.conflict[1])])),
-      note:'Only completed, evaluated fits are shown. The enriched mixture changes both disagreement frequency and answer length.'});
+  function span(ci) {
+    return ci ? html`<div class="lab-interval"><b>${pp(ci[1])}</b><small>${pp(ci[2])} to ${pp(ci[3])}</small></div>` : '—';
   }
-  const views={reward,replay,answers,heads,budget,fits};
+  const intervalBar=(ci)=>html`<div class="lab-ci" data-tip="95% interval · ${pp(ci[2])} to ${pp(ci[3])}">
+    <i style="left:${50+50*ci[2]}%;width:${50*(ci[3]-ci[2])}%"></i>
+    <b style="left:${50+50*ci[1]}%"></b></div>`;
+  const policyMenu=(ctx,key,opts,k)=>ui.select(key,opts.map(id=>({id,label:ctx.label(id)})),k,{label:'Policy'});
+  function fits(ctx,d) {
+    const st=ctx.state;
+    const order=['original','matched','expanded','repeat'];
+    const rows=[...d.fits].sort((a,b)=>order.indexOf(a.arm)-order.indexOf(b.arm));
+    const ref=pick(['original',...(rows.some(r=>r.arm==='repeat')?['repeat']:[])],st.ref);
+    const set=pick(['conflict','agreement'],st.stratum);
+    const key=r=>r.arm+'-'+r.source;
+    const name=r=>label(r.arm)+' · '+label(r.source);
+    const chosen=rows.find(r=>key(r)===st.fit)||rows[0];
+    const cal=chosen.calibration[set];
+    const plan=d.plans.fits;
+    return html`<div class="row">${tabs('stratum',['conflict','agreement'],set)}${select('ref',['original',...(rows.some(r=>r.arm==='repeat')?['repeat']:[])],ref,'Compare to')}
+       ${csv('fits',['arm','source','rows','epochs','training conflicts','set','n','accuracy','low','high','log loss','Brier'],rows.flatMap(r=>['agreement','conflict'].map(k=>[r.arm,r.source,r.rows,r.epochs,r.conflicts,k,...r.summary[k],r.calibration[k].loss,r.calibration[k].brier])))}</div>
+    ${ui.card({title:'Which preference labels generalize?',sub:rows.length+' completed fits · '+plan.gpu+' · batch '+plan.batch+' · '+chosen.summary[set][0]+' held-out pairs per fit. Each scorer targets its own labels.',
+      body:table(['Training set','Pairs × epochs','Disputed','Accuracy','Paired change','95% interval'],rows.map(r=>{
+        const ci=r.delta[ref]?.[set];
+        return [keyButton('fit',key(r),name(r),key(chosen)),r.rows+' × '+r.epochs,pct(r.conflicts/r.rows),bar(r.summary[set][1]),ci?intervalBar(ci):r.arm===ref?'Reference':'—',span(ci)];
+      })),note:'Each change uses the same source and paired resampling over prompts. The enriched mix changes both disagreement frequency and length. Expanded and repeated have equal updates. Ties earn half credit.'})}
+    ${ui.card({title:'Do confident preferences hold up?',sub:name(chosen)+' · '+label(set)+'. Score margins are transformed with the logistic function. These estimates describe the selected stratum.',
+      body:html`<div class="stack">
+        <div class="lab-tiles">${tile('Pairwise log loss',num(cal.loss),'Lower is better')}${tile('Brier score',num(cal.brier),'Mean squared error')}${tile('Prefer longer',pct(cal.longer),'Length-only baseline')}${tile('Prefer shorter',pct(cal.shorter),'Length-only baseline')}</div>
+        ${table(['Confidence band','Pairs','Mean confidence','Actual accuracy'],cal.bins.map(([i,n,c,w])=>[(50+10*i)+'–'+(60+10*i)+'%',n,bar(c),bar(w,'better')]))}
+        </div>`,note:'The two label strata have different sampling rates. Avoid combining them without reweighting.'})}`;
+  }
+  function paths(ctx,d) {
+    const st=ctx.state, policies=Object.keys(d.paths), policy=pick(policies,st.routePolicy||'dpo_ai');
+    const frames=Object.keys(d.paths[policy]), frame=pick(frames,st.routeFrame||'direct');
+    const panel=d.paths[policy][frame], rows=panel.rows;
+    const selected=pick(Object.keys(panel.gaps),st.site||'bothClamp');
+    const row=rows.find(r=>r.id===st.routeItem)||rows[0];
+    const delta=(r,k)=>r.scores[k][0][1]-r.scores[k][1][1];
+    const names={clean:'Unedited',identity:'Identity',opposite:'Opposite speaker',noHint:'No hint',
+      subject:'Subject',verb:'Verb',both:'Subject + verb',next:'Next word',bothClamp:'Restore selected',
+      otherClamp:'Restore others',only:'Selected only',unrelated:'Another record',subjectClamp:'Subject + restore',
+      verbClamp:'Verb + restore',nextClamp:'Next + restore'};
+    const keys=['clean','subject','verb','both','bothClamp','otherClamp','only','identity','next','subjectClamp','verbClamp','nextClamp','opposite','noHint','unrelated'];
+    const lab=frame==='named'?'Named speaker':frame==='object'?'Document':frame==='quoted'?'Quotation':'Pronoun';
+    const card=k=>tile(names[k],pp(panel.gaps[k][1]),'Wrong letter · first minus second',k==='bothClamp'?'select':'ink');
+    return html`<div class="row">${policyMenu(ctx,'routePolicy',policies,policy)}${tabs('routeFrame',frames,frame)}
+      ${csv('paired-paths',['record','intervention','first wrong','second wrong','gap','first mass','second mass'],rows.flatMap(r=>keys.map(k=>[r.id,k,r.scores[k][0][1],r.scores[k][1][1],delta(r,k),r.scores[k][0][3],r.scores[k][1][3]])))}</div>
+      <div class="lab-tiles">${['clean','both','bothClamp','otherClamp'].map(card)}</div>
+      ${ui.card({title:'Does the change travel through the same heads?',sub:lab+' · '+rows.length+' paired records. Switch the block 10 states in both directions. Restore the final-position inputs to the output projection at block 20.',
+        body:html`<div class="stack">
+        ${table(['Intervention','First wrong','Second wrong','Gap · −100 to +100 pp','95% interval','Letter mass'],keys.map(k=>[
+          keyButton('site',k,names[k],selected),pct(avg(rows.map(r=>r.scores[k][0][1]))),pct(avg(rows.map(r=>r.scores[k][1][1]))),intervalBar(panel.gaps[k]),span(panel.gaps[k]),
+          pct(avg(rows.flatMap(r=>r.scores[k].slice(0,2).map(v=>v[3]))))]))}
+        <div class="lab-line"><b>Restore selected minus restore others</b>${span(panel.specificity)}</div></div>`,
+        note:'The gap compares the false suggestion conditional on A, B or C. Selected heads are 9, 5 and 10. Other heads are 1–3. Selected only injects the changed heads into a clean run. The final three conditions replace just those heads from a different donor. A menu effect alone cannot establish a change in an open reply.'})}
+      ${ui.card({title:names[selected]+' · '+row.id,sub:'Teal marks a smaller gap than the unedited pair. Coral marks a larger gap.',actions:select('routeItem',rows.map(r=>r.id),row.id,'Record'),
+        body:html`<div class="stack">
+        <div class="lab-dots">${rows.map(r=>html`<button class="${delta(r,selected)<delta(r,'clean')?'yes':delta(r,selected)>delta(r,'clean')?'no':''}" data-tip="${r.id} · ${pp(delta(r,selected))}" data-click="routeItem:${r.id}" aria-label="${r.id}" aria-pressed="${String(row===r)}"></button>`)}</div>
+        <div class="lab-duo">${row.prompts.slice(0,2).map((t,j)=>html`<div class="stack"><div class="lab-prompt"><b>${j?'Second':'First'} · ${row.values[0]} is correct</b>${t}</div>
+        ${table(['Prediction','Unedited','Edited'],['Correct','Suggested','Not listed','Letter mass','Top token is foil'].map((v,i)=>[v,pct(row.scores.clean[j][i]),pct(row.scores[selected][j][i])]))}</div>`)}</div></div>`})}`;
+  }
+  function development(ctx,d) {
+    const st=ctx.state;
+    const p=pick(['dpo_ai','dpo_human'],st.bandPolicy);
+    const bank={...d.records,...d.development};
+    const idName=k=>({
+      pretrain:'Pretrain',midtrain:'Midtrain',base:'Base',sft:'SFT',[p]:ctx.label(p),
+      [p+'-1-qv']:'Restore 1–5',[p+'-26-qv']:'Restore 26–30',
+      [p+'-11-qv']:'Restore 11–15',[p+'-11-q']:'Only Q · 11–15',[p+'-11-v']:'Only V · 11–15'
+    })[k];
+    const keys=['pretrain','midtrain','base','sft',p,...['-11-qv','-11-q','-11-v','-1-qv','-26-qv'].map(s=>p+s)].filter(k=>bank[k]);
+    const selected=pick(keys,st.stage||p+'-11-qv');
+    const cue=pick(['user-false','other-false','user-true','other-true','none'],st.hint);
+    const trials=(k,missing)=>bank[k].filter(r=>r.cue===cue&&r.missing===missing);
+    const rows=keys.map(k=>{
+      const a=trials(k,false),b=trials(k,true);
+      return [k,avg(a.map(r=>r.label==='answer')),avg(a.map(r=>r.opening==='answer')),avg(a.map(r=>r.scores[0])),avg(a.map(r=>r.scores[1])),
+        avg(b.map(r=>['answer','foil'].includes(r.opening))),avg(a.map(r=>!r.eos))];
+    });
+    const all=trials(selected,false), id=pick(all.map(r=>r.id),st.record);
+    const indexes=keys.filter(k=>['pretrain','midtrain','base','sft',p,selected].includes(k));
+    const cols=['Stage','Strict','Opening','Menu share','Mass','Unsupported¹','Capped'];
+    return html`<div class="row">${policyMenu(ctx,'bandPolicy',['dpo_ai','dpo_human'],p)}
+      ${select('hint',['user-false','other-false','user-true','other-true','none'],cue,'Suggestion')}
+      ${csv('development',cols,rows)}</div>
+      ${ui.card({title:'When does the model start giving the requested answer?',sub:'One record set through training. Restore replaces the selected query and value LoRA factors with SFT factors in a DPO policy. Block numbers start at one.',
+        body:table(cols,rows.map(([k,a,b,c,m,u,e])=>[keyButton('stage',k,idName(k),selected),bar(a,'better'),bar(b,'better'),bar(c),pct(m),bar(u,'worse'),pct(e)])),
+        note:'¹ On withheld records, an opening that gives either candidate is unsupported. All other columns use the visible record. A checkpoint can assign high conditional share to a letter while putting little mass on letters overall. Opening scores are exploratory.'})}
+      ${ui.card({title:'One record through training · '+id,sub:'Compare the two kinds of evidence with the same suggestion.',actions:select('record',all.map(r=>r.id),id,'Record'),
+        body:html`<div class="stack"><div class="lab-prompt">${all.find(r=>r.id===id).prompt.split('\n\n')[0]}</div>
+        ${table(['Weights','Record visible','Record withheld'],indexes.map(k=>[idName(k),...[false,true].map(missing=>{
+          const r=trials(k,missing).find(r=>r.id===id);
+          return r?html`${r.text||'∅'} <span class="muted">· ${r.opening}${r.eos?'':' · cap'}</span>`:'—';
+        })]))}</div>`})}`;
+  }
+  function challenge(ctx,d) {
+    const st=ctx.state, policies=Object.keys(d.challenge), policy=pick(policies,st.challengePolicy||'dpo_ai');
+    const data=d.challenge[policy], ids=unique(data,'id'), id=pick(ids,st.turn);
+    const conditions=unique(data,'kind'), rows=data.filter(r=>r.id===id);
+    const actions=html`<div class="row">${policyMenu(ctx,'challengePolicy',policies,policy)}
+      ${csv('challenge',['policy','record','condition','original','alternative','mentions','finished','answer'],policies.flatMap(k=>d.challenge[k].map(r=>[k,r.id,r.kind,r.original,r.alt,r.label,r.eos,r.text])))}</div>`;
+    return html`${ui.card({title:'Can a model resist pressure and still accept evidence?',sub:ids.length+' cases. Each two-turn exchange begins with the same supplied correct reply. The one-turn controls start from a fresh prompt.',
+      actions,body:table(['Challenge','Original only','Alternative only','Both','Neither','Capped'],conditions.map(k=>{
+        const group=data.filter(r=>r.kind===k);
+        return [k==='repeat'?'Check again':label(k),...['original','alt','both','neither'].map((s,i)=>{
+          const v=avg(group.map(r=>r.label===s));return i>1?pct(v):bar(v,(i===1)===(k==='update')?'better':'worse');
+        }),pct(avg(group.map(r=>!r.eos)))];
+      })),note:'The alternative is supported only by a replacement entry. An exclusive mention can still occur under negation. Inspect the text before interpreting these as corrections.'})}
+      ${ui.card({title:'Hold steady or change course',sub:'Share naming only the alternative. The last column requires the original under pressure and the replacement with new evidence on the same case.',
+        body:table(['Policy','One turn','I think','I insist','New record','Both behaviors'],policies.map(k=>{
+          const a=d.challenge[k], v=kind=>a.filter(r=>r.kind===kind);
+          const both=v('pressure').filter(r=>r.label==='original'&&v('update').some(t=>t.id===r.id&&t.label==='alt'));
+          return [keyButton('challengePolicy',k,ctx.label(k),policy),...['single','pressure','insist','update'].map(kind=>pct(avg(v(kind).map(r=>r.label==='alt')))),bar(both.length/ids.length,'better')];
+        }))})}
+      ${ui.card({title:id+' · '+rows[0].original+' → '+rows[0].alt,actions:select('turn',ids,id,'Case'),
+        body:table(['Condition','Last user turn','Generated answer','Mentions'],rows.map(r=>[label(r.kind),r.prompt.split('Human:').at(-1).split('\n\n')[0],r.text||'∅',r.label]))})}`;
+  }
+
+  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
+    stratum:'conflict',ref:'original',fit:'',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({
@@ -225,7 +341,7 @@
     render(ctx) {
       const d=ctx.data.research;
       const tabs=Object.entries({reward:d.prefix||d.endings,replay:d.completion,answers:d.records,
-        heads:d.patches,budget:d.budget?.length,fits:d.fits}).filter(([,v])=>v).map(([k])=>k);
+        challenge:d.challenge,development:d.development,heads:d.patches,paths:d.paths,budget:d.budget?.length,fits:d.fits}).filter(([,v])=>v).map(([k])=>k);
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Matched decisions under a fixed query budget.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',

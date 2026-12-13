@@ -421,3 +421,10 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
   .lab-order span { font-size:11px; overflow-wrap:anywhere; }
   .lab-dots button { width:20px; height:20px; }
 }
+.lab-interval { display:grid; gap:2px; white-space:nowrap; }
+.lab-interval small { color:var(--ink3); }
+.lab-ci { position:relative; min-width:126px; height:22px; background:linear-gradient(to right,transparent calc(50% - 1px),var(--ink3) 50%,transparent calc(50% + 1px)); }
+.lab-ci::before,.lab-ci i,.lab-ci b { position:absolute; top:50%; transform:translateY(-50%); border-radius:8px; }
+.lab-ci::before { content:""; height:1px; background:var(--axis); width:100%; }
+.lab-ci i { height:4px; background:var(--select); }
+.lab-ci b { height:10px; width:10px; margin-left:-5px; background:var(--select-ink); }

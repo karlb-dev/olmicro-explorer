@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import audit
+from . import analysis, audit
 from .common import interval, read, save, sha
 
 
@@ -252,19 +252,7 @@ def collect(root, folder, small=False):
                 if key == "records"
                 else intervention(rows)
             )
-    if (folder / "fits/plan.json").is_file():
-        plan("fits")
-        fits = []
-        for f in sorted((folder / "fits").glob("*/scores.json")):
-            data = read(f)
-            fits.append(
-                {
-                    k: data[k]
-                    for k in ("arm", "source", "rows", "epochs", "conflicts", "summary")
-                }
-            )
-        if fits:
-            out["fits"] = fits
+    analysis.attach(out, folder, root, plan, record_row)
     return out
 
 

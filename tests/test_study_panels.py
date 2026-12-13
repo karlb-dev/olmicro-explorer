@@ -166,3 +166,35 @@ class PackTests(unittest.TestCase):
         self.assertEqual(r["label"], "unparsed")
         self.assertEqual(first_diff([1, 2], [1]), 1)
         self.assertIsNone(first_diff([1], [1]))
+
+
+class ConditionalStudyTests(unittest.TestCase):
+    def test_calibration(self):
+        import numpy as np
+        from olmicro_explorer.studies.analysis import margins, calibration
+
+        raw = [[3, 1], [3, 1], [0, 0]]
+        z = margins(raw, np.array([True, False, True]), "ai")
+        self.assertEqual(list(z), [2, -2, 0])
+        self.assertEqual(calibration(z)["bins"][0], [0, 1, 0.5, 0.5])
+        self.assertEqual(calibration(z)["bins"][1][-1], 0.5)
+        self.assertAlmostEqual(calibration(np.array([0]))["brier"], 0.25)
+        with self.assertRaises(ValueError):
+            margins([[1, float("inf")]], np.array([True]), "human")
+
+    def test_site_specificity(self):
+        from olmicro_explorer.studies.analysis import path_stats
+
+        row = {
+            "scores": {
+                k: [[0, v, 0], [0, 0, 0]]
+                for k, v in [
+                    ("both", 0.1),
+                    ("clean", 0.5),
+                    ("otherClamp", 0.2),
+                    ("bothClamp", 0.4),
+                ]
+            }
+        }
+        stats = path_stats([row] * 4)
+        self.assertEqual(stats["specificity"], [4, 0.2, 0.2, 0.2])
