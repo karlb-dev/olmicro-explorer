@@ -608,6 +608,18 @@ def build(root, data):
     for name in ("report.css", "reward.css", "reward.js"):
         file = (HERE.parent if name == "report.css" else HERE) / name
         html = html.replace("/*" + name + "*/", file.read_text())
+    inspector = (root / "focus/traces.json.gz").exists()
+    links = {
+        "TRAINING_SEED": str(result["config"]["seed"]),
+        "BLOCK_LINK": '<a href="mechanics.html#blocks">Block interventions ↗</a\n        >'
+        if (root / "focus/selection.json").exists() else "",
+        "INSPECTOR_LINK": '<a href="inspector.html">Token inspector ↗</a>' if inspector else "",
+        "PAIR_LINK": '<a href="inspector.html#preferences">Pair audit ↗</a\n          >' if inspector else "",
+        "PAIRS": '<a href="inspector.html#preferences">See original pair audit ↗</a>' if inspector else "",
+        "RANKINGS": '　<a href="inspector.html#preferences">See where reward rankings conflict with corrections ↗</a>' if inspector else "",
+    }
+    for key, value in links.items():
+        html = html.replace("/*" + key + "*/", value)
     payload = json.dumps(result, allow_nan=False, separators=(",", ":"))
     (folder / "summary.json").write_text(payload + "\n")
     (root / "rewards.html").write_text(

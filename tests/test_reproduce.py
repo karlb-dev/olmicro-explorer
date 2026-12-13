@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from contextlib import chdir
@@ -131,6 +132,38 @@ class Replay(unittest.TestCase):
             self.assertIn("--resume", calls[2])
             self.assertIn("--sft-epochs", calls[0])
             self.assertIn("--rl", calls[0])
+
+    def test_archive_includes_only_run_and_verification(self):
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            write(Path("reproduction.json"), {"mode": "train"})
+            write(Path("validation.json"), {"verified": True})
+            write(Path("hf/cache.json"), {})
+            write(Path("alignment/runs/colab-3b/seed-1/manifest.json"), {})
+            reproduce.archive(Path("backup"), "train")
+            with tarfile.open("backup/train.tgz") as bundle_file:
+                self.assertEqual(
+                    set(bundle_file.getnames()),
+                    {
+                        "validation.json",
+                        "reproduction.json",
+                        "alignment/runs/colab-3b/seed-1/manifest.json",
+                    },
+                )
+            with self.assertRaises(FileExistsError):
+                reproduce.archive(Path("backup"), "train")
+
+    def test_full_collect_measures_base_and_adapters(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(reproduce, "run") as launch,
+        ):
+            root = Path(tmp)
+            reproduce.collect(root, Path("split.gz"), 1337, False)
+            self.assertEqual(
+                [c.args[0] for c in launch.call_args_list][-4:],
+                ["reading", "answerability", "mechanics.study", "report"],
+            )
+            self.assertTrue((root / "campaign").is_dir())
 
     def test_update_inventory_and_differences(self):
         from dataclasses import asdict

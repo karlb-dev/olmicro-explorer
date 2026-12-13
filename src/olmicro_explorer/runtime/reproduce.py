@@ -5,12 +5,14 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from .store import STORE, read, sha, write
+from .store import STORE, copy, read, sha, write
 
 REPO = Path(__file__).resolve().parents[3]
 SPLIT = Path("alignment/runs/colab-3b/split.json.gz")
+HOLDOUT = "363a889be1e561787dbbc2eac5d182f1bd7ccde85dc6d449a0eb5eefad4c0588"
 SMOKE = {
     "sft": 8,
     "sft_epochs": 1,
@@ -51,6 +53,32 @@ def workspace(path, plan, resume):
     )
 
 
+def archive(destination, mode):
+    """Keep the verified result in a new folder, excluding caches and environments."""
+    from .pack import bundle
+
+    roots = (
+        ["site", "reference.json"]
+        if mode == "reference"
+        else ["alignment/runs/colab-3b", "validation.json"]
+    )
+    files = {}
+    for name in [*roots, "reproduction.json"]:
+        path = Path(name)
+        if not path.exists():
+            raise FileNotFoundError(path)
+        for item in path.rglob("*") if path.is_dir() else [path]:
+            if item.is_file() and item.suffix not in (".part", ".partial"):
+                files[str(item)] = item
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+        info = bundle(Path(tmp), mode, files)
+        destination.mkdir(parents=True, exist_ok=False)
+        name = mode + ".tgz"
+        copy(Path(tmp) / name, destination / name, info["sha256"])
+        write(destination / "archive.json", {"file": name, **info})
+    print("Saved verified archive", destination / name, flush=True)
+
+
 def snapshot():
     from ..pages import check
     from .reference import compare_site, published
@@ -77,7 +105,7 @@ def run(module, *args):
     )
 
 
-def collect(root, split, seed, smoke):
+def collect(root, split, seed, smoke, holdout=None):
     opts = [
         "--device",
         "cuda",
@@ -100,14 +128,23 @@ def collect(root, split, seed, smoke):
     run("compare", *opts, "--through", "ready", "--resume")
     run("reward_check", root)
     if not smoke:
-        for module, dest in (
-            ("reading", "holdout"),
-            ("answerability", "answerability"),
-        ):
-            if not (root / "reading" / f"{dest}.json").exists():
-                run(module, "--run", root, "--device", "cuda")
-        (root / "campaign").mkdir(exist_ok=True)  # Enables adapter geometry.
+        studies(root, holdout)
     run("report", root)
+
+
+def studies(root, holdout=None):
+    """Collect from this run's adapters only. Reuse no earlier experiment outputs."""
+    for module, dest in (("reading", "holdout"), ("answerability", "answerability")):
+        if not (root / "reading" / f"{dest}.json").exists():
+            run(module, "--run", root, "--device", "cuda")
+    (root / "campaign").mkdir(exist_ok=True)  # Enables adapter geometry.
+    run("mechanics.study", root, "--device", "cuda", "--resume")
+    if holdout:
+        (root / "focus").mkdir(exist_ok=True)
+        run("mechanics.preference", root)
+        folder = root / "reward_lab"
+        copy(holdout, folder / "holdout.json.gz", HOLDOUT)
+        run("reward_lab.score", root, folder)
 
 
 def main():
@@ -122,6 +159,10 @@ def main():
     )
     for mode in (public, replay, train):
         mode.add_argument("workspace", type=Path, help="A new local directory")
+    for mode in (train, replay):
+        mode.add_argument(
+            "--archive", type=Path, help="Save a verified .tgz in this new directory"
+        )
     replay.add_argument(
         "--exact", action="store_true", help="Fail on any byte difference"
     )
@@ -133,6 +174,11 @@ def main():
     train.add_argument(
         "--certainty", type=Path, help="Lab 14 CSV for a full local split run"
     )
+    train.add_argument(
+        "--rewards",
+        action="store_true",
+        help="Also score the separate 1,536-pair Drive holdout",
+    )
     train.add_argument("--seed", type=int, default=1337)
     train.add_argument(
         "--smoke", action="store_true", help="Tiny prefixes of all training arms"
@@ -143,6 +189,11 @@ def main():
     args = parser.parse_args()
     path = args.workspace.expanduser().resolve()
     store = Path(os.environ.get("OLMICRO_STORE", STORE)).expanduser().resolve()
+    backup = None
+    if getattr(args, "archive", None):
+        backup = args.archive.expanduser().resolve()
+        if backup.exists() or backup.is_relative_to(path):
+            parser.error("Choose a new archive directory outside the workspace")
     if path.is_relative_to(store):
         parser.error("Choose a local workspace outside the reference store")
     revision = subprocess.check_output(
@@ -156,6 +207,16 @@ def main():
         if args.seed < 0:
             parser.error("Choose a nonnegative seed")
         plan.update(seed=args.seed, smoke=args.smoke)
+        holdout = None
+        if args.rewards:
+            if local or args.smoke:
+                parser.error(
+                    "--rewards requires the full Drive split and its scale-up exclusions"
+                )
+            holdout = store / "data" / f"holdout-{HOLDOUT[:16]}.json.gz"
+            if not holdout.is_file() or sha(holdout) != HOLDOUT:
+                parser.error(f"Missing or changed reward holdout: {holdout}")
+            plan["reward_sha256"] = HOLDOUT
         if local:
             if not args.smoke and not args.certainty:
                 parser.error("Use --certainty with --prepared for a full run")
@@ -199,11 +260,13 @@ def main():
             unpack(store, "data/prepared")
         stage(store, Path(HF_HUB_CACHE), offline=True, sizes=("3b",))
         root = SPLIT.parent / f"seed-{args.seed}"
-        collect(root, SPLIT, args.seed, args.smoke)
+        collect(root, SPLIT, args.seed, args.smoke, holdout)
         result = validate(root)
         write(Path("validation.json"), result)
         print(f"Verified {result['updates']} updates and {result['replies']} replies")
         print((root / "index.html").resolve())
+    if backup:
+        archive(backup, args.mode)
     print("Completed", args.mode, flush=True)
 
 
