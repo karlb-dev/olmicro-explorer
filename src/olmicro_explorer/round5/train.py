@@ -87,7 +87,7 @@ def train(work, parents, seed, device):
         )
         for arm in ARMS:
 
-            def fit(log, capture, arm=arm):
+            def fit(log, capture, arm=arm, cfg=cfg):
                 def adjust(pairs, values):
                     tags = [
                         mention(
