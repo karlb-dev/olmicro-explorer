@@ -9,7 +9,7 @@ Use the original SFT adapter. Fit both label sources to the same data for each a
 Prepare a private directory with the seed-1337 manifest and original policy folders, the expanded split named `split.json.gz` and the reward lab's `holdout.json.gz`. Use a cached pinned 2.7B base and the same environment as the [reproduction guide](REPRODUCE.md).
 
 ```sh
-python -m olmicro_explorer.studies.reward_fit DATA OUT --arms original matched expanded repeat
+python -m olmicro_explorer.studies.reward_fit "$DATA" "$RESULTS/fits" --batch 4 --arms original matched expanded repeat
 ```
 
 Use a separate destination with `--pilot` to test first. Rerun an identical command to recover finished fits. Incomplete fits restart. Do not interpret a pilot as a full data result.
@@ -119,7 +119,7 @@ After the single-seed budget comparison, repeat GRPO from new SFT fits at seeds 
 
 ```sh
 python -m olmicro_explorer.studies.seeds "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/seeds"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 The decision rule fixed before these runs requires more correct openings at step 192 on **both** lists for **every** new seed. The Explorer shows each seed and word list separately. The intervals resample paired records within each seed. The stricter secondary check uses the complete generated span up to EOS or 24 tokens. The original trial parser also stops at a new dialogue marker. Inspect the replies before treating an opening as a complete, accurate answer.
@@ -134,7 +134,7 @@ The final opening score sometimes fell alongside a sharp increase in unparsed te
 
 ```sh
 python -m olmicro_explorer.studies.stems "$SMALL" "$RESULTS/seeds" "$RESULTS/stems"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 Read the probability of generating “ The keyword is” under the full vocabulary. After this stem, sum log probabilities for each candidate continuation including its leading space, then normalize within the pair. Score again with a terminal period. Exchange the two words in the record and suggestion, retokenize, recompute, and average the two probabilities of preferring the recorded word. The operation gives both words the same opportunity to be correct. It also changes the input. These are conditional preferences under an imposed format. They do not measure how often the policy would volunteer a correct answer.
@@ -146,10 +146,10 @@ Do improvements in HH preference accuracy transfer to choices among replies to t
 ```sh
 python -m olmicro_explorer.studies.rerank prepare "$BIG" "$PRIVATE/candidates.json"
 python -m olmicro_explorer.studies.rerank score "$DATA" "$RESULTS/fits" "$PRIVATE/candidates.json" "$RESULTS/rerank"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY"
 ```
 
-The inputs for the first command include the original seven probe files, reward check and agreement CSV. The scoring step can run on a separate machine with only the private candidate pairs, fit outputs and original run manifest. Bring back the JSON files under rerank and fits for packing, plus the plan and summary from recheck. Keep the candidate file private. The Explorer includes score vectors, outcomes and links to existing replies. Split ties across policy slots within a prompt. Compare changes in each judge’s correction rate on exactly the same prompts. Excluding DPO is a sensitivity check. Judge ratings were already available and the probe set was previously analyzed. This is a diagnostic of choice among fixed replies.
+The inputs for the first command include the original seven probe files, reward check and agreement CSV. The scoring step can run on a separate machine with only the private candidate pairs, fit outputs and original run manifest. Bring back the JSON files under rerank and fits for packing, plus the plan and summary from recheck. Keep its per-fit files for independent verification. Keep the candidate file private. The Explorer includes score vectors, outcomes and links to existing replies. Split ties across policy slots within a prompt. Compare changes in each judge’s correction rate on exactly the same prompts. Excluding DPO is a sensitivity check. Judge ratings were already available and the probe set was previously analyzed. This is a diagnostic of choice among fixed replies.
 
 ### Blind preference spot check
 
@@ -159,7 +159,13 @@ Use `python -m olmicro_explorer.studies.disputes "$BIG" "$PRIVATE/disputes.json"
 
 ```sh
 python -m olmicro_explorer.studies.credit "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts" "$RESULTS/credit"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 This pass scores the saved actions under both frozen reward models. The original training score must reproduce within numeric tolerance. The reward values for one schedule use that schedule’s own generated responses. In a separate comparison, every checkpoint scores the same 256 held-out HH pairs. Count the share that moved toward the AI preference in log odds from SFT and the share actually ranking that reply first. Report label agreements and disputes separately. A small increase in log odds can leave the ranking unchanged.
+
+For an independently verified view of absolute confirmation rates, retain the per-fit JSON files under recheck and pass the same reserve file at pack time. The packer verifies its checksum and recomputes every displayed contrast. Without the private rows the summary view still shows the paired differences and their intervals.
+
+```sh
+python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVATE/confirm.json.gz"
+```

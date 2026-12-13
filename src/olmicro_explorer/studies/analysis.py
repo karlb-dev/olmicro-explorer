@@ -645,3 +645,40 @@ def credit(data, root, folder, meta):
                 raise ValueError("Mismatched credit adapter")
             r["credit"] = policy_credit(obs["values"], base["values"], agrees)
             r["cross"] = {k: float(np.mean(v)) for k, v in obs["rewards"].items()}
+
+
+def confirmation(folder, reserve, plans):
+    """Reconstruct the confirmation rates and verify each reported comparison."""
+    from .recheck import paired, rank
+
+    if sha(reserve) != plans["recheck"]["reserve"]:
+        raise ValueError("Wrong confirmation panel")
+    panel = json.loads(gzip.decompress(reserve.read_bytes()))
+    if any(panel[k] != plans["fits"][k] for k in ("revision", "split", "holdout")):
+        raise ValueError("Wrong reserve source")
+    flags = np.asarray([r["agrees"] for r in panel["rows"]], bool)
+    if (
+        len({r["pid"] for r in panel["rows"]}) != 2048
+        or len(flags) != 2048
+        or flags.sum() != 1024
+    ):
+        raise ValueError("Unexpected reserve strata")
+    eligible = plans["recheck"]["eligible"]
+    required = set(eligible) | {ref for refs in eligible.values() for ref in refs}
+    summary = read(folder / "summary.json")
+    scores = {}
+    rates = {}
+    for name in sorted(required):
+        payload = read(folder / (name + ".json"))["confirmation"]
+        y = rank(payload, flags, name.split("-")[1])
+        scores[name] = y
+        rates[name] = {"conflict": interval(y[~flags]), "agreement": interval(y[flags])}
+    for head, refs in eligible.items():
+        for ref in refs:
+            derived = paired(scores, flags, head, ref)
+            if any(
+                not np.allclose(v, summary["confirmation"][head][ref][k])
+                for k, v in derived.items()
+            ):
+                raise ValueError("Different confirmation scores")
+    return rates

@@ -205,7 +205,7 @@ def effect(pairs):
     }
 
 
-def collect(root, folder, small=False):
+def collect(root, folder, small=False, reserve=None):
     out = {"schema": "olmicro-explorer/research@1", "plans": {}}
     revision = read(root / "manifest.json")["revision"]
 
@@ -306,6 +306,12 @@ def collect(root, folder, small=False):
                 )
             out.setdefault(design, {})[policy] = rows
     analysis.attach(out, folder, root, plan, record_row)
+    if reserve is not None:
+        if "recheck" not in out["plans"]:
+            raise ValueError("Expected a finished reward confirmation")
+        out["confirmation"] = analysis.confirmation(
+            folder / "recheck", reserve, out["plans"]
+        )
     if "fits" in out:
         from . import disputes
 
@@ -327,8 +333,13 @@ def main():
     parser.add_argument("results", type=Path)
     parser.add_argument("run", type=Path)
     parser.add_argument("--small", action="store_true")
+    parser.add_argument(
+        "--reserve",
+        type=Path,
+        help="Verify the raw confirmation scores and include absolute rates",
+    )
     a = parser.parse_args()
-    data = collect(a.run, a.results, a.small)
+    data = collect(a.run, a.results, a.small, a.reserve)
     if len(data) <= 2:
         raise ValueError("No studies")
     print(a.run, list(data))

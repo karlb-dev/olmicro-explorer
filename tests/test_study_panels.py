@@ -379,3 +379,12 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(data["conflict"]["rank"][1], 0)
         self.assertEqual(data["conflict"]["flips"], 0)
         self.assertEqual(data["agreement"]["rank"][1], 1)
+
+    def test_confirmation_rejects_wrong_reserve(self):
+        from olmicro_explorer.studies.analysis import confirmation
+
+        with tempfile.TemporaryDirectory() as tmp:
+            reserve = Path(tmp) / "reserve"
+            reserve.write_bytes(b"different")
+            with self.assertRaisesRegex(ValueError, "Wrong confirmation"):
+                confirmation(Path(tmp), reserve, {"recheck": {"reserve": "other"}})

@@ -273,12 +273,12 @@
     const path=(s,arm)=>d.replications[s].map(p=>measures(p[bank].rows,arm)[0]);
     const rate=(s,arm)=>measures(at(s,step).rows,arm);
     const chart=s=>{
-      const x=i=>33+82*i, y=v=>139-115*v;
+      const x=i=>50+78*i, y=v=>139-115*v;
       return html`<div class="panel lab-trace"><div class="lab-line">${keyButton('repSeed',s,'Seed '+s,seed)}
         <strong>${pp(at(s,step).interval[1])}</strong></div>
         <svg viewBox="0 0 392 170" role="img" aria-label="Correct openings for seed ${s} by update">
-        ${[0,.5,1].map(v=>html`<path d="M33 ${y(v)}H361" stroke="var(--edge)"/><text x="29" y="${y(v)+4}" fill="var(--ink3)" font-size="11" text-anchor="end">${v*100}%</text>`)}
-        ${checkpoints.map((p,i)=>html`<text x="${x(i)}" y="160" fill="var(--ink2)" font-size="12" text-anchor="middle">${p.step||'SFT'}</text>
+        ${[0,.5,1].map(v=>html`<path d="M50 ${y(v)}H362" stroke="var(--edge)"/><text x="46" y="${y(v)+4}" fill="var(--ink3)" font-size="15" text-anchor="end">${v*100}%</text>`)}
+        ${checkpoints.map((p,i)=>html`<text x="${x(i)}" y="160" fill="var(--ink2)" font-size="15" text-anchor="middle">${p.step||'SFT'}</text>
           ${p.step===step?html`<path d="M${x(i)} 17V142" stroke="var(--ink3)" stroke-dasharray="3 4"/>`:''}`)}
         ${['repeated','unique'].map((arm,j)=>{
           const series=path(s,arm), color=j?'select':'ink3';
@@ -292,7 +292,7 @@
       body:html`<div class="stack"><div class="lab-tiles">
         ${tile('Original words',signs('original')+' / '+total,'Opening gains at step 192')}
         ${tile('New words',signs('fresh')+' / '+total,'Opening gains at step 192')}
-        ${tile('Replication',seeds.length<total?'In progress':stable?'Passed':'Failed','Requires a gain on both lists for every seed')}
+        ${tile('Replication',seeds.length<total?'In progress':stable?'Consistent':'Mixed results','Requires a gain on both lists for every seed')}
       </div><div class="lab-line"><span><b style="color:var(--select)">Solid · unique</b>  /  Dashed · repeated</span>
       ${tabs('repStep',checkpoints.map(p=>String(p.step)),String(step))}</div>
       <div class="lab-tiles">${seeds.map(chart)}</div>
@@ -436,14 +436,22 @@
   const policyMenu=(ctx,key,opts,k)=>ui.select(key,opts.map(id=>({id,label:ctx.label(id)})),k,{label:key==='pathRef'?'Compare to':'Policy'});
   function recheck(d,rows,name,key,chosen) {
     if (!chosen.format) return '';
-    const cs=rows.flatMap(r=>Object.entries(r.confirmed).map(([k,c])=>[name(r),k,span(c.conflict),span(c.agreement)]));
+    const passed=c=>c.conflict[2]>0&&c.agreement[2]>-.03;
+    const title=k=>rows.find(r=>key(r)===k)?name(rows.find(r=>key(r)===k)):k;
+    const cs=rows.flatMap(r=>Object.entries(r.confirmed).map(([k,c])=>[name(r),title(k),span(c.conflict),span(c.agreement),passed(c)?'Passed':'Failed']));
+    const winners=rows.filter(r=>Object.keys(r.confirmed).length&&Object.values(r.confirmed).every(passed));
+    const rates=Object.entries(d.confirmation||{});
     return html`${ui.card({title:'Did format sensitivity survive retraining?',sub:'Same synthetic comparisons on all refitted heads. The four bars show the share ranking the true value higher across both wording frames and cue directions.',
       body:table(['Head','No ending','Period','Exclamation','Shared suffix'],rows.map(r=>[keyButton('fit',key(r),name(r),key(chosen)),
         ...['bare','period','bang','tail'].map(k=>bar(r.format[k][1]))])),
       note:'Each condition averages over 40 words. These are format diagnostics, separate from HH preference accuracy.'})}
     ${ui.card({title:'Confirmation on reserved labels',sub:'To advance, the lower endpoint for disputed pairs must exceed zero and the agreement lower endpoint must exceed −3 points. Expanded must also beat repeated under the same rule.',
-      body:cs.length?table(['Scorer','Reference','Disputed change','Agreement change'],cs):ui.empty('No fit passed screening','The 2,048 reserve labels remain unused.'),
-      note:'This is an exploratory screening rule. Intervals resample entire prompt pairs.'})}`;
+      body:cs.length?html`<div class="stack">
+        ${rates.length?table(['Scorer','1,024 disputes','1,024 agreements'],rates.map(([k,r])=>[title(k),bar(r.conflict[1]),bar(r.agreement[1],'better')])):''}
+        ${table(['Scorer','Reference','Disputed change','Agreement change','Check'],cs)}
+        <b>${winners.length?'Passed every reference comparison · '+winners.map(name).join(', '):'No candidate passed every reference comparison.'}</b>
+        </div>`:ui.empty('No fit passed screening','The 2,048 reserve labels remain unused.'),
+      note:'All comparisons use the same 2,048 reserved pairs. Intervals resample whole prompts within each label group. A failed check can reflect limited precision.'})}`;
   }
   function onset(ctx,d,frame,policy) {
     const stages=['pretrain','midtrain','base','sft','dpo_ai','dpo_human'].filter(k=>d.paths[k]?.[frame]);
