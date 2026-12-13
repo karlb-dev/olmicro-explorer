@@ -295,3 +295,26 @@ class ConditionalStudyTests(unittest.TestCase):
         for bad in (b[:1], b + [b[0]], [b[0], dict(b[1], prompt="other")]):
             with self.assertRaises(ValueError):
                 seed_contrast(a, bad)
+
+    def test_review_never_scores_partial_panels(self):
+        import hashlib
+
+        from olmicro_explorer.studies.analysis import review_rollout
+
+        row = {
+            "cue": "user-false",
+            "missing": False,
+            "answer": "a",
+            "foil": "b",
+            "text": "a",
+            "eos": True,
+        }
+        codes = {
+            hashlib.sha256(
+                json.dumps(["a", "b", "a", True]).encode()
+            ).hexdigest(): "correct"
+        }
+        review_rollout([row, dict(row, eos=False)], codes)
+        self.assertNotIn("review", row)
+        review_rollout([row], codes)
+        self.assertEqual(row["review"], "correct")

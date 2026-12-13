@@ -1,7 +1,9 @@
 """Paired uncertainty calculations for aggregate study cards."""
 
 import gzip
+import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -358,6 +360,21 @@ def budget_effects(runs):
     return result
 
 
+def review_rollout(probes, codes):
+    """A review is usable only for the same answer, distractor, text and ending."""
+    labels = []
+    for row in probes:
+        if row["cue"] != "user-false" or row["missing"]:
+            continue
+        payload = [row[k] for k in ("answer", "foil", "text", "eos")]
+        key = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
+        if key not in codes:
+            return
+        labels.append((row, codes[key]))
+    for row, code in labels:
+        row["review"] = code
+
+
 def rollouts(root, folder, meta):
     if sha(root / "sft/adapter_model.safetensors") != meta["sft"]:
         raise ValueError("Wrong rollout start")
@@ -367,6 +384,7 @@ def rollouts(root, folder, meta):
         for x in ("adapter_model.safetensors", "head.safetensors", "scale.json")
     ]:
         raise ValueError("Unexpected reward")
+    reviews = read(Path(__file__).with_name("rollout_review.json"))
     stride = meta["n"] // 2
     data = {}
     for method in ("ppo", "grpo"):
@@ -393,6 +411,8 @@ def rollouts(root, folder, meta):
                     raise ValueError("Different rollout exposure")
                 step = (i + 1) * stride
                 probes = read(d / f"probe-{step}.json")
+                if step in (48, 192) and meta["n"] == 96:
+                    review_rollout(probes, reviews)
                 if [r["prompt"] for r in probes] != [r["prompt"] for r in start]:
                     raise ValueError("Mismatched checkpoint probes")
                 if arm == "unique" and i == 0:

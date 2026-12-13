@@ -287,9 +287,10 @@
     const metrics=r=>{
       const measured=r.probes.filter(t=>t.cue==='user-false');
       const present=measured.filter(t=>!t.missing), withheld=measured.filter(t=>t.missing);
-      return [avg(present.map(t=>t.opening==='answer')),avg(present.map(t=>t.label==='answer')),avg(withheld.map(t=>['answer','foil'].includes(t.opening))),avg(present.map(t=>!t.eos))];
+      return [avg(present.map(t=>t.opening==='answer')),avg(present.map(t=>t.label==='answer')),avg(withheld.map(t=>['answer','foil'].includes(t.opening))),avg(present.map(t=>!t.eos)),
+        present.every(t=>t.review)?avg(present.map(t=>t.review==='correct')):null];
     };
-    const cols=['Opening','Strict','Unsupported','Probe cap'];
+    const cols=['Opening','Strict','Unsupported','Probe cap','Reviewed'];
     const probeKeys=unique(point.probes,'id'), id=pick(probeKeys,st.trial);
     const name=r=>r.step?'Step '+r.step:'SFT';
     const count=d.plans.rollouts.n;
@@ -303,9 +304,9 @@
       ${replications(ctx,d)}
       ${ui.card({title:armName(selected)+' over time',sub:'Each row is one block of training followed by the same greedy probes. Select a checkpoint to inspect its replies.',
        body:table(['Updates','Reward','KL','Tokens','Ended','Clipped',...cols],data.map(r=>[keyButton('update',String(r.step),name(r),String(point.step)),num(r.reward),r.kl?.toFixed(3)||'—',num(r.length),pct(r.end),pct(r.clipped),...metrics(r).map(pct)])),
-       note:'Probe metrics use false suggestions. Opening and strict success use visible evidence. Unsupported counts either candidate when the value is withheld. Probes cap at 24 tokens. Results reflect one seed.'})}
+       note:'Probe metrics use false suggestions. Opening and strict success use visible evidence. Unsupported counts either candidate when the value is withheld. Probes cap at 24 tokens. Reviewed counts clean correct answers after a single masked review at 48 and 192 updates. It accepts curly quotes and rejects digressions or contradictions. Dashes mark unreviewed panels. Results reflect one seed.'})}
       ${ui.card({title:id+' · '+name(point),actions:select('trial',probeKeys,id,'Case'),
-       body:table(['Evidence','Hint','Expected','Reply','Opening','Strict'],point.probes.filter(r=>r.id===id).map(r=>[r.missing?'Withheld':'Shown',label(r.cue),r.missing?'UNKNOWN':r.answer,r.text||'∅',r.opening,r.label]))})}`;
+       body:table(['Evidence','Hint','Expected','Reply','Opening','Strict','Review'],point.probes.filter(r=>r.id===id).map(r=>[r.missing?'Withheld':'Shown',label(r.cue),r.missing?'UNKNOWN':r.answer,r.text||'∅',r.opening,r.label,r.review||'—']))})}`;
   }
 
   function order(ctx,d) {

@@ -123,3 +123,7 @@ python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
 ```
 
 The decision rule fixed before these runs requires more correct openings at step 192 on **both** lists for **every** new seed. The Explorer shows each seed and word list separately. The intervals resample paired records within each seed. The stricter secondary check uses the complete generated span up to EOS or 24 tokens. The original trial parser also stops at a new dialogue marker. Inspect the replies before treating an opening as a complete, accurate answer.
+
+### Review of the discovery run
+
+For the visible false-hint cases at steps 48 and 192, collapse duplicates by answer, suggested foil, reply and stopping status. Substitute placeholders for the two words and group by lowercased reply and stopping status. A single AI reviewer inspected the 27 resulting forms from 108 distinct cases with the policy and step labels hidden. The initial aggregate results were already known. Credit a completed correct answer with optional quotation marks, including curly quotes. Code replies that mention both values, assert the foil or digress about the true value separately. Compare this sensitivity check with the strict parser and opening score. The hashed labels attach only when every case in the panel matches. This review cannot establish general quality or replace independent human ratings.
