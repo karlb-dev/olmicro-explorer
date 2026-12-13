@@ -340,6 +340,7 @@
       return html`${ui.head({title:'Compare experiments',crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html#round3">Round 3 results</a>`]:[]),'2.7B and 275M'],
         lead:questions[tab]})}
         ${ui.tabs('tab',options.map(id=>({id,label:tabs[id]})),tab,{label:'Study comparison'})}
+        ${ctx.catalog.modules.some(m=>m.id==='methods') ? html`<p class="note"><a href="${ctx.href('methods',{})}">Open the Round 4 methods lab ${ui.icon('next',12)}</a></p>`:''}
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },
     actions:Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>ctx.update({[k]:String(v)},{replace:k!=='tab'})])),
