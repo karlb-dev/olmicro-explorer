@@ -47,7 +47,7 @@ jobs:
           mkdir site
           git -C snapshot archive HEAD | tar -x -C site
           PYTHONPATH=src python3 -m olmicro_explorer.pages check site
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
           path: site
@@ -64,4 +64,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
