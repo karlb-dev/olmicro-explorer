@@ -8,11 +8,18 @@ from urllib.parse import urlsplit
 from .. import home, pages
 
 # The smaller run also has the evidence, training and credit studies.
-ALLOWED = pages.PUBLIC | set(home.STUDIES) | {
-    "campaign/credit.csv", "campaign/credit.json", "campaign/training.csv", "campaign/training.json",
-}
+ALLOWED = (
+    pages.PUBLIC
+    | set(home.STUDIES)
+    | {
+        "campaign/credit.csv",
+        "campaign/credit.json",
+        "campaign/training.csv",
+        "campaign/training.json",
+    }
+)
 LINK = re.compile(r'\bhref="([^"]+)"')
-BACK = re.compile(r'(?:\.\./)*index\.html(?:#/[A-Za-z0-9._-]+/studies)?$')
+BACK = re.compile(r"(?:\.\./)*index\.html(?:#/[A-Za-z0-9._-]+/studies)?$")
 
 
 def root_for(ref):
@@ -27,8 +34,13 @@ def available(root):
     if not root.is_dir() or root.is_symlink():
         return set()
     base = root.resolve()
-    files = {name for name in ALLOWED if (root / name).is_file()
-             and (root / name).resolve().is_relative_to(base) and not (root / name).is_symlink()}
+    files = {
+        name
+        for name in ALLOWED
+        if (root / name).is_file()
+        and (root / name).resolve().is_relative_to(base)
+        and not (root / name).is_symlink()
+    }
     if not files.intersection(home.STUDIES):
         return set()
     # Older one-page run reports can contain training examples. Only include the study hub.
@@ -41,8 +53,11 @@ def available(root):
 
 
 def library(files):
-    return [{"path": path, "group": group, "title": title, "description": desc}
-            for path, (group, title, desc) in home.STUDIES.items() if path in files]
+    return [
+        {"path": path, "group": group, "title": title, "description": desc}
+        for path, (group, title, desc) in home.STUDIES.items()
+        if path in files
+    ]
 
 
 def read(root, name, rid, files):
@@ -61,7 +76,9 @@ def read(root, name, rid, files):
             return f'href="{back}"'
         if href.startswith(("#", "https://")):
             return match[0]
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(name), urlsplit(href).path))
+        target = posixpath.normpath(
+            posixpath.join(posixpath.dirname(name), urlsplit(href).path)
+        )
         if target in ALLOWED and target not in files:
             return 'aria-disabled="true" title="Not recorded for this run"'
         return match[0]
@@ -69,8 +86,13 @@ def read(root, name, rid, files):
     # Only change static anchors, never prompts, responses or script templates.
     header, sep, rest = text.partition("<script")
     header = LINK.sub(adapt, header)
+    if "default-src 'none'" not in header and 'rel="icon"' not in header:
+        icon = "../" * (2 + name.count("/")) + "favicon.svg"
+        header = header.replace("</head>", f'<link rel="icon" href="{icon}"></head>', 1)
     if name == "index.html" and back not in header:
-        header = header.replace("<body>", f'<body><a href="{back}">← Study library</a>', 1)
+        header = header.replace(
+            "<body>", f'<body><a href="{back}">← Study library</a>', 1
+        )
     return (header + sep + rest).encode("utf-8")
 
 

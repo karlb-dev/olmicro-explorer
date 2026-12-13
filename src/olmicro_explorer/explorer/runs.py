@@ -128,11 +128,7 @@ def expected_stages(config):
         kind, src = stage.split("_")
         if src not in labels:
             continue
-        if kind == "dpo" and "dpo" in methods:
-            out.append(stage)
-        elif kind == "reward" and methods & {"ppo", "grpo"}:
-            out.append(stage)
-        elif kind in methods:
+        if kind in methods or (kind == "reward" and methods & {"ppo", "grpo"}):
             out.append(stage)
     return out
 
@@ -143,7 +139,7 @@ def planned_updates(config):
         from ..progress import schedule
 
         return schedule(config)
-    except Exception:
+    except (KeyError, TypeError, ValueError, ArithmeticError):
         return {}
 
 

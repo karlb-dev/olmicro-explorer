@@ -157,7 +157,7 @@ def build(findings, modules):
             except LookupError as e:
                 status = "missing" if "not built" in str(e) else "error"
                 c["checkResult"] = {"status": status, "error": str(e).strip("'\"")}
-            except Exception as e:  # report, do not fail the build
+            except Exception as e:  # noqa: BLE001 - isolate individual checks so other findings still load.
                 c["checkResult"] = {"status": "error", "error": f"{type(e).__name__}: {e}"}
         else:
             c["checkResult"] = {"status": "unchecked"}

@@ -174,7 +174,7 @@ class Explorer:
                              for delay in (runs.ACTIVE, runs.STALLED)]
                 deadlines.extend(j["updated"] + runs.STALLED for j in st["jobs"] if j["state"] == "running")
                 self.deadlines[rid] = min((t for t in deadlines if t > now), default=float("inf"))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - isolate broken or in-progress runs.
                 st = {"id": rid, "phase": "error", "error": str(e)}
                 self.deadlines[rid] = now + self.interval
             if previous is not None:
@@ -184,7 +184,7 @@ class Explorer:
         while not self._stop.wait(self.interval):
             try:
                 self.poll()
-            except Exception as e:  # never let the watcher die
+            except Exception as e:  # noqa: BLE001 - keep the watcher alive after reporting a poll failure.
                 print("watcher:", type(e).__name__, e, flush=True)
 
     def start(self):
@@ -198,8 +198,15 @@ class Explorer:
 class Handler(BaseHTTPRequestHandler):
     server_version = "olexp/" + VERSION
     explorer = None  # set by make_server
-    allowed_hosts = set()
+    allowed_hosts = frozenset()
     quiet = False
+
+    def handle(self):
+        # A navigation can close an idle keep-alive or event stream between requests.
+        try:
+            super().handle()
+        except (ConnectionResetError, BrokenPipeError):
+            self.close_connection = True
 
     def log_message(self, fmt, *args):
         if not self.quiet:
@@ -260,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(HTTPStatus.NOT_FOUND, f"Unknown {e}")
         except BrokenPipeError:
             pass
-        except Exception as e:  # report instead of dropping the connection
+        except Exception as e:  # noqa: BLE001 - respond with an HTTP error at the request boundary.
             self._error(HTTPStatus.INTERNAL_SERVER_ERROR, f"{type(e).__name__}: {e}")
 
     def do_PUT(self):
@@ -298,7 +305,7 @@ class Handler(BaseHTTPRequestHandler):
             for rid in ex.ws.runs():
                 try:
                     out.append(ex.status(rid))
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - preserve every other run in this response.
                     out.append({"id": rid, "phase": "error", "error": f"{type(e).__name__}: {e}"})
             return self._json(out)
         if len(parts) == 3 and parts[0] == "runs" and parts[2] == "status":
@@ -343,7 +350,7 @@ class Handler(BaseHTTPRequestHandler):
         if not path.is_relative_to(WEB.resolve()) or not path.is_file():
             raise KeyError(rel)
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        if ctype.startswith("text/") or ctype.endswith("javascript") or ctype.endswith("json"):
+        if ctype.startswith("text/") or ctype.endswith(("javascript", "json")):
             ctype += "; charset=utf-8"
         self._send(HTTPStatus.OK, path.read_bytes(), ctype, cache="no-cache")
 

@@ -24,13 +24,35 @@ PRIVATE = re.compile(
 
 
 # Reviewed application files only. An unexpected file anywhere in the export fails the check.
-APP_FILES = frozenset("""
-    index.html app.css favicon.svg explorer.json explorer.js
-    css/behavior.css css/context.css css/pressure.css css/tokens.css css/training.css css/weights.css
-    js/app.js js/charts.js js/core.js js/data.js js/ui.js
-    js/screens/behavior.js js/screens/context.js js/screens/examples.js js/screens/findings.js js/screens/overview.js
-    js/screens/pressure.js js/screens/runs.js js/screens/studies.js js/screens/tokens.js js/screens/training.js js/screens/weights.js
-""".split())
+APP_FILES = frozenset({
+    "app.css",
+    "css/behavior.css",
+    "css/context.css",
+    "css/pressure.css",
+    "css/tokens.css",
+    "css/training.css",
+    "css/weights.css",
+    "explorer.js",
+    "explorer.json",
+    "favicon.svg",
+    "index.html",
+    "js/app.js",
+    "js/charts.js",
+    "js/core.js",
+    "js/data.js",
+    "js/screens/behavior.js",
+    "js/screens/context.js",
+    "js/screens/examples.js",
+    "js/screens/findings.js",
+    "js/screens/overview.js",
+    "js/screens/pressure.js",
+    "js/screens/runs.js",
+    "js/screens/studies.js",
+    "js/screens/tokens.js",
+    "js/screens/training.js",
+    "js/screens/weights.js",
+    "js/ui.js",
+})
 
 
 def valid_name(name):

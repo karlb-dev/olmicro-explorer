@@ -6,6 +6,8 @@ import os
 import tempfile
 import threading
 import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -104,13 +106,18 @@ def save_set(root, title):
     )
 
 
+class StaticHandler(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         root = Path(tmp)
         for run in ("r1", "r2"):
             make_run(root / "alignment/runs" / run)
         (root / "alignment/runs/r1/mechanics.html").write_text(
-            '<a href="index.html">Return to library</a>'
+            '<head><title>Test</title></head><a href="index.html">Return to library</a>'
         )
         speaker = root / "alignment/runs/r1/speaker"
         speaker.mkdir()
@@ -139,6 +146,15 @@ def main():
         export(ws, "demo", root / "site")
         browser = pw.chromium.launch(channel=os.getenv("CHROME_CHANNEL"))
         check(browser, (root / "site/index.html").as_uri())
+        # Mimic project Pages, which serves the site below the host root.
+        with ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(StaticHandler, directory=root)
+        ) as hosted:
+            threading.Thread(target=hosted.serve_forever, daemon=True).start()
+            try:
+                check(browser, f"http://127.0.0.1:{hosted.server_port}/site/index.html")
+            finally:
+                hosted.shutdown()
         httpd, explorer = server.make_server(ws, port=0, quiet=True, interval=0.2)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         try:
@@ -148,7 +164,7 @@ def main():
             httpd.shutdown()
             httpd.server_close()
             browser.close()
-        print("Offline and live browser checks passed.")
+        print("Offline, hosted and live browser checks passed.")
 
 
 if __name__ == "__main__":

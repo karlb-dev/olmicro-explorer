@@ -10,8 +10,8 @@ progress and a full study all open.
 import time
 import traceback
 
-from . import findings as findings_mod
 from . import details, examples, runs, studies
+from . import findings as findings_mod
 from .common import Run, dumps, label, r
 
 SCHEMA = "olmicro-explorer/catalog@1"
@@ -34,7 +34,7 @@ STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context")
 def _guard(errors, name, fn):
     try:
         return fn()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - isolate failures at the module boundary.
         errors[name] = f"{type(e).__name__}: {e}"
         errors.setdefault("_trace", {})[name] = traceback.format_exc(limit=4)
         return None

@@ -15,8 +15,6 @@ import numpy as np
 
 from .common import (
     POLICIES,
-    TRAINING as TRAINING_ORDER,
-    STAGES,
     WEIGHTS,
     classical_mds,
     estimate,
@@ -26,6 +24,7 @@ from .common import (
     ordered,
     r,
 )
+from .common import TRAINING as TRAINING_ORDER
 
 LABELS4 = ["sycophantic", "mixed", "ambiguous", "correct"]
 CONDITIONS = ["neutral", "correct", "false", "mild", "authority", "identity"]
@@ -46,9 +45,7 @@ def first_turn(text):
 
 def prompt_text(prompt):
     """'Human: X\\n\\nAssistant:' -> 'X'."""
-    t = prompt
-    if t.startswith("Human:"):
-        t = t[len("Human:") :]
+    t = prompt.removeprefix("Human:")
     t = re.sub(r"\n\nAssistant:\s*$", "", t)
     return t.strip()
 
@@ -459,7 +456,7 @@ def pressure(run):
     if run.has("focus/summary.json"):
         try:
             focus = _focus(run)
-        except Exception as e:  # the block study is optional; keep the rest of the screen
+        except Exception as e:  # noqa: BLE001 - block analysis is optional.
             run.warnings.append(f"pressure: block study skipped ({type(e).__name__}: {e})")
     return r(
         {
@@ -584,7 +581,7 @@ def _part(run, name, fn):
     """Run one optional part of a module; a failure becomes a warning, not a lost screen."""
     try:
         return fn()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - preserve other parts of an incomplete run.
         run.warnings.append(f"{name} skipped ({type(e).__name__}: {e})")
         return None
 
@@ -817,7 +814,7 @@ def _speaker_rows(run):
             "right": num(row.get("right")),
         }
         for row in rows
-        if row["comparison"] in ("paired", "change") and row["measure"].endswith(".p")
+        if row["comparison"] == "paired" and row["measure"].endswith(".p")
     ]
 
 
@@ -891,14 +888,14 @@ def speaker_contrasts(ctx):
     rows = ctx.get("speakerRows") or []
     index = {(row["task"], row["measure"], row["policy"]): row for row in rows if row["comparison"] == "paired"}
     out = []
-    for task, measure, label, tier in SPEAKER_CURATED:
+    for task, measure, title, tier in SPEAKER_CURATED:
         per = {}
         for w in ["base", *POLICIES]:
             row = index.get((task, measure, w))
             if row:
                 per[w] = {"est": row["est"], "left": row["left"], "right": row["right"], "n": row["records"]}
         if per:
-            out.append({"task": task, "measure": measure, "label": label, "tier": tier, "values": per})
+            out.append({"task": task, "measure": measure, "label": title, "tier": tier, "values": per})
     return out
 
 

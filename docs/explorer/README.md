@@ -158,5 +158,5 @@ python -m tests.browser_explorer
 
 With Google Chrome installed, skip the browser download and use
 `CHROME_CHANNEL=chrome python -m tests.browser_explorer`. The browser checks open
-a saved site directly from disk and start a temporary loopback server to test live
-updates. The full experiment suite needs the project dependencies in the root README.
+a saved site directly from disk and at a project URL on a local HTTP server. A separate
+loopback server exercises live updates. The full experiment suite needs the project dependencies in the root README.
