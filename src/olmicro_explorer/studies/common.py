@@ -70,7 +70,17 @@ def load(root, size="3b", device="auto", revision=None):
         m = read(root / "manifest.json")
         if m["revision"] != base.config._commit_hash or m["model"] != base.name_or_path:
             raise ValueError("Adapters do not match this checkpoint")
-    return Model(base, tok)
+    model = Model(base, tok)
+    if dtype == torch.float16 and torch.cuda.get_device_capability() == (7, 5):
+        # The 64-token FLA backward kernel requires 72 KiB per block on Turing.
+        from functools import partial
+
+        for layer in base.modules():
+            fn = getattr(layer, "chunk_gated_delta_rule", None)
+            if fn is not None and fn.__module__.startswith("fla."):
+                layer.chunk_gated_delta_rule = partial(fn, chunk_size=32)
+                model.fla_chunk = 32
+    return model
 
 
 def manifest(model, code, **kw):
@@ -84,5 +94,6 @@ def manifest(model, code, **kw):
         torch=str(torch.__version__),
         code=sha(code),
         gpu=torch.cuda.get_device_name() if model.device.type == "cuda" else None,
+        **({"fla_chunk": model.fla_chunk} if hasattr(model, "fla_chunk") else {}),
         **kw,
     )
