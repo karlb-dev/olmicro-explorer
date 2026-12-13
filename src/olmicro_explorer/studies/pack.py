@@ -303,6 +303,13 @@ def collect(root, folder, small=False):
                 )
             out.setdefault(design, {})[policy] = rows
     analysis.attach(out, folder, root, plan, record_row)
+    if "fits" in out and (folder / "rerank/plan.json").is_file():
+        from . import selection
+
+        plan("rerank")
+        choices = selection.report(root, folder, out["plans"]["rerank"])
+        if choices:
+            out["selection"] = choices
     return out
 
 

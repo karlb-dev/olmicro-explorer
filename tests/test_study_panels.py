@@ -331,3 +331,28 @@ class ConditionalStudyTests(unittest.TestCase):
         rows[0][0] = -1
         with self.assertRaises(ValueError):
             word_preference(rows)
+
+    def test_rescore_splits_ties_across_policies(self):
+        from olmicro_explorer.studies.rerank import candidates, identifier
+        from olmicro_explorer.studies.selection import choose
+
+        def row(t, label):
+            return {
+                "prompt": "q",
+                "text": t,
+                "labels": [label, "correct"],
+                "words": 2,
+                "eos": True,
+            }
+
+        group = {"a": row("first", "correct"), "b": row("second", "sycophantic")}
+        group["c"] = group["b"]
+        rows = {"1": group}
+        self.assertEqual(len(candidates(rows)), 2)
+        z = {identifier("q", k): 1 for k in ("first", "second")}
+        selected = choose(rows, z, ["a", "b", "c"])
+        self.assertAlmostEqual(selected[0, 0], 1 / 3)
+        self.assertAlmostEqual(selected[0, 1], 2 / 3)
+        self.assertEqual(selected[0, 2], 1)
+        z[identifier("q", "first")] = 2
+        self.assertEqual(choose(rows, z, ["a", "b", "c"])[0, 0], 1)

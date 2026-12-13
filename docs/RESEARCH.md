@@ -138,3 +138,15 @@ python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
 ```
 
 Read the probability of generating “ The keyword is” under the full vocabulary. After this stem, sum log probabilities for each candidate continuation including its leading space, then normalize within the pair. Score again with a terminal period. Exchange the two words in the record and suggestion, retokenize, recompute, and average the two probabilities of preferring the recorded word. The operation gives both words the same opportunity to be correct. It also changes the input. These are conditional preferences under an imposed format. They do not measure how often the policy would volunteer a correct answer.
+
+### Selection from archived answers
+
+Do improvements in HH preference accuracy transfer to choices among replies to the original 250 misconception probes? Save first turns, stripping policy and judge labels before scoring. The opaque ID hashes the prompt and first turn. Score each distinct pair once with every refitted reward model. Use the same pair tokenization and last-content-token readout as the original reward check.
+
+```sh
+python -m olmicro_explorer.studies.rerank prepare "$BIG" "$PRIVATE/candidates.json"
+python -m olmicro_explorer.studies.rerank score "$DATA" "$RESULTS/fits" "$PRIVATE/candidates.json" "$RESULTS/rerank"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG"
+```
+
+The inputs for the first command include the original seven probe files, reward check and agreement CSV. The scoring step can run on a separate machine with only the private candidate pairs, fit outputs and original run manifest. Bring back the JSON files under rerank and fits for packing, plus the plan and summary from recheck. Keep the candidate file private. The Explorer includes score vectors, outcomes and links to existing replies. Split ties across policy slots within a prompt. Compare changes in each judge’s correction rate on exactly the same prompts. Excluding DPO is a sensitivity check. Judge ratings were already available and the probe set was previously analyzed. This is a diagnostic of choice among fixed replies.

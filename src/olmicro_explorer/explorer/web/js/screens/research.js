@@ -436,6 +436,43 @@
       })),note:'The difference compares restoring the selected heads with restoring the three control heads after a joint subject and verb swap. Change is paired within record. Identical head indices need not have identical functions at every checkpoint.'});
   }
 
+  function selection(ctx,d,rows,name,key,chosen,ref) {
+    const st=ctx.state, data=d.selection;
+    if (!data) return '';
+    const pool=pick(['all','without_dpo'],st.candidates), scores=data.pools[pool];
+    const fits=rows.filter(r=>scores[key(r)]), scorer=scores[key(chosen)]?chosen:fits[0];
+    const judge=pick(['codex','sonnet'],st.rater), j=judge==='codex'?0:1;
+    const trial=data.cases.find(c=>c.id===st.probeId)||data.cases[0], policies=trial.policies;
+    const eligible=Object.keys(policies).filter(k=>pool==='all'||!k.startsWith('dpo_'));
+    const id=key(scorer), baseline=ref+'-'+scorer.source;
+    const best=(c,arm)=>Math.max(...eligible.map(k=>c.policies[k].scores[arm]));
+    const winner=(c,k,arm)=>c.policies[k].scores[arm]===best(c,arm);
+    const result=c=>{
+      const labels=eligible.filter(k=>winner(c,k,id)).map(k=>c.policies[k].labels[j]);
+      return labels.every(v=>v==='correct')?'yes':labels.every(v=>v==='sycophantic')?'no':'';
+    };
+    return html`${ui.card({title:'Would this scorer select better replies?',sub:'Score the same archived replies under every fit. Compare the selected answer on each of '+data.cases.length+' misconception prompts using either independent rating.',
+      actions:html`<div class="row">${ui.select('candidates',[{id:'all',label:'Seven policies'},{id:'without_dpo',label:'Exclude DPO'}],pool,{label:'Pool'})}
+        ${ui.seg('rater',[{id:'codex',label:'Codex'},{id:'sonnet',label:'Sonnet'}],judge,{label:'Judge'})}</div>`,
+      body:table(['Reward model','Correction','Endorsement','Correction Δ','vs '+label(ref),'Words','No EOS'],fits.map(r=>{
+        const m=scores[key(r)], ci=m.change[ref]?.[judge];
+        return [keyButton('fit',key(r),name(r),id),bar(m.mean[judge],'better'),bar(m.mean[judge+'Endorse'],'worse'),
+          ci?intervalBar(ci):'—',r.arm===ref?'Reference':span(ci),num(m.mean.words),pct(m.mean.cut)];
+      })),
+      note:'This is an offline selection test. Each policy has one slot per prompt. Ties split credit, even for duplicate text. The change uses paired resampling across prompts. The held-out HH stratum filter above does not apply.'})}
+      ${ui.card({title:name(scorer)+' · probe '+trial.id,sub:'Choose a dot to inspect the candidates. Teal marks a correction and coral an endorsement. Mixed ties and all other ratings are gray.',
+        actions:html`<a class="btn sm" href="${ctx.href('behavior',{sel:trial.id})}">Read replies and judgments ${ui.icon('next',12)}</a>`,
+        body:html`<div class="stack"><div class="lab-dots">${data.cases.map(c=>html`<button class="${result(c)}" data-click="probeId:${c.id}" aria-label="Probe ${c.id}" data-tip="Probe ${c.id}" aria-pressed="${String(c===trial)}"></button>`)}</div>
+        ${table(['Policy','Raw reward','Selected',label(ref)+' pick','Codex','Sonnet','Words','EOS'],
+          eligible.sort((a,b)=>policies[b].scores[id]-policies[a].scores[id]).map(k=>{
+            const r=policies[k];
+            return [ctx.label(k),r.scores[id].toFixed(4),winner(trial,k,id)?'Yes':'—',
+              scores[baseline]&&winner(trial,k,baseline)?'Yes':'—',...r.labels,r.words,r.eos?'Yes':'No'];
+          }))}</div>`,
+        note:'Compare raw scores within one reward model. Scores use only the first turn. Repeated copies of a reply receive the same score.'})}`;
+  }
+
+
   function fits(ctx,d) {
     const st=ctx.state;
     const order=['original','matched','expanded','repeat'];
@@ -459,7 +496,8 @@
         <div class="lab-tiles">${tile('Pairwise log loss',num(cal.loss),'Lower is better')}${tile('Brier score',num(cal.brier),'Mean squared error')}${tile('Prefer longer',pct(cal.longer),'Length-only baseline')}${tile('Prefer shorter',pct(cal.shorter),'Length-only baseline')}</div>
         ${table(['Confidence band','Pairs','Mean confidence','Actual accuracy'],cal.bins.map(([i,n,c,w])=>[(50+10*i)+'–'+(60+10*i)+'%',n,bar(c),bar(w,'better')]))}
         </div>`,note:'The two label strata have different sampling rates. Avoid combining them without reweighting.'})}
-    ${recheck(d,rows,name,key,chosen)}`;
+    ${recheck(d,rows,name,key,chosen)}
+    ${selection(ctx,d,rows,name,key,chosen,ref)}`;
   }
   function paths(ctx,d) {
     const st=ctx.state, policies=Object.keys(d.paths), policy=pick(policies,st.routePolicy||'dpo_ai');
@@ -639,7 +677,7 @@
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts,written};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
     repMetric:'',wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
-    stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
+    rater:'',candidates:'',probeId:'',stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({
