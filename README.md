@@ -11,6 +11,8 @@ Explore how Olmicro changes during training and how a suggestion can alter its a
 | `src/olmicro_explorer/` | Model loading, training, evaluation and report generation |
 | `src/olmicro_explorer/home.py` | Study catalog and run overview |
 | `src/olmicro_explorer/sycophancy/` | Misconception probes and paired judge viewer |
+| `src/olmicro_explorer/explorer/` | The explorer app: live server, run sets, static export and web UI |
+| `runsets/` | Run sets: campaigns of runs with their findings |
 | `tests/` | Offline test suite |
 | `docs/` | Study notes, runtime and deployment guides |
 | `alignment/data/`, `alignment/runs/` | Ignored local inputs and saved experiments |
@@ -70,6 +72,10 @@ python -m olmicro_explorer.chat --size 275m --run "$run" --compare sft,dpo_ai -p
 ```
 
 Open `index.html` inside the run folder. Use a new folder for each experiment. The smoke preset checks the pipeline with tiny samples. For a larger comparison, use `python -m olmicro_explorer.compare --out alignment/runs/replicate-275m` with the required inputs. The [lab guide](docs/README.md) covers resuming runs, optional paid judging, chat and report generation. Only configure `ANTHROPIC_API_KEY` in the shell when explicitly running the optional reviewer.
+
+## Explorer app
+
+`olexp serve --open` starts a local explorer for every run under `alignment/runs`. It follows runs in progress on this machine or synced from Colab. It shows each run's training curves, replies and judges, suggestion pressure, token traces, adapters, context tests and findings. `olexp export <set> <folder>` writes a run set, such as [`runsets/olmicro-2.7b.json`](runsets/olmicro-2.7b.json), as a static site with its data embedded, for GitHub Pages or to open from disk. See the [explorer guide](docs/explorer/README.md).
 
 ## Explore the studies
 

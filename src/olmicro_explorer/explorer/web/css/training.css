@@ -1,0 +1,61 @@
+/* training screen. Loaded after app.css; use its variables (var(--ink2), var(--hair), ...). */
+
+/* Stage strip: one block per stage, width by training time. */
+.tr-pipe { display: flex; flex-wrap: wrap; gap: 4px; }
+.tr-stage {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative;
+  min-width: 86px; display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 10px 9px; border-radius: 8px; background: var(--raised);
+  border-top: 3px solid var(--c, var(--edge)); font-size: 12px; line-height: 1.4;
+}
+.tr-stage.ai { border-top-style: dashed; }
+.tr-stage:hover { background: #222a40; }
+.tr-stage:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.tr-stage b { font-weight: 600; font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-stage .m { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+.tr-stage .m.faint { color: var(--ink3); }
+.tr-stage .progress { margin-top: 5px; height: 4px; }
+.tr-stage.pending { min-width: 76px; background: transparent; box-shadow: inset 0 0 0 1px var(--hair); border-top-color: var(--edge); }
+.tr-stage.pending b { color: var(--ink3); font-weight: 500; }
+.tr-stage.running { background: #1f2538; min-width: 124px; }
+.tr-stage[aria-pressed="true"] { background: var(--row-sel); box-shadow: inset 0 0 0 2px var(--select); }
+
+/* Logged measures of the selected stage, as clickable tiles. */
+.tr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.tr-tile {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
+  border-radius: 10px; background: var(--raised); border: 1px solid transparent;
+}
+.tr-tile:hover { border-color: var(--edge); }
+.tr-tile:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.tr-tile[aria-pressed="true"] { background: var(--row-sel); border-color: var(--select); }
+.tr-tile .k { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-tile .v { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tr-tile .s { font-size: 11.5px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-tile svg { margin-top: 4px; max-width: 100%; }
+
+.tr-kv { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; }
+
+/* Small multiples: one chart per method and measure. */
+.tr-multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.tr-fig {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 6px;
+  border-radius: 10px; border: 1px solid var(--hair);
+}
+.tr-fig:hover { border-color: var(--edge); }
+.tr-fig:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.tr-fig.on { border-color: rgba(179, 164, 255, 0.6); background: var(--row-sel); }
+.tr-fig.static { cursor: default; }
+.tr-fig.static:hover { border-color: var(--hair); }
+.tr-fig-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.tr-fig-head b { font-weight: 500; color: var(--ink); min-width: 0; }
+.tr-fig-head .v { flex: none; font-size: 12px; color: var(--ink2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Interval rows with group headers and an axis placed by value. */
+.tr-forest { gap: 5px 12px; }
+.tr-grp { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.tr-grp:first-child { padding-top: 0; }
+.tr-axis { grid-column: 2; position: relative; display: block; height: 16px; font-size: 11px; color: var(--ink3); }
+.tr-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }

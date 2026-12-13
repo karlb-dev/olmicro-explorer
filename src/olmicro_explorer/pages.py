@@ -1,4 +1,8 @@
-"""Stage and validate the public 2.7B report without copying a training directory."""
+"""Stage and validate the public 2.7B report without copying a training directory.
+
+`check` also accepts a site written by `olexp export` (it has an explorer.json) and validates
+it with the explorer's own rules, so the Pages workflow publishes either kind of snapshot.
+"""
 
 import argparse
 import json
@@ -72,6 +76,12 @@ def public_html(name, text):
 
 
 def check(site):
+    site = Path(site)
+    if (site / "explorer.json").is_file():
+        # An Olmicro Explorer export (olexp export): validate it with its own rules.
+        from .explorer.site import check as check_explorer
+
+        return check_explorer(site)
     paths = list(site.rglob("*"))
     if site.is_symlink() or any(p.is_symlink() for p in paths):
         raise ValueError("Symbolic links are not permitted in the public build")

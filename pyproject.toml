@@ -12,6 +12,7 @@ dynamic = ["dependencies"]
 
 [project.scripts]
 olmicro-explorer = "olmicro_explorer.__main__:main"
+olexp = "olmicro_explorer.explorer.__main__:main"
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
@@ -21,4 +22,5 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"*" = ["*.html", "*.css", "*.js", "*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.sh"]
+"*" = ["*.html", "*.css", "*.js", "*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.sh", "*.svg"]
+"olmicro_explorer.explorer" = ["web/*", "web/css/*", "web/js/*", "web/js/screens/*"]
