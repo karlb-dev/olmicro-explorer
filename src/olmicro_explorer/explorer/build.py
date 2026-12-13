@@ -51,7 +51,7 @@ def lazy_files(core):
     return names
 
 
-def build_core(root, rid=None, rel=None, claims=None):
+def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
     """All small modules for a run: {file stem: object}. Never raises for a study."""
     t0 = time.time()
     run = Run(root)
@@ -63,7 +63,9 @@ def build_core(root, rid=None, rel=None, claims=None):
     out = {name: obj for name, obj in built.items() if obj is not None}
     out["tokens-index"] = _guard(errors, "tokens", lambda: studies.token_index(run))
     out["overview"] = _guard(errors, "overview", lambda: studies.overview(run, built))
-    out["status"] = _guard(errors, "status", lambda: runs.status(run.root, rid, rel))
+    out["status"] = _guard(
+        errors, "status", lambda: runs.status(run.root, rid, rel, include_jobs=include_jobs)
+    )
     found = None
     if claims:
         found = _guard(errors, "findings", lambda: findings_mod.build(claims, out))

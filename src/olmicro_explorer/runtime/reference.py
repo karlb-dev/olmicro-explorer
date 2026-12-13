@@ -1,6 +1,7 @@
 """Rebuild the published comparison from private measurements and checked-out code."""
 
 import hashlib
+import json
 import subprocess
 import tarfile
 from pathlib import Path
@@ -54,8 +55,13 @@ def fingerprint(path):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def published(repo):
-    revision = (repo / "pages-revision.txt").read_text().strip()
+def published(repo, *, historical=False):
+    """Current public snapshot, or the fixed report paired with the private inputs."""
+    revision = (
+        PINNED["report_commit"]
+        if historical
+        else (repo / "pages-revision.txt").read_text().strip()
+    )
     if len(revision) != 40 or not all(c in "0123456789abcdef" for c in revision):
         raise ValueError("Invalid pages-revision.txt")
     tree = subprocess.check_output(
@@ -67,7 +73,15 @@ def published(repo):
         if kind != "blob" or mode not in ("100644", "100755"):
             raise ValueError(f"Unexpected snapshot entry: {name}")
         expected[name] = digest
-    if set(expected) != pages.PUBLIC:
+    allowed = pages.PUBLIC
+    if not historical and "explorer.json" in expected:
+        from ..explorer.site import inventory
+
+        manifest = subprocess.check_output(
+            ["git", "-C", repo, "show", f"{revision}:explorer.json"]
+        )
+        allowed, _, _ = inventory(json.loads(manifest))
+    if set(expected) != allowed:
         raise ValueError("Site inventory differs from the reviewed export profile")
     return revision, expected
 
@@ -83,7 +97,7 @@ def compare_site(site, expected):
 def rebuild(store, repo, *, exact=False):
     from ..report import report
 
-    revision, expected = published(repo)
+    revision, expected = published(repo, historical=True)
     inputs = {}
     for key in (
         "data/prepared",

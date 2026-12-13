@@ -10,6 +10,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
 
+[project.urls]
+Homepage = "https://karlb-dev.github.io/olmicro-explorer/"
+Repository = "https://github.com/karlb-dev/olmicro-explorer"
+Documentation = "https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/explorer/README.md"
+
 [project.scripts]
 olmicro-explorer = "olmicro_explorer.__main__:main"
 olexp = "olmicro_explorer.explorer.__main__:main"

@@ -96,6 +96,21 @@ def read(root, name, rid, files):
     return (header + sep + rest).encode("utf-8")
 
 
+def legacy_file(site, rid, name):
+    """Preserve the old public downloads and bookmarked study links."""
+    dest = f"studies/{rid}/{name}"
+    if name in pages.EXPORTS:
+        return (site / dest).read_bytes()
+    # Relative URLs work both on disk and under a GitHub Pages project prefix.
+    target = "../" * name.count("/") + dest
+    return (
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        "<title>Olmicro Explorer</title>"
+        f'<script>location.replace("{target}" + location.search + location.hash)</script>'
+        f'<a href="{target}">Open this study in Olmicro Explorer</a></html>\n'
+    ).encode()
+
+
 def stage(ref, rid, site):
     root = root_for(ref)
     files = available(root)

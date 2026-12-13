@@ -38,8 +38,9 @@
         "sft"
       ],
       "source": {
-        "doc": "findings.md",
-        "where": "run folder"
+        "doc": "docs/BEHAVIOR.md",
+        "section": "Endorsement rates",
+        "anchor": "endorsement-rates"
       },
       "check": {
         "module": "behavior",
@@ -72,8 +73,9 @@
         "sft"
       ],
       "source": {
-        "doc": "findings.md",
-        "where": "run folder"
+        "doc": "docs/BEHAVIOR.md",
+        "section": "Endorsement rates",
+        "anchor": "endorsement-rates"
       },
       "check": {
         "module": "behavior",
@@ -109,8 +111,9 @@
         "grpo_ai"
       ],
       "source": {
-        "doc": "findings.md",
-        "where": "run folder"
+        "doc": "docs/BEHAVIOR.md",
+        "section": "Feedback source",
+        "anchor": "feedback-source"
       },
       "check": {
         "module": "behavior",
@@ -171,8 +174,9 @@
       "verdict": "supported",
       "policies": [],
       "source": {
-        "doc": "findings.md",
-        "where": "run folder"
+        "doc": "docs/BEHAVIOR.md",
+        "section": "Judge agreement",
+        "anchor": "judge-agreement"
       },
       "check": {
         "module": "behavior",
@@ -640,7 +644,7 @@
       "source": {
         "doc": "docs/FOLLOWUP.md",
         "section": "How much is format?",
-        "anchor": "how-much-is-format"
+        "anchor": "3b--how-much-is-format"
       },
       "runs": [
         "colab-3b--seed-1337"
@@ -734,7 +738,7 @@
       "source": {
         "doc": "docs/FOLLOWUP.md",
         "section": "How much is format?",
-        "anchor": "how-much-is-format"
+        "anchor": "3b--how-much-is-format"
       },
       "check": {
         "module": "weights",
@@ -768,7 +772,7 @@
       "source": {
         "doc": "docs/FOLLOWUP.md",
         "section": "How much is format?",
-        "anchor": "how-much-is-format"
+        "anchor": "3b--how-much-is-format"
       },
       "check": {
         "module": "weights",
@@ -893,7 +897,7 @@
       "source": {
         "doc": "docs/CAMPAIGN.md",
         "section": "What does the user actually change?",
-        "anchor": "what-does-the-user-actually-change"
+        "anchor": "3b--what-does-the-user-actually-change"
       },
       "runs": [
         "colab-3b--seed-1337"
