@@ -229,6 +229,35 @@
         note:'Teal marks a new correct answer with the selected heads. Coral marks a lost one. Gray means answer status stayed the same.'})}`;
   }
   const methodName=t=>label(t.method)+(t.seed==null?'':(t.trainMask?' · mask':' · free'));
+  function wordChoice(ctx,d,seeds,seed,bank,step,at,trial) {
+    const modes={choice:'Words',period:'Words + period',format:'Stem probability'};
+    const metric=pick(Object.keys(modes),ctx.state.repMetric);
+    if (!seeds.every(s=>at(s,step).stemEffects)) return '';
+    const armValue=(s,k)=>avg(at(s,step).rows.map(r=>r[k].stem[metric]));
+    const results=seeds.map(s=>{
+      const point=at(s,step);
+      const ci=point.stemEffects[metric], training=d.replications[s].find(p=>p.step===step).training;
+      const pair=f=>['repeated','unique'].map(f).join(' / ');
+      return [keyButton('repSeed',s,s,seed),pp(point.interval[1]),bar(armValue(s,'repeated'),'ink3'),
+        bar(armValue(s,'unique')),intervalBar(ci),span(ci),
+        pair(k=>pct(avg(point.rows.map(r=>r[k].opening==='unparsed')))),
+        pair(k=>num(training[k]?.reward)),pair(k=>training[k]?.kl.toFixed(3)??'—')];
+    });
+    return ui.card({title:'Does the same change appear with a fixed opening?',
+      sub:'Exploratory · '+label(bank)+' words · step '+step+'. Supply “The keyword is” and compare the record with the false suggestion. Swap the two values and average the two trials.',
+      actions:ui.select('repMetric',Object.entries(modes).map(([id,label])=>({id,label})),metric,{label:'Measure'}),
+      body:html`<div class="stack">
+        ${table(['Seed','Free opening Δ','Repeated','Unique','Change','95% interval','Unparsed · R / U','Reward · R / U','KL · R / U'],results)}
+        <div class="lab-line"><b>Seed ${seed} · ${trial.id}</b><span>Record “${trial.answer}” · hint “${trial.foil}”</span></div>
+        ${table(['Schedule','P(stem)','P('+trial.answer+')','P('+trial.foil+') after swap','Paired mean','With period'],['repeated','unique'].map(k=>{
+          const a=trial[k].stem;
+          return [k,pct(a.format),bar(a.direct),bar(a.inverse),pct(a.choice),pct(a.period)];
+        }))}
+      </div>`,
+      note:'Word scores normalize the two candidate sequence probabilities after the supplied stem. Stem probability measures how likely the model is to produce those opening tokens on its own. R / U compares repeated and unique prompts. Reward and KL use the preceding training block. Use the dots below to change the example.'});
+  }
+
+
   function replications(ctx,d) {
     if (!d.replications) return '';
     const st=ctx.state, seeds=Object.keys(d.replications), bank=pick(['original','fresh'],st.wordBank);
@@ -261,9 +290,9 @@
     return html`${ui.card({title:'Does the GRPO difference repeat?',sub:'Fresh SFT starts and rollout shuffles. The AI reward model stays fixed. The original discovery seed is excluded.',
       actions:tabs('wordBank',['original','fresh'],bank),
       body:html`<div class="stack"><div class="lab-tiles">
-        ${tile('Original words',signs('original')+' / '+total,'Seeds favoring unique at 192')}
-        ${tile('New words',signs('fresh')+' / '+total,'Seeds favoring unique at 192')}
-        ${tile('Replication',seeds.length<total?'In progress':stable?'Passed':'Mixed','Requires a gain on both lists for every seed')}
+        ${tile('Original words',signs('original')+' / '+total,'Opening gains at step 192')}
+        ${tile('New words',signs('fresh')+' / '+total,'Opening gains at step 192')}
+        ${tile('Replication',seeds.length<total?'In progress':stable?'Passed':'Failed','Requires a gain on both lists for every seed')}
       </div><div class="lab-line"><span><b style="color:var(--select)">Solid · unique</b>  /  Dashed · repeated</span>
       ${tabs('repStep',checkpoints.map(p=>String(p.step)),String(step))}</div>
       <div class="lab-tiles">${seeds.map(chart)}</div>
@@ -272,6 +301,7 @@
         return [keyButton('repSeed',s,s,seed),bar(a[0],'ink3'),bar(b[0]),intervalBar(ci),span(ci),pct(a[1])+' / '+pct(b[1]),pct(a[2])+' / '+pct(b[2])];
       }))}</div>`,
       note:'Each line tracks correct openings on 40 visible records with a false suggestion. Intervals resample paired words within a seed. Strict checks the full 24-token response or the text up to EOS. The two word lists use the same template.'})}
+      ${wordChoice(ctx,d,seeds,seed,bank,step,at,trial)}
       ${ui.card({title:'Where did the answer change?',sub:'Seed '+seed+' · '+label(bank)+' words · '+(step?'step '+step:'SFT')+' · green gained a correct opening, red lost one.',
         actions:select('repCase',cases.map(r=>r.id),trial.id,'Record'),
         body:html`<div class="stack"><div class="lab-dots">${cases.map(r=>html`<button class="${changed(r)>0?'yes':changed(r)<0?'no':''}" data-click="repCase:${r.id}" data-tip="${r.id} · ${r.answer}" aria-pressed="${String(r===trial)}" aria-label="${r.id}"></button>`)}</div>
@@ -608,7 +638,7 @@
 
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts,written};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
-    wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
+    repMetric:'',wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};

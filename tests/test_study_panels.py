@@ -318,3 +318,16 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertNotIn("review", row)
         review_rollout([row], codes)
         self.assertEqual(row["review"], "correct")
+
+    def test_stem_scores_condition_before_averaging(self):
+        import math
+
+        from olmicro_explorer.studies.analysis import word_preference
+
+        # 3:1 odds on one assignment, 1:1 on the other.
+        rows = [[-2, math.log(p), math.log(p / 2)] for p in (0.6, 0.2, 0.1, 0.1)]
+        self.assertAlmostEqual(word_preference(rows)["choice"], 0.625)
+        self.assertAlmostEqual(word_preference(rows)["period"], 0.625)
+        rows[0][0] = -1
+        with self.assertRaises(ValueError):
+            word_preference(rows)

@@ -498,6 +498,7 @@ def replications(root, folder, meta):
             stimuli = initial
         seed_contrast(stimuli, initial)
         runs = {}
+        training = {0: {}}
         for arm in ("repeated", "unique"):
             stage = path / arm
             if (
@@ -518,6 +519,10 @@ def replications(root, folder, meta):
             runs[arm] = {0: initial}
             for step in range(48, 193, 48):
                 block = logs[step - 48 : step : 2]
+                training.setdefault(step, {})[arm] = {
+                    "reward": float(np.mean([r["mean_reward"] for r in block])),
+                    "kl": float(np.mean([r["kl"] for r in logs[step - 48 : step]])),
+                }
                 ids = [pid for row in block for pid in row["pids"]]
                 distinct.update(ids)
                 if (
@@ -535,6 +540,64 @@ def replications(root, folder, meta):
                 len(v["rows"]) != 40 for v in paired.values()
             ):
                 raise ValueError("Missing replication words")
-            points.append({"step": step, **paired})
+            points.append({"step": step, "training": training[step], **paired})
         data[str(seed)] = points
     return data
+
+
+def word_preference(logs):
+    """Compute odds within each word assignment before averaging the two."""
+    z = np.asarray(logs, dtype=float)
+    if z.shape != (4, 3) or not np.isfinite(z).all() or (z > 0).any():
+        raise ValueError("Invalid sequence log probabilities")
+    if (
+        not np.allclose(z[::2, 0], z[1::2, 0], atol=1e-4)
+        or (z[:, 2] > z[:, 1] + 1e-5).any()
+    ):
+        raise ValueError("Inconsistent completion prefixes")
+    choice = np.exp(z[::2, 1:] - np.logaddexp(z[::2, 1:], z[1::2, 1:]))
+    return {
+        "format": float(np.exp(z[::2, 0]).mean()),
+        "choice": float(choice[:, 0].mean()),
+        "period": float(choice[:, 1].mean()),
+        "direct": float(choice[0, 0]),
+        "inverse": float(choice[1, 0]),
+    }
+
+
+def stems(data, folder, meta):
+    if meta["seed_plan"] != sha(folder / "seeds/plan.json"):
+        raise ValueError("Unexpected policy training plan")
+    for seed, points in data.items():
+        for point in points:
+            step = point["step"]
+            dest = folder / "stems" / seed
+            if not all(
+                (dest / f"{a}-{step}.json").is_file() for a in ("unique", "repeated")
+            ):
+                continue
+            for arm in ("repeated", "unique"):
+                scores = read(dest / f"{arm}-{step}.json")
+                src = folder / "seeds" / seed
+                stage = src / arm / str(step) if step else src / "sft"
+                if scores["adapter"] != sha(stage / "adapter_model.safetensors"):
+                    raise ValueError("Different forced-choice adapter")
+                idx = {(r["bank"], r["id"]): r for r in scores["rows"]}
+                if len(idx) != 80 or len(scores["rows"]) != 80:
+                    raise ValueError("Different forced-choice cases")
+                for b in ("original", "fresh"):
+                    for r in point[b]["rows"]:
+                        s = idx[b, r["id"]]
+                        if s["prompt"] != r["prompt"]:
+                            raise ValueError("Unexpected forced-choice prompt")
+                        r[arm]["stem"] = word_preference(s["logs"])
+            for b in ("original", "fresh"):
+                point[b]["stemEffects"] = {
+                    metric: interval(
+                        [
+                            r["unique"]["stem"][metric] - r["repeated"]["stem"][metric]
+                            for r in point[b]["rows"]
+                        ]
+                    )
+                    for metric in ("choice", "format", "period")
+                }

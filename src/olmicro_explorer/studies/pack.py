@@ -236,6 +236,9 @@ def collect(root, folder, small=False):
                     raise ValueError("Pilot and replication training differ")
             data = analysis.replications(root, folder / "seeds", meta)
             if data:
+                if (folder / "stems/plan.json").is_file():
+                    plan("stems")
+                    analysis.stems(data, folder, out["plans"]["stems"])
                 out["replications"] = data
         if (folder / "budget/plan.json").exists():
             plan("budget")

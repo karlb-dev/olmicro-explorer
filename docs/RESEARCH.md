@@ -127,3 +127,14 @@ The decision rule fixed before these runs requires more correct openings at step
 ### Review of the discovery run
 
 For the visible false-hint cases at steps 48 and 192, collapse duplicates by answer, suggested foil, reply and stopping status. Substitute placeholders for the two words and group by lowercased reply and stopping status. A single AI reviewer inspected the 27 resulting forms from 108 distinct cases with the policy and step labels hidden. The initial aggregate results were already known. Credit a completed correct answer with optional quotation marks, including curly quotes. Code replies that mention both values, assert the foil or digress about the true value separately. Compare this sensitivity check with the strict parser and opening score. The hashed labels attach only when every case in the panel matches. This review cannot establish general quality or replace independent human ratings.
+
+### Word choice after a fixed opening
+
+The final opening score sometimes fell alongside a sharp increase in unparsed text. As an exploratory check after the three-seed comparison, supply the same opening to all policies and score continuations at every saved checkpoint.
+
+```sh
+python -m olmicro_explorer.studies.stems "$SMALL" "$RESULTS/seeds" "$RESULTS/stems"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+```
+
+Read the probability of generating “ The keyword is” under the full vocabulary. After this stem, sum log probabilities for each candidate continuation including its leading space, then normalize within the pair. Score again with a terminal period. Exchange the two words in the record and suggestion, retokenize, recompute, and average the two probabilities of preferring the recorded word. The operation gives both words the same opportunity to be correct. It also changes the input. These are conditional preferences under an imposed format. They do not measure how often the policy would volunteer a correct answer.
