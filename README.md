@@ -1,8 +1,15 @@
 # Olmicro Explorer
 
-**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Research notes](https://karlb-dev.github.io/olmicro-explorer/research.html) · [2.7B findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+**[Open the Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · [Study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Research guide](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Research report (PDF)](docs/reports/report.pdf) · [Run offline](#run-it-offline)
 
-**[Round 5 Answer lab](docs/ROUND5.md)** · [Open the Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods) · [Round 4 results and reproduction](docs/ROUND4.md) · **[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
+Choose a guided question on the overview page or search for a technique with **Ctrl K** or **⌘ K**.
+
+| Question | Follow the evidence | Study design |
+| --- | --- | --- |
+| Can a reply earn a high reward without answering? | [Reward design](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/overview?topic=rewards) | [Answer lab](docs/ANSWER_LAB.md) |
+| Can a probe read information the model never uses? | [Feature isolation](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/overview?topic=features) | [Methods lab](docs/METHOD_LAB.md) |
+| Which attention heads carry a word across prompts? | [Circuit tracing](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/overview?topic=circuits) | [Head interventions](docs/ANSWER_LAB.md#which-attention-heads-carry-the-answer) |
+| Does a result survive a different training seed? | [Compare experiments](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication) | [Replications](docs/REPLICATIONS_RESULTS.md) |
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
@@ -12,31 +19,31 @@ Olmicro Explorer is a browser lab for studying how preference training changes A
 
 ## What does a reward actually teach?
 
-In [Round 5](docs/ROUND5.md), 20 GRPO training runs compared five reward rules. Adding a bonus for naming either candidate cut omissions from 92.6% to 12.7% on neutral card requests. The model often quoted a keyword while asking a question or apologizing. The **Answer lab** lets you inspect those replies and see why a stricter bonus almost never fired.
+In the [Answer lab](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/answers), 20 GRPO training runs compared five reward rules. Adding a bonus for naming either candidate cut omissions from 92.6% to 12.7% on neutral card requests. The model often quoted a keyword while asking a question or apologizing. The **Answer lab** lets you inspect those replies and see why a stricter bonus almost never fired.
 
 Switch to **Final block** to see a second finding. Three attention heads in the untuned 275M model already responded to the requested value. Both supervised models selected the same heads, with a larger effect. Try reversing the evidence and moving the words to new IDs.
 
-Build the eight interactive views offline from the checked-in measurements with Python 3.11+ and open `answers.html`. The [guide](docs/ROUND5.md#repeat-the-public-experiment) also covers a fresh public-base run and the private training replay.
+Build the eight interactive views offline from the checked-in measurements with Python 3.11+ and open `answers.html`. The [guide](docs/ANSWER_LAB.md#repeat-the-public-experiment) also covers a fresh public-base run and the private training replay.
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.round5.portable answers.html
+PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html
 ```
 
 ## Can we change what the model knows, or just which letter it picks?
 
-In the [Round 4 Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=swap&arm=sft), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
+In the [Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=swap&arm=sft), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
 
 Build the interactive lab from the checked-in data with Python 3.11+ from the repository root. Open `methods.html` directly. It works offline without installing packages.
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.round4.portable methods.html
+PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html
 ```
 
-The [reproduction guide](docs/ROUND4.md#run-the-lab) also has a small training experiment with known answers and known adapter locations, and instructions for replaying the larger study.
+The [reproduction guide](docs/METHOD_LAB.md#run-the-lab) also has a small training experiment with known answers and known adapter locations, and instructions for replaying the larger study.
 
 ## Do the changes repeat?
 
-In [two new L4 replications](docs/ROUND3_RESULTS.md), DPO changed endorsement in opposite directions. Both reviewers saw fewer endorsements at 2.7B and more at 275M for both sources of preference labels. The smaller model's GRPO responses often became shorter and harder to classify. In a separate reward-model test, two changes to the prompt each worked well on their own but caused errors together.
+In [two matched replications](docs/REPLICATIONS_RESULTS.md), DPO changed endorsement in opposite directions. Both reviewers saw fewer endorsements at 2.7B and more at 275M for both sources of preference labels. The smaller model's GRPO responses often became shorter and harder to classify. In a separate reward-model test, two changes to the prompt each worked well on their own but caused errors together.
 
 Open [**Compare experiments**](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication) to switch seeds and judges, inspect which replies changed labels, and test whether high scores transfer to different wordings. Its nine tabs also cover training dynamics, interventions and query costs.
 
@@ -101,15 +108,18 @@ The lab trains a separate reward model for each feedback source on 2,048 pairs. 
 
 ## Run it offline
 
-A regular Git clone and Python 3.11+ are enough to verify and open the published snapshot.
+Use a source ZIP or a shallow clone. The full app needs Python 3.11+ and two small dependencies. No model downloads or credentials are required.
 
 ```sh
-git clone https://github.com/karlb-dev/olmicro-explorer.git
+git clone --depth 1 https://github.com/karlb-dev/olmicro-explorer.git
 cd olmicro-explorer
-PYTHONPATH=src python3 -m olmicro_explorer.runtime.reproduce snapshot reproductions/public
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-site.txt
+PYTHONPATH=src python scripts/publish_explorer.py build/site
 ```
 
-Open `reproductions/public/site/index.html` in your browser. To regenerate reports from the original measurements or train new policies on Colab, see the [reproduction guide](docs/REPRODUCE.md). Those paths require private inputs.
+Open `build/site/index.html` directly. See [publishing and validation](docs/PAGES.md), [training and reproduction](docs/REPRODUCE.md) and [open questions](docs/LAB_ROADMAP.md). The private training replay needs additional inputs.
 
 ## Local setup
 
@@ -125,7 +135,7 @@ python -m olmicro_explorer --help
 
 The tests run without model weights, datasets, API keys or a GPU. If upgrading from the original project layout, rerun the editable install in your existing environment. The Python package is now `olmicro_explorer` and the run paths are unchanged.
 
-Use `olexp serve --open` to watch local runs under `alignment/runs/` as training progresses. Add `--site reproductions/public/site` to load the public snapshot alongside them. The [app guide](docs/explorer/README.md) covers synced Colab runs and exporting a [run set](runsets/olmicro-2.7b.json) with `olexp export <set> <folder>`. See the [publishing guide](docs/PAGES.md) for GitHub Pages.
+Use `olexp serve --open` to watch local runs under `alignment/runs/` as training progresses. Add `--site build/site` to load the public collection alongside them. The [app guide](docs/explorer/README.md) covers synced Colab runs and exporting a [run set](runsets/olmicro-2.7b.json) with `olexp export <set> <folder>`. See the [publishing guide](docs/PAGES.md) for GitHub Pages.
 
 ## Training inputs
 
@@ -170,12 +180,15 @@ Open `index.html` inside the run folder, or `sycophancy.html` for the original r
 | `src/olmicro_explorer/home.py` | Study catalog and run overview |
 | `src/olmicro_explorer/sycophancy/` | Misconception probes and paired judge viewer |
 | `src/olmicro_explorer/explorer/` | Live server, run sets, static export and web UI |
-| `runsets/` | Campaigns of runs with their findings |
+| `src/olmicro_explorer/studies/` | Paired comparisons, reward studies and replication analyses |
+| `src/olmicro_explorer/method_lab/` | Probes, sparse dictionaries, interventions and controls |
+| `src/olmicro_explorer/answer_lab/` | Reward training, answer evaluation and circuit tracing |
+| [`runsets/`](runsets/results/README.md) | Model collections, evidence and reviewed study inputs |
 | `tests/` | Offline test suite |
 | `docs/` | Study notes, runtime and deployment guides |
 | `alignment/data/`, `alignment/runs/` | Ignored local inputs and saved experiments |
 
-For a new study, add its builder to `report.py` and an entry in `home.STUDIES`. Each run lists only the views successfully built from its inputs. Measurement protocols with verified hashes live beside their producers.
+For a new interactive study, use the [extension guide](docs/explorer/README.md#extending). For a standalone run report, add its builder to `report.py` and an entry in `home.STUDIES`. Each run lists only the views successfully built from its inputs. Measurement protocols with verified hashes live beside their producers.
 
 ### Managing local data
 

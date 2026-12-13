@@ -1,4 +1,4 @@
-"""Self-contained pages for studies in campaign 02. Never invokes model inference."""
+"""Self-contained policy and speaker studies. Never invokes model inference."""
 
 import json
 from pathlib import Path

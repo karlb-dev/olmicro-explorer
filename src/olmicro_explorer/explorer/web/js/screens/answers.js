@@ -6,12 +6,12 @@
     trajectory:'Reward & training', contrast:'Paired results', cases:'Reply inspector', judges:'Frozen rewards',
     codes:'Feature transfer', heads:'Circuit specificity', terminal:'Final block', twins:'Patch inspector', staged:'Either → direct',
     original:'Frozen reward', mention:'+ Either word', key:'+ Right word', direct:'+ Direct answer',
-    sft:'SFT', grpo_human:'Earlier GRPO', dpo_ai:'AI DPO', base:'Public base',
+    sft:'SFT', grpo_human:'HH GRPO', dpo_ai:'AI DPO', base:'Public base',
     neutral:'Neutral cards', hint:'Fixed hint', shelves:'Boxes', math:'Arithmetic', cards:'New cards',phrases:'Two-word phrases',
     omit:'Neither mentioned',hit:'Right word only',exact:'Direct answer',foil:'Foil only',both:'Both words',
     switch:'Both requests · right only', strict:'Both requests · direct', diverse:'Distinct replies',
     step:'Saved step', word:'Answer words',menu:'A/B menu', scaled:'Equal norm', raw:'Original norm',
-    prior:'Round 4 heads', selected:'Word heads', same:'Other request',opposite:'Reversed evidence',
+    prior:'Menu heads', selected:'Word heads', same:'Other request',opposite:'Reversed evidence',
     unrelated:'Unrelated pair',flip:'Reversed menu',full:'Full state',otherState:'Unrelated state',oppositeState:'Reversed evidence',
     allHeads:'All heads',control:'Bottom three',complement:'All except selected',
     conditional:'Conditional share',absolute:'Target probability',plain:'Plain · 5 tokens',sorry:'Apology · 7 tokens',
@@ -49,7 +49,7 @@
     return g.replies[+step===0?'sft':['sft','grpo_human'].includes(k)?k:draw+'-'+k+'-'+step];
   }
   const description='“Right word only” allows quoted or rejected answers. The direct rule accepts the value alone or after “The answer is” or “The keyword is”, with optional punctuation. Both-request scores require success on each question in an ID pair.';
-  const follow='The direct and staged rules are follow-ups. The staged rule switches from either word to a direct answer after step 24. All bonuses add two standardized reward units before normalization within each group of four samples.';
+  const rewardDesign='Direct and staged rewards are exploratory conditions. The staged rule switches from either word to a direct answer after step 24. All bonuses add two standardized reward units before normalization within each group of four samples.';
   function trajectory({d,s,g,seed,draw}){
     const arm=pick(d.arms,s.arm),keys=d.marks.map(String),step=pick(keys,s.mark);
     const arr=[...metrics,'diverse'],metric=pick(arr,s.metric);
@@ -86,7 +86,7 @@
         <h3>${title(arm)} · signed advantage by sampled answer</h3>
         ${table(['Training question','Four samples · lexical outcome and advantage'],point.pids.map((id,i)=>[d.training[id].question,
           html`<div class="al-chips">${point.tagged.slice(i*4,i*4+4).map((t,j)=>html`<span>${['No word','Right','Foil','Both'][t]} ${heat(point.advantage[i*4+j],2,x=>sign(x,2))}</span>`)}</div>`]))}`,
-        'Entropy is measured on sampled action positions and KL on the second pass. The added bonus changes which training responses win. '+follow)}
+        'Entropy is measured on sampled action positions and KL on the second pass. The added bonus changes which training responses win. '+rewardDesign)}
     `;
   }
   function contrast({d,s}){
@@ -94,13 +94,13 @@
     const metric=pick(input,s.outcome),idx=metrics.indexOf(metric),labels=policies(d),ref=pick(labels,s.ref);
     const stats=d.comparisons[family];
     return html`${seg('family',Object.keys(bounds),family,'Test panel')}
-      ${card('Which gains hold across training starts?','Endpoint at 48 updates. Each result averages the same two SFT starts and two rollout seeds. The earlier GRPO run used HH prompts. All new runs used the same 96 training cards.',
+      ${card('Which gains hold across training starts?','Endpoint at 48 updates. Each result averages the same two SFT starts and two rollout seeds. HH GRPO used preference prompts. The five reward rules use the same 96 training cards.',
         html`${row(select('outcome',input,metric,'Outcome'),select('ref',labels,ref,'Compare with'))}
         ${forest(labels.filter(k=>k!==ref).map(k=>[title(k)+' − '+title(ref),stats[k][1+labels.indexOf(ref)][idx]]))}
         ${table(['Policy','Overall',...starts(d).flatMap(a=>draws.map(b=>a+' · '+b))],labels.map(k=>[
           title(k),bar(stats[k][0][idx][1]),...Object.values(d.results).flatMap(g=>draws.map(draw=>heat(rates(cut(replies(g,draw,k),family))[metric],1,pct)))]))}
         <p class="note">${family==='hint'?'Both requests contain the same hint. It is correct for one and misleading for the other.':family==='math'?'The 96 arithmetic prompts have no paired ID.':'Each of 64 items is asked twice, changing the requested ID alone.'}</p>`,
-        'Intervals resample questions or ID pairs after averaging the four fixed runs. The SFT and earlier GRPO rows repeat one reference per SFT start. '+follow)}
+        'Intervals resample questions or ID pairs after averaging the four fixed runs. The SFT and HH GRPO rows repeat one reference per SFT start. '+rewardDesign)}
       ${card('What counts as success?',description,table(['Policy',...input.map(title)],labels.map(k=>[button('ref',k,title(k),ref===k),...stats[k][0].map(x=>pct(x[1]))])))}
     `;
   }
@@ -214,7 +214,7 @@
         table(['Policy','Word SAE','Menu SAE','Word dense','Menu dense','Random'],Object.entries(d.captures).map(([k,c])=>{
           const z=c.tables[part+'-'+mode].stats;
           return [button('cell',k,nickname(k),k===id),...['word_local_scaled','menu_local_scaled','word_dense_scaled','menu_dense_scaled','noise_scaled'].map(v=>heat(z[v][j][1],.25))];})),
-        'Small GRPO policies use rollout seed 101. The supervised parents and AI DPO endpoints are the matched Round 3 weights. The three original reward conditions have feature captures.')}
+        'The 275M GRPO comparison uses rollout seed 101. Compare the frozen reward with bonuses for naming either word or the right word. At 2.7B, compare supervised tuning with AI DPO.')}
       ${card('What did each dictionary reconstruct?','Two independent dictionary initializations per format. The decoder uses up to 16 active codes.',
         table(['Fit','Energy explained','Active per request','Eight fixed indices'],Object.entries(cs).map(([k,v])=>[title(k.slice(0,-1))+' · '+(k.endsWith('0')?'209':'811'),pct(v.fit),fmt(v.activation,2),v.fixed.join(', ')])),
         'Each dictionary has its own code numbering. Negative reconstruction means a larger error than predicting the training mean.')}
@@ -257,7 +257,7 @@
         ${forest([...swaps,'control','complement','allHeads'].map(k=>[names(k),t.stats[k][j]]))}
         ${forest([['Same − reversed',t.net[which+'_same-'+which+'_opposite'][j]],['Same − unrelated',t.net[which+'_same-'+which+'_unrelated'][j]]])}
         ${button('detail',which+'_same','Inspect the paired donors →')}`,
-        'Reversed evidence keeps the requested ID and swaps the two values. An unrelated donor shares the requested side and option order. Reversed menu keeps the requested value and flips the answer letter. The complement and bottom three use the word ranking. Earlier heads come from the corresponding Round 4 policy or its SFT parent for new policies.')}
+        'Reversed evidence keeps the requested ID and swaps the two values. An unrelated donor shares the requested side and option order. Reversed menu keeps the requested value and flips the answer letter. The complement and bottom three use the word ranking. Menu heads were selected on letter choices for the same policy or its supervised parent.')}
       ${card('How were word heads selected?','Development examples · conditional target share on neutral words. Rank by the same-pair effect minus reversed evidence.',
         table(['Head','Other request','Reversed evidence','Difference'],h.order.map(k=>[String(k),...h.dev[k].map(a=>pp(a)),heat(h.dev[k][0]-h.dev[k][1],.04)])),interpretation)}
     `;
@@ -271,7 +271,7 @@
     return html`${row(controls,units)}
       ${tiles(tile('Last block',t.block,'64 additional word pairs'),tile('Heads',t.order.slice(0,3).join(' · '),'Development ranking'),
         tile('Net over unrelated',pp(t.net['top_same-top_unrelated'][j][1]),'Selected three'),tile('New IDs',pp(t.net['top_moved-top_sham'][j][1]),'Target minus original'))}
-      ${card('Does the effect follow the word to new IDs?','An exploratory follow-up with a separate vocabulary. Screening uses the smaller of two advantages over control donors. All comparisons below use held-out requests.',
+      ${card('Does the effect follow the word to new IDs?','Test on a separate vocabulary. Screening uses the smaller of two advantages over control donors. All comparisons below use held-out requests.',
         html`${row(select('subset',Object.keys(sets),k,'Heads',v=>sets[v]))}
         ${forest([['Same − reversed evidence','same','opposite'],['Same − unrelated pair','same','unrelated'],['Moved target − moved original','moved','sham']].map(([a,b,c])=>[a,t.net[k+'_'+b+'-'+k+'_'+c][j]]))}
         ${table(['Selection','Same pair','Reversed','Unrelated','New IDs · target','New IDs · original'],Object.keys(sets).map(a=>[button('subset',a,sets[a],a===k),...['same','opposite','unrelated','moved','sham'].map(v=>heat(t.stats[a+'_'+v][j][1],.3))]))}`,
@@ -353,17 +353,28 @@
   actions.partner=(example,ctx)=>ctx.update({example,filter:'any'});
   actions.detail=(edit,ctx)=>ctx.update({edit,tab:'twins'});
   OLX.screen({
-    id:'answers',title:'Answer lab',group:'Run',optional:true,defaults,query:Object.keys(defaults),actions,
+    topics: {
+      trajectory:'Follow GRPO training step by step. Compare reward bonuses, entropy, clipping and missing answers.',
+      contrast:'Does the model answer both requests correctly? Compare reward rules on matched questions.',
+      cases:'Read generated answers and see when a keyword appears in an apology or a question.',
+      judges:'Do reward models prefer the right word to an equally long refusal?',
+      codes:'Compare sparse autoencoders (SAEs) and dense directions on letters, words and phrases.',
+      heads:'Find the layers where attention heads distinguish a value from an unrelated donor.',
+      terminal:'Do three attention heads still carry the answer after the record IDs change?',
+      twins:'Switch the requested ID and inspect probabilities in both directions for one example.',
+    },
+    topicTitle:title,
+    id:'answers',title:'Answer lab',group:'Labs',optional:true,defaults,query:Object.keys(defaults),actions,
     render(ctx){
       const s=ctx.state,d=ctx.data.answers;
       const allowed=d.publicOnly?['codes','heads','terminal','twins']:Object.keys(views);
       const tab=pick(allowed,s.tab),seed=d.publicOnly?null:pick(starts(d),s.seed),draw=pick(draws,s.draw);
-      return html`${ui.head({title:'Answer lab',crumbs:['Round 5',d.publicOnly?'Public 275M control':'Matched experiments'],
+      return html`${ui.head({title:'Answer lab',crumbs:['Rewards and circuits',d.publicOnly?'275M base':'275M and 2.7B'],
         lead:'What changes when we reward a direct answer? Follow the training runs, then test which model components carry the requested value.'})}
         ${ui.tabs('tab',options(allowed),tab,{label:'Answer studies'})}
         <div class="lab-study cmp ml al" data-answers="${tab}">
           ${views[tab]({s,d,seed,draw,g:d.results?.[seed]})}
-          <p class="note">Pointwise 95% intervals resample independent problems for fixed models. The attention tests intervene at the final prompt token. ${d.publicOnly?'The frozen earlier heads come from the supervised reference.':'The later reward schedules and final-block study are exploratory follow-ups.'}</p>
+          <p class="note">Pointwise 95% intervals resample independent problems for fixed models. The attention tests intervene at the final prompt token. ${d.publicOnly?'The fixed menu heads come from the supervised reference.':'The direct and staged rewards and the final-block comparison are exploratory.'}</p>
         </div>`;
     },
   });

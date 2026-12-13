@@ -25,7 +25,7 @@ def verify(site, meta):
     if (
         p.get("packs") != PACKS
         or p.get("snapshot") != REVISION
-        or not re.fullmatch("[0-9a-f]{40}", p.get("commit", ""))
+        or not re.fullmatch(r"[0-9a-f]{40}|main", p.get("commit", ""))
         or meta["set"]["id"] != "olmicro-research"
         or [r["id"] for r in meta["runs"]] != list(PACKS)
     ):

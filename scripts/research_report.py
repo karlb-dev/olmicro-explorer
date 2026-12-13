@@ -1,4 +1,4 @@
-"""Attach the December 2026 research report to its matching public Explorer export."""
+"""Build the reading guide for the public studies."""
 
 import argparse
 import hashlib
@@ -57,8 +57,8 @@ COMPARISONS = {
 }
 
 
-def round3_article(src, md, revision):
-    """Render the follow-up in the same offline page, retaining legacy part IDs."""
+def replication_article(src, md, revision):
+    """Link the replication results to the comparison views."""
     title, _, body = src.partition("\n")
     if not title.startswith("# "):
         raise ValueError("Missing replication title")
@@ -75,7 +75,7 @@ def round3_article(src, md, revision):
         for k, label in COMPARISONS.items()
     )
     return (
-        '<section id="round3"><small>Round 3 · Matched runs</small>'
+        '<section id="replications"><small>Matched runs</small>'
         f"<h2>{html.escape(title[2:])}</h2><nav>{tools}</nav>"
         + md.renderer.render(tokens, md.options, {})
         + "</section>"
@@ -101,7 +101,7 @@ def render(src, revision="main", followup=None):
         "Written answers",
         "Speaker mechanisms",
         "Policy training",
-        "Next experiments",
+        "Limits and checks",
     ]
     parts = out.split("<h2>")
     if len(parts) != len(links) + 1:
@@ -117,7 +117,7 @@ def render(src, revision="main", followup=None):
             + "</section>"
         )
     if followup:
-        main += round3_article(followup, md, revision)
+        main += replication_article(followup, md, revision)
     main = main.replace("<table>", '<div class="table"><table>').replace(
         "</table>", "</table></div>"
     )
@@ -147,10 +147,12 @@ def render(src, revision="main", followup=None):
         f'<a href="#part-{i}">{str(i + 1).zfill(2)}&nbsp; {v}</a>'
         for i, v in enumerate(titles)
     )
-    latest = ""
+    replication_link = ""
     if followup:
-        toc += '<a href="#round3">07&nbsp; Matched runs</a>'
-        latest = '<a class="primary" href="#round3">Round 3 results ↓</a>'
+        toc += '<a href="#replications">07&nbsp; Matched runs</a>'
+        replication_link = (
+            '<a class="primary" href="#replications">Replication results ↓</a>'
+        )
     page = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
@@ -179,12 +181,12 @@ def render(src, revision="main", followup=None):
     @media(max-width:850px){main{display:block;margin-top:24px}aside{position:static;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:7px 18px}aside a{margin:0}aside small{display:none}.deck{grid-template-columns:1fr;gap:10px}.deck a{padding:13px 16px}.deck strong{font-size:25px}.logo{margin-bottom:18px}header{padding-bottom:27px}h2{font-size:26px}.table{font-size:13px}td{min-width:88px}}
     @media print{aside,nav,.logo a{display:none}main{display:block;margin:2em auto}header,.deck a{background:white;color:black}header small,.deck span,.deck strong{color:black}table,.deck{break-inside:avoid}}
     </style><body>"""
-    page += f"""<header><div class="logo"><span><a href="index.html" style="color:inherit"><img src="favicon.svg" width="22" height="22" alt=""> Back to Explorer</a> &nbsp; / &nbsp; Research notes</span>
-    <nav>{latest}<a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></nav></div>
-    <small>13 December 2026 &nbsp; · &nbsp; Olmicro 275M and 2.7B</small>
+    page += f"""<header><div class="logo"><span><a href="index.html" style="color:inherit"><img src="favicon.svg" width="22" height="22" alt=""> Back to Explorer</a> &nbsp; / &nbsp; Research guide</span>
+    <nav>{replication_link}<a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></nav></div>
+    <small>Preference training &nbsp; · &nbsp; Olmicro 275M and 2.7B</small>
     <h1>What changes when we train a better reward model?</h1>
     <div class="deck">{cards}</div></header>
-    <main><aside><small>In this report</small>{toc}</aside><article>{main}</article></main></body></html>"""
+    <main><aside><small>In this guide</small>{toc}</aside><article>{main}</article></main></body></html>"""
 
     return page
 
@@ -216,7 +218,9 @@ def attach(root):
     revision = meta.get("provenance", {}).get("commit", "main")
     followup = None
     if meta.get("provenance", {}).get("comparison"):
-        followup = source.with_name("ROUND3_RESULTS.md").read_text(encoding="utf-8")
+        followup = source.with_name("REPLICATIONS_RESULTS.md").read_text(
+            encoding="utf-8"
+        )
     report = render(source.read_text(encoding="utf-8"), revision, followup).encode(
         "utf-8"
     )

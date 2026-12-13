@@ -55,15 +55,12 @@ def fingerprint(path):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def published(repo, *, historical=False):
-    """Current public snapshot, or the fixed report paired with the private inputs."""
-    revision = (
-        PINNED["report_commit"]
-        if historical
-        else (repo / "pages-revision.txt").read_text().strip()
-    )
+def published(repo, *, revision=None):
+    """Inspect an archived export, defaulting to the original comparison."""
+    if revision is None:
+        revision = PINNED["report_commit"]
     if len(revision) != 40 or not all(c in "0123456789abcdef" for c in revision):
-        raise ValueError("Invalid pages-revision.txt")
+        raise ValueError("Invalid archive revision")
     tree = subprocess.check_output(
         ["git", "-C", str(repo), "ls-tree", "-r", revision], text=True
     )
@@ -74,7 +71,7 @@ def published(repo, *, historical=False):
             raise ValueError(f"Unexpected snapshot entry: {name}")
         expected[name] = digest
     allowed = pages.PUBLIC
-    if not historical and "explorer.json" in expected:
+    if revision != PINNED["report_commit"] and "explorer.json" in expected:
         from ..explorer.site import inventory
 
         manifest = subprocess.check_output(
@@ -97,7 +94,7 @@ def compare_site(site, expected):
 def rebuild(store, repo, *, exact=False):
     from ..report import report
 
-    revision, expected = published(repo, historical=True)
+    revision, expected = published(repo)
     inputs = {}
     for key in (
         "data/prepared",

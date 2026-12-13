@@ -14,6 +14,7 @@ from pathlib import Path
 from .. import pages
 from . import details
 
+APP_VERSION = 5
 SITE_SCHEMA = "olmicro-explorer/site@1"
 LIMIT = 50_000_000
 PRIVATE = re.compile(

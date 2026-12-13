@@ -1,4 +1,4 @@
-# Campaign 02 · decisions, feedback and training dynamics
+# Decisions, feedback and training dynamics
 
 The strongest evidence is for sensitivity to **how the same information reaches the model**. The synthetic record studies can change one input at a time. They also show why different metrics can give opposite answers about the same intervention.
 

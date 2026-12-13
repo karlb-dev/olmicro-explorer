@@ -92,7 +92,7 @@ python -m http.server --bind 127.0.0.1 --directory /tmp/olx-site 8000   # or as 
 
 The export holds the app, `explorer.json` (the set and its runs), and `data/<run>/<file>.json`, each with a `.js` twin for opening from disk. The `studies/<run>/` directory holds the interactive reports and reviewed CSV and JSON downloads. It drops absolute paths, job log lines and tracebacks. The check then rejects symbolic links, unlisted or missing files, invalid JSON, broken references, external scripts, and anything that looks like a home path, key or e-mail address. **The check has limited coverage.** The data includes prompts, generated replies, passages and ratings. Read the site before you publish it.
 
-To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish) with the exported folder as the site. `python -m olmicro_explorer.pages check` recognizes an explorer site and applies these checks, so the existing workflow and `pages-snapshot` branch work unchanged.
+For the public collection, [Pages builds the app from source](../PAGES.md#publish). Keep private exports on your machine.
 
 ## Using the app
 
@@ -136,6 +136,14 @@ questions by Rajpurkar, Jia and Liang (2018), [CC BY-SA 4.0](https://creativecom
 
 ## Extending
 
+Use a question as the entry point. Name the producer, dataset and screen after the subject. Preserve the stable screen ID and use query parameters for the selected evidence.
+
+- For a shared panel, add a renderer and a short question to the screen’s `topics` map. Its `topicTitle` resolves the filter label. `OLX.studyIndex` drives the library, navigation count and keyboard search. Each topic resolves to a normal bookmarkable URL.
+- For a shared lab, add its loader to `study_data`, metadata to `LABS` in `scripts/publish_explorer.py` and a checked payload in `explorer/provenance.py`. Register the screen with a matching ID, add its script to the allowlist and index, and include a browser test.
+- Keep the public app separate from operational views. In a live workspace, stages and jobs still update. The learning app uses the checked model collection and presents a model picker and guided questions.
+- `explorer/portable.py` provides an offline shell for a self-contained lab. Keep the loader free of training dependencies so the single-file report remains portable.
+
+
 - **New measure for an existing screen:** add it to the module's builder in `src/olmicro_explorer/explorer/studies.py`. Add it to the Overview atlas in `_behavior_rows`, `_pressure_rows` or `_context_rows`. Counts and labels come from the data.
 - **New module:** write `studies.<name>(run)`, returning `None` when the run lacks its inputs. Register it in `build.MODULES` and `STUDY_MODULES`, then add a screen file under `web/js/screens/`, its stylesheet under `web/css/`, and both tags in `web/index.html`. A screen registers itself with `OLX.screen({...})`; the header of `web/js/app.js` documents the fields.
 - **Tests:** `python -m unittest tests.test_explorer -v` covers the path language, findings, discovery and status, module isolation, run sets, export, the site check and the server.
@@ -163,30 +171,29 @@ loopback server exercises live updates. The full experiment suite needs the proj
 
 ## Answer lab
 
-Version 5 adds [eight Round 5 views](../ROUND5.md) for reward interventions, request reversals, response inspection, matched feature edits and donor controls. Pick **Answer lab** in either published run. Its model selectors are specific to these experiments. Click a saved update to read actual replies. In **Patch inspector**, switch the requested ID and compare what the intervention did to both candidate probabilities.
+The [Answer lab](../ANSWER_LAB.md) includes eight views for reward interventions, request reversals, response inspection, matched feature edits and donor controls. Pick **Answer lab** in either published run. Its model selectors are specific to these experiments. Click a saved update to read actual replies. In **Patch inspector**, switch the requested ID and compare what the intervention did to both candidate probabilities.
 
-`PYTHONPATH=src python3 -m olmicro_explorer.round5.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
+`PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
 
 ## Methods lab
 
-Version 4 adds a shared Methods lab to published exports with [Round 4 measurements](../ROUND4.md). Select the model size, training seed, policy and task inside this screen. These selections are independent of the legacy run in the sidebar. The URL retains a selected item and token. Start at **Interventions** to compare answer letters with words. **Training** includes saved updates and raw metric trajectories. **Item inspector** includes both option orders and generated text where measured.
+The [Methods lab](../METHOD_LAB.md) compares probes, interventions and controls across both model sizes. Select the model size, training seed, policy and task inside this screen. These selections are independent of the model selected on the overview. The URL retains a selected item and token. Start at **Interventions** to compare answer letters with words. **Training** includes saved updates and raw metric trajectories. **Item inspector** includes both option orders and generated text where measured.
 
-The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.round4.portable methods.html` at the repository root.
+The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html` at the repository root.
 
 ## Rebuild the public research Explorer
 
-The two-run set is [olmicro-research](../../runsets/olmicro-research.json). It inherits the 27 first-checkpoint claims from the historical one-run set and adds checks against both sizes. All 38 claims must match. With Python 3.13, Git and a clean checkout, run the following from the repository root. The commands write a local site. Deployment is a separate action.
+The [public collection](../../runsets/olmicro-research.json) specifies the models and checked claims. Run these commands in a clean checkout or extracted source ZIP with Python 3.11 or newer.
 
 ```sh
-python -m pip install 'numpy>=2,<3' 'markdown-it-py>=3,<5'
+python -m pip install -r requirements-site.txt
 export PYTHONPATH=src
-git fetch --no-tags --depth=1 origin 907cc8df7230aec578f47ac82901ee528d2b6cea
-python scripts/publish_explorer.py /tmp/olmicro-study
-python scripts/check_report_links.py /tmp/olmicro-study
-python -m olmicro_explorer.pages check /tmp/olmicro-study
+python scripts/publish_explorer.py build/site
+python scripts/check_report_links.py build/site
+python docs/reports/audit.py build/site
 ```
 
-Skip the fetch when that object is already in the clone. To use an existing checkout of the reviewed Pages artifact, pass its root with `--snapshot`. Use a new output directory. The builder preserves legacy URLs, uses the current web app and notes, records the source commit, and splits each research pack into on-demand tab files. The checker reconstructs the packs and compares their SHA-256 digests with the original release, including any fields shared by several tabs. The report also includes the [round 3 results](../ROUND3_RESULTS.md) and a shared **Compare experiments** screen with nine tabs. See [the study plan](../ROUND3.md) for what was measured again. This route rebuilds the presentation from published measurements. It does not train models.
+The [public inputs](../../runsets/results/README.md) are part of the source tree. The builder checks the model order, every finding, study file names and measurements. It regenerates the browser data wrappers, shared labs and research guide. The checker reassembles experiment panels and compares their digests with the original inputs. Open `build/site/index.html` directly. See the [Pages guide](../PAGES.md) for publication.
 
 ### Private runs
 

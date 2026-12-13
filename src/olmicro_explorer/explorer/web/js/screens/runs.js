@@ -117,6 +117,20 @@
     defaults: { scope: 'set', q: '', sel: '', sort: 'updated', dir: -1, picked: {}, newId: '', newTitle: '', newDesc: '' },
     query: ['scope', 'sel'],
     render(ctx) {
+      if (OLX.data.site?.provenance) {
+        const models = OLX.data.site.runs;
+        return html`${ui.head({title:'Models',lead:'Choose a model to explore its training, behavior and internal representations. The labs also compare both sizes on shared tasks.'})}
+          <div class="grid2">${models.map(model => html`<section class="card stack">
+            <span class="faint">${model.model} · seed ${model.seed}</span>
+            <h2>${model.label}</h2>
+            <p>${model.size === '275M' ? 'Study how changing the training reward affects the words a model writes.' : 'Compare feedback sources and trace a prediction through the transformer.'}</p>
+            <div class="row">
+              <a class="btn primary" href="${ctx.href('overview',null,model.id)}">Explore ${model.size} ${ui.icon('next',12)}</a>
+              <a class="btn" href="${ctx.href('studies',null,model.id)}">Study library</a>
+              <a class="btn" href="${ctx.href('findings',null,model.id)}">Findings</a>
+            </div>
+          </section>`)}</div>`;
+      }
       const st = ctx.state;
       const set = ctx.setInfo;
       const all = ctx.runs || [];

@@ -25,11 +25,13 @@ cache/
 *.npz
 *.npy
 *.gz
-!/runsets/results/round4.json.gz
-!/runsets/results/round5.json.gz
+!/runsets/results/method_lab.json.gz
+!/runsets/results/answer_lab.json.gz
 *.tgz
 *.tar
 *.zip
+!/runsets/results/measurements.zip
+!/runsets/results/supplements.zip
 *.partial
 *.part
 *.log

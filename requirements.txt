@@ -5,6 +5,7 @@ transformers==5.15.1
 peft==0.22.0
 huggingface-hub==1.33.0
 numpy==2.5.5
+markdown-it-py>=3,<5
 tokenizers==0.22.2
 safetensors==0.8.0
 accelerate==1.16.0

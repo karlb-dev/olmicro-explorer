@@ -2,7 +2,7 @@
 
 [Read the 25-page PDF](report.pdf) · [LaTeX source](report.tex) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Study protocols](../RESEARCH.md)
 
-The [matched replications](../ROUND3_RESULTS.md) extend the PDF on new weights. The [roadmap](../LAB_ROADMAP.md) lists the next tests and decision points.
+The [matched replications](../REPLICATIONS_RESULTS.md) extend the PDF on new weights. The [roadmap](../LAB_ROADMAP.md) lists the next tests and decision points.
 
 This second research checkpoint covers the Olmicro 2.7B and 275M results available on December 13, 2026. The first checkpoint's training and behavior comparisons now sit alongside the follow-up reward fits, speaker interventions, written tests and policy replications. Open the downloaded PDF in a reader to navigate by bookmark and launch individual studies from the page footers. The three-bar mark returns to the contents.
 

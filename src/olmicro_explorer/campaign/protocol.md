@@ -1,4 +1,4 @@
-# Campaign 02 · design before the first run
+# Policy studies and decision tasks
 
 Primary 275M test. Use the 2,048 oracle training decisions from the earlier 1,600 cases, four presentations per decision. From the same HH SFT adapter, cross three optimization seeds (17, 29, 43) with sorted rows, one fixed random order, four distinct random orders, and multiple orders with 25% replaced by recovery after an arbitrary query history. Fit 8,192 next-action targets per arm. Save steps 26, 64, 128, 256 and retain the common step zero. The training cases, cost schedule, target budget, loss, batch size and learning rate stay fixed across the first three arms.
 

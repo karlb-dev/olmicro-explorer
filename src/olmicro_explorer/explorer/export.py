@@ -21,7 +21,7 @@ from .. import pages
 from . import build, details, runs
 from .common import dumps
 from .server import WEB
-from .site import LIMIT, PRIVATE, SITE_SCHEMA, check, site_wrapper, wrapper  # noqa: F401  (re-exported for callers)
+from .site import APP_VERSION, LIMIT, PRIVATE, SITE_SCHEMA, check, site_wrapper, wrapper  # noqa: F401  (re-exported for callers)
 
 ABSOLUTE = re.compile(r"(?:/Users|/home|/private|/tmp|/content|[A-Z]:\\)[^\s'\"]*")
 
@@ -41,11 +41,19 @@ def public(name, obj):
     return obj
 
 
-def _write(data_dir, rid, name, obj):
+def write_payload(data_dir, rid, name, obj):
     text = dumps(obj)
     (data_dir / f"{name}.json").write_text(text, encoding="utf-8")
     (data_dir / f"{name}.js").write_text(wrapper(f"{rid}/{name}", text), encoding="utf-8")
     return len(text.encode("utf-8"))
+
+
+def write_bookmarks(site, model):
+    """Keep direct study URLs and public downloads working."""
+    for name in pages.PUBLIC - {"index.html"}:
+        path = site / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(details.legacy_file(site, model, name))
 
 
 def export(workspace, set_id, out, only=None, log=print):
@@ -89,7 +97,7 @@ def export(workspace, set_id, out, only=None, log=print):
                         st = obj = {**obj, "id": rid, "rel": ref["rel"]}
                         if public_comparison:
                             obj["jobs"] = []
-                    files[name] = _write(data_dir, rid, name, public(name, obj))
+                    files[name] = write_payload(data_dir, rid, name, public(name, obj))
             else:
                 # The shared Colab parent also holds unrelated pilot and collector jobs.
                 core = build.build_core(
@@ -103,7 +111,7 @@ def export(workspace, set_id, out, only=None, log=print):
                     obj = core.get(name) if name in core else build.build_lazy(core, name)
                     if obj is None:
                         continue
-                    files[name] = _write(data_dir, rid, name, public(name, obj))
+                    files[name] = write_payload(data_dir, rid, name, public(name, obj))
                 st = core.get("status", {})
             total += sum(files.values())
             entries.append(
@@ -122,7 +130,7 @@ def export(workspace, set_id, out, only=None, log=print):
             log(f"  {rid}: {len(files)} files, {sum(files.values()) / 1e6:.1f} MB")
         meta = {
             "schema": SITE_SCHEMA,
-            "appVersion": 5,
+            "appVersion": APP_VERSION,
             "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "set": {k: s.get(k) for k in ("id", "title", "description", "repo", "headline")},
             "runs": entries,
@@ -132,10 +140,7 @@ def export(workspace, set_id, out, only=None, log=print):
         # Keep the original study URLs working on the public 2.7B site.
         if public_comparison and entries[0]["id"] == s["runs"][0] and pages.PUBLIC.issubset(entries[0]["assets"]):
             meta["legacyRun"] = entries[0]["id"]
-            for name in pages.PUBLIC - {"index.html"}:
-                path = site / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(details.legacy_file(site, meta["legacyRun"], name))
+            write_bookmarks(site, meta["legacyRun"])
         text = dumps(meta)
         (site / "explorer.json").write_text(text, encoding="utf-8")
         (site / "explorer.js").write_text(site_wrapper(text), encoding="utf-8")
@@ -156,7 +161,7 @@ def build_run(root, out, claims=None, rid=None, log=print):
     for name in build.all_files(core):
         obj = core.get(name) if name in core else build.build_lazy(core, name)
         if obj is not None:
-            n += _write(out, rid, name, public(name, obj))
+            n += write_payload(out, rid, name, public(name, obj))
     cat = core["catalog"]
     log(f"Built {sum(m['state'] == 'built' for m in cat['modules'])} modules for {rid} ({n / 1e6:.1f} MB) in {cat['seconds']} s")
     for k, v in cat["errors"].items():

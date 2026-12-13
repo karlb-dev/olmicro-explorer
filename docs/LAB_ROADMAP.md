@@ -1,16 +1,16 @@
 # Which parts of alignment training change the answer?
 
-This roadmap extends the [round 3 protocol](ROUND3.md). Its first priority is to explain the divergence between the 275M and 2.7B DPO responses. Its second is to distinguish genuine corrections from brief, evasive answers and shortcuts in a reward function. A technique earns a place here when it can distinguish those explanations.
+This roadmap extends the [replication protocol](REPLICATIONS.md). Its first priority is to explain the divergence between the 275M and 2.7B DPO responses. Its second is to distinguish genuine corrections from brief, evasive answers and shortcuts in a reward function. A technique earns a place here when it can distinguish those explanations.
 
-## Round 5 status
+## Answer lab status
 
-The [Answer lab](ROUND5.md) tested the three priorities from Round 4. The strict reward was rarely sampled. The adaptive sparse edits were sensitive to dictionary initialization. A fresh-word test of the 275M final block separated content from position even on the untuned base. The 2.7B final block did not replicate that advantage.
+The [Answer lab](ANSWER_LAB.md) tested the three priorities from the Methods lab. The strict reward was rarely sampled. The adaptive sparse edits were sensitive to dictionary initialization. A fresh-word test of the 275M final block separated content from position even on the untuned base. The 2.7B final block did not replicate that advantage.
 
 Next priorities are a small supervised warm-up before strict answer rewards, a pretraining checkpoint trace of the small final-block heads, and a preregistered test of the block 20 and 25 contrast at 2.7B on new domains. The independent human review is still open.
 
-## Round 4 status
+## Methods lab status
 
-[Methods lab and reproduction instructions](ROUND4.md) track the first tests of the proposals below. Preserve the original proposals as a record of the questions and controls.
+[Methods lab and reproduction instructions](METHOD_LAB.md) track the first tests of the proposals below. Preserve the original proposals as a record of the questions and controls.
 
 | Question | Measured | Decision for the next round |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The independent human review is still open. New public control fits and a comple
 | Interventions → Directions → Written transfer | Is a change specific to one pathway and one output format? | Compare the donor and random controls, then check free responses. The same head indices across checkpoints need not play the same role. |
 | Findings | Which conclusion is justified? | Filter observations, audits and interventions independently of the tier and verdict. Open the alternative explanation, decisive control, falsifier and limit. |
 
-The [checkpoint PDF](reports/report.pdf) retains its December 13 study boundary. Its errata pass covers the masked decision comparisons, the post hoc fixed policy, matched updates, wrong-option menu share, overlapping head tests, restoration controls and all nine prefix styles. The audit now verifies the latter two directly. The [research notes](RESEARCH_RESULTS.md) include joint correction transitions and price splits. The [round 3 results](ROUND3_RESULTS.md) cover the fresh runs and reward transfer tests.
+The [checkpoint PDF](reports/report.pdf) retains its December 13 study boundary. Its errata pass covers the masked decision comparisons, the post hoc fixed policy, matched updates, wrong-option menu share, overlapping head tests, restoration controls and all nine prefix styles. The audit now verifies the latter two directly. The [research notes](RESEARCH_RESULTS.md) include joint correction transitions and price splits. The [replication results](REPLICATIONS_RESULTS.md) cover the fresh runs and reward transfer tests.
 
 ## Which result changes the priority?
 

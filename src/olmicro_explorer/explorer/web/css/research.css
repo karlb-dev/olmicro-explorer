@@ -129,7 +129,7 @@
 .cmp-heat { display:flex; align-items:baseline; justify-content:space-between; gap:9px; border-radius:5px; padding:7px; font-weight:550; }
 .cmp-heat small { color:var(--ink2); font-weight:400; }
 
-/* Round 4. Keep dense controls keyboard reachable and charts scrollable. */
+/* Methods lab. Keep dense controls keyboard reachable and charts scrollable. */
 .ml .row,.ml .card-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .ml .lab-scroll :is(th,td) { white-space:nowrap; }
 .ml .lab-scroll .row { min-width:210px; }

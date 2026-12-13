@@ -381,3 +381,22 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
   .page > .field.pair { display:flex; flex-wrap:wrap; margin-bottom:12px; }
   .page .pair select { max-width:calc((100vw - 106px)/2); }
 }
+
+/* Guided comparisons share the same links as the searchable study library. */
+.learning-path { display:grid; gap:15px; min-width:0; padding:20px; border:1px solid var(--edge); border-radius:var(--radius); background:var(--surface); }
+.learning-path h2 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.02em; }
+.lesson-steps { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.lesson-steps a { display:flex; flex-direction:column; gap:5px; padding:14px 16px; background:var(--well); border:1px solid var(--edge); border-radius:9px; color:var(--ink2); font-size:13px; }
+.lesson-steps a:hover, .lesson-steps a:focus-visible { background:var(--row-sel); border-color:var(--select); text-decoration:none; }
+.lesson-steps b { font-size:15px; color:var(--ink); }
+.lesson-ordinal { display:flex; align-items:center; justify-content:space-between; color:var(--select); font:500 13px var(--mono); }
+@media (max-width:850px) {
+  .learning-path { padding:14px; }
+  .head:has(+ .learning-path) .facts { grid-template-columns:repeat(4, auto); gap:0 18px; }
+  .learning-path .seg { width:100%; flex-wrap:nowrap; }
+  .learning-path .seg button { height:auto; min-height:32px; flex:1; padding:4px; white-space:normal; }
+  .lesson-steps { grid-template-columns:1fr; gap:8px; }
+  .lesson-steps a { display:grid; grid-template-columns:24px 1fr; padding:12px; }
+  .lesson-steps a > span:last-child { grid-column:2; }
+  .lesson-ordinal svg { display:none; }
+}

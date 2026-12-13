@@ -386,7 +386,6 @@ class ReviewTests(unittest.TestCase):
         out = self.base / "published"
         export(self.ws, "local", out, log=lambda *_: None)
         current = "a" * 40
-        (self.base / "pages-revision.txt").write_text(current)
         names = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
 
         def tree(files):
@@ -398,10 +397,10 @@ class ReviewTests(unittest.TestCase):
             "check_output",
             side_effect=[tree(names), manifest, tree(pages.PUBLIC)],
         ):
-            revision, expected = reference.published(self.base)
+            revision, expected = reference.published(self.base, revision=current)
             self.assertEqual(revision, current)
             self.assertEqual(set(expected), set(names))
-            revision, expected = reference.published(self.base, historical=True)
+            revision, expected = reference.published(self.base)
             self.assertEqual(revision, reference.PINNED["report_commit"])
             self.assertEqual(set(expected), pages.PUBLIC)
         with (
@@ -412,7 +411,7 @@ class ReviewTests(unittest.TestCase):
             ),
             self.assertRaisesRegex(ValueError, "inventory"),
         ):
-            reference.published(self.base)
+            reference.published(self.base, revision=current)
 
     def test_published_findings_link_to_repo_sources(self):
         repo = Path(__file__).resolve().parents[1]
