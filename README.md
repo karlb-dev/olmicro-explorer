@@ -8,6 +8,10 @@ The supervised model agrees. Both versions trained with direct preference optimi
 
 Olmicro Explorer is a browser lab for studying how preference training changes AI2’s language models. Compare seven versions of **Olmicro 2.7B** on the same prompts, inspect the tokens they generated, and follow a prediction through 30 transformer blocks. The public app uses saved measurements, so you can explore without a GPU, model download or API key.
 
+## Experiment lab
+
+[Read the new results](docs/RESEARCH_RESULTS.md) or [run the studies](docs/RESEARCH.md). Eight reward fits separate the effect of more examples from more updates. A speaker intervention changes multiple-choice predictions, while fresh training seeds reverse a promising GRPO result. The optional Experiment lab adds 14 interactive views for exploring the controls, checkpoints and individual replies. The published demo above uses the original snapshot.
+
 ## When does the model agree with a false claim?
 
 Each of the seven policies answered the same 250 prompts. The experiment measures **sycophancy** by how often the reply endorses the user’s misconception. Codex and Sonnet 5.5 rated all 1,750 first replies with the policy names hidden. [Switch judges or filter by topic](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/behavior) to see which patterns hold up.
