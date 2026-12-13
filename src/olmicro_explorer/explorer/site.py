@@ -93,6 +93,11 @@ def inventory(meta):
     if meta.get("schema") != SITE_SCHEMA:
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
+    # Older snapshots use the original application shell.
+    if meta.get("appVersion") == 2:
+        expected.add("js/screens/research.js")
+    elif meta.get("appVersion", 1) != 1:
+        raise ValueError("Unknown application version")
     payloads = {"explorer.json": None}
     assets = {}
     run_ids = set()

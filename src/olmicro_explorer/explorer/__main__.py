@@ -125,7 +125,7 @@ def cmd_check(args):
     from .site import check
 
     try:
-        check(args.site)
+        check(args.directory)
     except ValueError as e:
         sys.exit(str(e))
 
@@ -179,7 +179,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_export)
 
     p = sub.add_parser("check", help="validate an exported site")
-    p.add_argument("site", type=Path)
+    p.add_argument("directory", type=Path)
     p.set_defaults(fn=cmd_check)
 
     p = sub.add_parser("build", parents=[shared], help="write one run's data folder")

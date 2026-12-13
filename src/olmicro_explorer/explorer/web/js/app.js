@@ -491,7 +491,7 @@
     const cat = S.catalog;
     const s = currentSet();
     const groups = GROUPS.map((g) => {
-      const items = OLX.screens.filter((x) => x.group === g);
+      const items = OLX.screens.filter((x) => x.group === g && (!x.optional || moduleOf(x)?.state === 'built'));
       if (!items.length) return '';
       return html`<div class="nav-group">${g !== 'Run' ? html`<span>${g}</span>` : ''}
         ${items.map((x) => {

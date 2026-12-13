@@ -15,9 +15,11 @@
   OLX.studyLinks = function (ctx) {
     const names = related[ctx.screen.id] || [];
     const pages = (ctx.catalog.studies || []).filter((s) => names.some((n) => s.path === n + '.html'));
-    if (!pages.length) return '';
+    const lab = ctx.has('research') && ['training','pressure','context','examples'].includes(ctx.screen.id);
+    if (!pages.length && !lab) return '';
     return html`<nav class="row study-links" aria-label="Related studies">
       <a href="${ctx.href('studies')}">Study library</a>
+      ${lab ? html`<a class="btn sm" href="${ctx.href('research')}">Experiment lab ${ui.icon('next', 12)}</a>` : ''}
       ${pages.map((s) => html`<a class="btn sm" href="${ctx.classic(s.path)}">${s.title} ${ui.icon('next', 12)}</a>`)}
     </nav>`;
   };
@@ -42,6 +44,9 @@
         id, label: id || 'All', count: id ? all.filter((s) => s.group === id).length : all.length,
       }));
       return html`${head}
+        ${ctx.has('research') && !q && !selected ? html`<a class="panel link-panel" href="${ctx.href('research')}">
+          <span class="row">${ui.chip('Interactive')} ${ui.icon('next', 16)}</span>
+          <h2>Experiment lab</h2><span>Inspect paired trials, counterfactuals and controls for this run.</span></a>` : ''}
         <div class="row" style="justify-content:space-between">
           ${ui.tabs('group', tabs, selected, { label: 'Study group' })}
           ${ui.search('q', q, 'Search studies', { id: 'studies-q' })}

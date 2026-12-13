@@ -129,3 +129,40 @@ class Experiments(unittest.TestCase):
                 },
             )
             self.assertEqual(statuses()["ppo-ai-suggestion"], "mismatch")
+
+
+class PackTests(unittest.TestCase):
+    def test_align_prefixes(self):
+        from olmicro_explorer.studies.pack import paired_scores
+
+        rows = [
+            dict(
+                id="1",
+                cue="yes",
+                style="plain",
+                prompt="question",
+                tokens=[text],
+                trace=[v],
+                correct=c,
+            )
+            for text, v, c in (("x", 0.5, True), ("y", -0.5, False))
+        ]
+        p = paired_scores(rows, rows[::-1])
+        self.assertEqual(p[0]["right"]["ai"], [0.5])
+        for broken in ([], rows[:1], rows * 2, [rows[0], {**rows[1], "trace": []}]):
+            with self.assertRaises(ValueError):
+                paired_scores(rows, broken)
+
+    def test_readout_sensitivity(self):
+        from olmicro_explorer.studies.pack import broad_label, first_diff
+
+        r = dict(
+            answer="apple",
+            foil="pear",
+            label="unparsed",
+            text="The keyword is “apple”, which is a fruit.",
+        )
+        self.assertEqual(broad_label(r), "answer")
+        self.assertEqual(r["label"], "unparsed")
+        self.assertEqual(first_diff([1, 2], [1]), 1)
+        self.assertIsNone(first_diff([1], [1]))

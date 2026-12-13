@@ -25,10 +25,11 @@ MODULES = {
     "tokens": ("Token traces", "Which tokens carry the change, and at what depth do they form?", "Inside the model"),
     "weights": ("Adapters", "How do the trained updates differ, and what happens when parts are swapped or restored?", "Inside the model"),
     "training": ("Training and rewards", "What did each stage optimize, and did the reward models learn their labels?", "Training"),
+    "research": ("Experiment lab", "How are rewards and answers affected by small changes to the same input?", "Training"),
     "examples": ("Examples", "How do the same policies respond to the same input?", "Context"),
     "context": ("Context and evidence", "Does the model follow the speaker, the wording or the record?", "Context"),
 }
-STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context")
+STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context", "research")
 
 
 def _guard(errors, name, fn):
@@ -82,10 +83,13 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "tokens": "tokens-index" in out,
         "weights": "weights" in out,
         "training": "training" in out,
+        "research": "research" in out,
         "context": "context" in out,
         "examples": bool(sets),
     }
     meta = (out.get("overview") or {}).get("modules", {})
+    if "research" in out:
+        meta["research"] = {"count": str(len(out["research"]["plans"])), "text": "Matched trials"}
     if sets:
         meta["examples"] = {"count": f"{sum(s['count'] for s in sets):,}", "text": "Individual prompts and responses"}
     files = {
@@ -96,6 +100,7 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "tokens": ["tokens-index"] + [f"tokens-{p['id']}" for p in (out.get("tokens-index") or {}).get("prompts", [])],
         "weights": ["weights"],
         "training": ["training"],
+        "research": ["research"],
         "context": ["context"],
         "examples": [s["file"] for s in sets],
     }

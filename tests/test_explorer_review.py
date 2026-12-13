@@ -37,8 +37,13 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len({r["id"] for r in found}), 2)
         self.assertEqual(len({r["rel"] for r in found}), 2)
         with patch("olmicro_explorer.explorer.server.serve") as start:
-            main(["--root", str(other), "serve", "--root", str(self.root), "--open"])
+            main(["--root", str(other), "serve", "--workspace", str(self.base), "--root", str(self.root), "--open"])
             self.assertEqual(len(start.call_args.args[0].runs()), 2)
+
+    def test_check_cli_uses_single_export_path(self):
+        with patch("olmicro_explorer.explorer.site.check") as validate:
+            main(["check", str(self.base)])
+            validate.assert_called_once_with(self.base)
 
     def test_training_markers_precede_evaluation(self):
         path = make_run(self.root / "r", done=(), running=("sft", "dpo_human"))

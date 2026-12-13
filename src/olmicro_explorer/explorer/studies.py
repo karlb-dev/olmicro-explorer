@@ -769,6 +769,18 @@ def training(run):
     return r(out, 4) if out["stages"] or "rewardModels" in out else None
 
 
+def research(run):
+    """Only attach the explicitly packed public subset of the research instruments."""
+    if not run.has("research.json"):
+        return None
+    data = run.json("research.json")
+    if data.get("schema") != "olmicro-explorer/research@1" or not isinstance(data.get("plans"), dict):
+        raise ValueError("Unrecognized research pack")
+    if any(p.get("revision") != run.manifest.get("revision") for p in data["plans"].values()):
+        raise ValueError("Study pack belongs to a different revision")
+    return data
+
+
 def link(built):
     """Cross-module references, resolved once at build time so no screen has to load a second
     module for a handful of numbers. Training outcomes get the canonical judge estimates from

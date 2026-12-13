@@ -25,3 +25,22 @@ Use a separate destination with `--pilot` to test first. Rerun an identical comm
 ## Punctuation check
 
 After seeing a drop in correct-pair rankings when removing the terminal period on the 40 archive keywords, freeze a second panel of 40 other words and two new prompt frames. The endpoint is the change from bare to period in the proportion of matched pairs ranking the correct value higher, with half credit for ties. Average both cue directions and both frames within a word. Resample words. Report each reward head separately and their paired difference. Exclamation and shared-suffix conditions are exploratory. Words also serve as foils, so the small set is a diagnostic for these templates.
+
+## Replaying the studies
+
+The first positional argument below is a run folder. Use the saved seed 1337 comparison for BIG and its 275M counterpart for SMALL. Set RESULTS to a fresh folder. No further judges or external API calls are needed. The expectation pass enumerates all possible unknown flags in each of the 96 test cases. It weights the cases equally even when their numbers of hidden states differ.
+
+```sh
+python -m olmicro_explorer.studies.prefix "$BIG" "$RESULTS/prefix" --batch 32
+python -m olmicro_explorer.studies.endings "$BIG" "$RESULTS/endings"
+python -m olmicro_explorer.studies.answers "$BIG" "$RESULTS/records" --batch 40 --policies sft dpo_ai dpo_human ppo_ai ppo_human grpo_ai grpo_human
+python -m olmicro_explorer.studies.answers "$BIG" "$RESULTS/patches" --task patches --batch 48 --policies sft ppo_ai
+python -m olmicro_explorer.studies.budget "$SMALL" "$RESULTS/budget"
+python -m olmicro_explorer.studies.expectation "$SMALL" "$RESULTS/budget" "$RESULTS/expectation"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+```
+
+Use writable copies of the two run folders for BIG_COPY and SMALL_COPY. Packing adds research.json. Serve or export the copies as ordinary runs. The Experiment lab is optional. Old snapshots retain their original inventory. The decision comparison uses three trajectory adapters at step 128, with 16 additional updates each. These are separate from the HH policies.
+
+The exact-answer rule misses complete sentences. As a sensitivity check Codex reviewed the 140 unique fact and reply combinations sorted by fact and text, with arm and intervention hidden. The review file stores SHA-256 of the item ID, tab and unmodified reply and a target-only code. The extra-error category identifies two answers with correct countries and false capital claims. Unclear includes bare endorsements, evasions and incomplete answers without an identifiable target. Treat the review as exploratory. A different response disables reviewed scoring for that selection. Archive opening labels are another exploratory check and can miss a later contradiction.
