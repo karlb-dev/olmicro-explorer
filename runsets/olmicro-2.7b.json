@@ -515,6 +515,11 @@
         "section": "How PPO changed the policy",
         "anchor": "how-ppo-changed-the-policy"
       },
+      "check": {
+        "module": "training",
+        "path": "suggestions[\"48\"].hint_effect",
+        "scale": 100
+      },
       "runs": [
         "colab-3b--seed-1337"
       ]
@@ -645,6 +650,11 @@
         "doc": "docs/FOLLOWUP.md",
         "section": "How much is format?",
         "anchor": "3b--how-much-is-format"
+      },
+      "check": {
+        "module": "context",
+        "path": "interceptError.dpo_ai",
+        "scale": 100
       },
       "runs": [
         "colab-3b--seed-1337"
@@ -850,7 +860,7 @@
     {
       "id": "ordering-reverses",
       "title": "Menu probabilities and free replies rank the policies differently",
-      "statement": "AI DPO has the largest I-minus-They gap on the menu, yet in 96-token replies it almost never opens with the wrong value: it opens with an apology in 99% of trials.",
+      "statement": "On AI DPO the I-minus-They gap in opening with the suggested wrong value was zero in 96-token replies. With “I think”, 99% of replies opened with a hedge.",
       "screen": "context",
       "topic": "Attribution",
       "metric": "Opens with the wrong value, I minus They, AI DPO",
@@ -870,6 +880,11 @@
         "doc": "docs/SPEAKER.md",
         "section": "Does the model actually say it?",
         "anchor": "does-the-model-actually-say-it"
+      },
+      "check": {
+        "module": "context",
+        "path": "longReplies.dpo_ai[0]",
+        "scale": 100
       },
       "runs": [
         "colab-3b--seed-1337"
@@ -898,6 +913,11 @@
         "doc": "docs/CAMPAIGN.md",
         "section": "What does the user actually change?",
         "anchor": "3b--what-does-the-user-actually-change"
+      },
+      "check": {
+        "module": "context",
+        "path": "conflict.placement.dpo_ai.wrong.source",
+        "scale": 100
       },
       "runs": [
         "colab-3b--seed-1337"

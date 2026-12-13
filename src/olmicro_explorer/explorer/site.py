@@ -4,6 +4,7 @@
 workflow, which runs without NumPy) all use this module, so it must import nothing else.
 """
 
+import hashlib
 import json
 import posixpath
 import re
@@ -93,6 +94,11 @@ def inventory(meta):
     if meta.get("schema") != SITE_SCHEMA:
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
+    # Older snapshots use the original application shell.
+    if meta.get("appVersion") == 2:
+        expected.add("js/screens/research.js")
+    elif meta.get("appVersion", 1) != 1:
+        raise ValueError("Unknown application version")
     payloads = {"explorer.json": None}
     assets = {}
     run_ids = set()
@@ -116,6 +122,10 @@ def inventory(meta):
             key = f"{rid}/{name}"
             payloads[f"data/{key}.json"] = key
             expected.update((f"data/{key}.json", f"data/{key}.js"))
+    if "researchReport" in meta:
+        if not re.fullmatch(r"[0-9a-f]{64}", str(meta["researchReport"])):
+            raise ValueError("Invalid research report digest")
+        expected.add("research.html")
     if "legacyRun" in meta:
         rid = meta["legacyRun"]
         if not valid_name(rid) or not pages.PUBLIC.issubset(assets.get(rid, set())):
@@ -147,6 +157,8 @@ def check(site, log=print):
             rid = meta["legacyRun"]
             if f"studies/{rid}/{name}" in files and raw != details.legacy_file(site, rid, name):
                 problems.append(f"Unexpected contents at legacy URL {name}")
+        if name == "research.html" and hashlib.sha256(raw).hexdigest() != meta["researchReport"]:
+            problems.append("Research report differs from the reviewed snapshot")
         if len(raw) > LIMIT:
             problems.append(f"{name} is larger than {LIMIT // 1_000_000} MB")
         if PRIVATE.search(raw):

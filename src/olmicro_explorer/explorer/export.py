@@ -122,6 +122,7 @@ def export(workspace, set_id, out, only=None, log=print):
             log(f"  {rid}: {len(files)} files, {sum(files.values()) / 1e6:.1f} MB")
         meta = {
             "schema": SITE_SCHEMA,
+            "appVersion": 2,
             "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "set": {k: s.get(k) for k in ("id", "title", "description", "repo", "headline")},
             "runs": entries,
@@ -129,7 +130,7 @@ def export(workspace, set_id, out, only=None, log=print):
         if s["id"] == "local":
             meta["set"]["description"] = "Selected runs from the local workspace."
         # Keep the original study URLs working on the public 2.7B site.
-        if public_comparison and len(entries) == 1 and pages.PUBLIC.issubset(entries[0]["assets"]):
+        if public_comparison and entries[0]["id"] == s["runs"][0] and pages.PUBLIC.issubset(entries[0]["assets"]):
             meta["legacyRun"] = entries[0]["id"]
             for name in pages.PUBLIC - {"index.html"}:
                 path = site / name

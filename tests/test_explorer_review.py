@@ -37,8 +37,13 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len({r["id"] for r in found}), 2)
         self.assertEqual(len({r["rel"] for r in found}), 2)
         with patch("olmicro_explorer.explorer.server.serve") as start:
-            main(["--root", str(other), "serve", "--root", str(self.root), "--open"])
+            main(["--root", str(other), "serve", "--workspace", str(self.base), "--root", str(self.root), "--open"])
             self.assertEqual(len(start.call_args.args[0].runs()), 2)
+
+    def test_check_cli_uses_single_export_path(self):
+        with patch("olmicro_explorer.explorer.site.check") as validate:
+            main(["check", str(self.base)])
+            validate.assert_called_once_with(self.base)
 
     def test_training_markers_precede_evaluation(self):
         path = make_run(self.root / "r", done=(), running=("sft", "dpo_human"))
@@ -336,17 +341,23 @@ class ReviewTests(unittest.TestCase):
             else:
                 text = "{}" if name.endswith(".json") else "score\n1\n"
             file.write_text(text)
+        make_run(self.root / "companion")
         write_json(
             self.base / "runsets/olmicro-2.7b.json",
             {
                 "title": "Public run",
-                "runs": [{"path": "alignment/runs/r"}],
+                "runs": [{"path": "alignment/runs/r"}, {"path": "alignment/runs/companion"}],
             },
         )
         (self.root / "unrelated-pilot.log").write_text("Pilot pending")
         out = self.base / "published"
         meta = export(self.ws, "olmicro-2.7b", out, log=lambda *_: None)
+        self.assertEqual(len(meta["runs"]), 2)
         self.assertEqual(meta["legacyRun"], "r")
+        self.assertNotIn("research.html", site.inventory(meta)[0])
+        with self.assertRaisesRegex(ValueError, "report digest"):
+            site.inventory(dict(meta, researchReport="bad"))
+        self.assertIn("research.html", site.inventory(dict(meta, researchReport="a" * 64))[0])
         self.assertEqual(
             json.loads((out / "data/r/status.json").read_text())["jobs"], []
         )

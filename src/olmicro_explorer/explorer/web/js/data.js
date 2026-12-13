@@ -75,7 +75,7 @@
     const s = D.site.set || {};
     const labels = {};
     D.site.runs.forEach((r) => { labels[r.id] = r.label; });
-    return [{ id: s.id || 'site', title: s.title || 'Exported runs', description: s.description || '', runs: D.site.runs.map((r) => r.id), labels, saved: true, repo: s.repo, headline: s.headline || [] }];
+    return [{ id: s.id || 'site', title: s.title || 'Exported runs', description: s.description || '', runs: D.site.runs.map((r) => r.id), labels, saved: true, default: D.site.legacyRun, repo: s.repo, headline: s.headline || [] }];
   };
 
   // Run states for the Runs screen.
