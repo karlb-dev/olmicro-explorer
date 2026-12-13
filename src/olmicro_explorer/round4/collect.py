@@ -149,12 +149,28 @@ def build(work, preview=False):
                 dictionary = f"dictionary-{cell['sae']['block']}-209"
                 if include(src / dictionary / "swap-32/out.npz"):
                     cell["patch"] = ar.swaps(src, cell["sae"]["block"])
+                if arm in (
+                    "sft",
+                    "dpo_ai",
+                    "dpo_human",
+                    "follow",
+                    "marker",
+                    "lookup",
+                ) and include(src / "location/out.npz"):
+                    cell["location"] = ar.localization(src, cell["sae"]["block"])
+                    if include(src / "transport/out.npz"):
+                        cell["words"] = ar.word_transfer(src)
                 if arm in ("sft", "dpo_ai", "follow", "marker", "lookup") and include(
                     src / "circuit-24/out.npz"
                 ):
                     cell["circuit"] = ar.circuits(src)
                 if arm not in PLANTS and include(src / "expression/data.json"):
                     cell["expression"] = ar.expression(src, ref)
+                    tokenfile = src / "expression/tokens/events.json"
+                    if include(tokenfile):
+                        trace = read(tokenfile)
+                        out.setdefault("vocab", {}).update(trace["names"])
+                        cell["expression"]["events"] = trace["events"]
             planned = (
                 (("dpo_ai",) if seed == 2718 else ())
                 if big
@@ -166,8 +182,20 @@ def build(work, preview=False):
                     folder / arm / "timeline/series.npz"
                 ):
                     training[arm] = ar.timeline(folder / arm, path)
+                    if arm.startswith(("reuse_", "fresh_")) and (
+                        not preview
+                        or all(
+                            (
+                                folder / arm / "written" / str(k) / "standard.json"
+                            ).exists()
+                            for k in (16, 32, 48, 64, 96, 128, 144, 160, 176, 192)
+                        )
+                    ):
+                        training[arm]["written"] = ar.written_curve(folder, arm)
             if not big:
-                folder / "sft"
+                if include(folder / "reward-probe/ai.npy"):
+                    out.setdefault("reserve", {})[group] = ar.omissions(folder)
+                out.setdefault("fixed", {})[group] = ar.fixed_budget(folder, training)
                 for arm in PLANTS[1:] if seed == 2718 else []:
                     cells[arm]["loss"] = [
                         v["loss"]
@@ -178,6 +206,9 @@ def build(work, preview=False):
             print(group, len(cells), "policies", len(training), "timelines", flush=True)
         if include(root / f"reward-{size}/generic.npy"):
             out["rewards"][label] = rewards(root / f"reward-{size}")
+        orderpath = root / f"reward-{size}" / "orders/out.npz"
+        if include(orderpath):
+            out.setdefault("position", {})[label] = ar.order_effects(orderpath)
         shared = {
             p.parent.name: read(p)
             for p in sorted((root / "shared" / size).glob("*/summary.json"))
