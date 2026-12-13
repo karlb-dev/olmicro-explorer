@@ -11,7 +11,7 @@ import time
 import traceback
 
 from . import findings as findings_mod
-from . import runs, studies
+from . import details, runs, studies
 from .common import Run, dumps, label, r
 
 SCHEMA = "olmicro-explorer/catalog@1"
@@ -93,6 +93,7 @@ def build_core(root, rid=None, rel=None, claims=None):
     }
     catalog = {
         "schema": SCHEMA,
+        "studies": details.library(details.available(run.root)),
         "run": {
             "id": rid,
             "rel": rel,

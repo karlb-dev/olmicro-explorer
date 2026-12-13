@@ -17,7 +17,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import build, runs
+from . import build, details, runs
 from .common import dumps
 from .server import WEB
 from .site import LIMIT, PRIVATE, SITE_SCHEMA, check, site_wrapper, wrapper  # noqa: F401  (re-exported for callers)
@@ -70,6 +70,7 @@ def export(workspace, set_id, out, only=None, log=print):
             ref = known[rid]
             data_dir = site / "data" / rid
             data_dir.mkdir(parents=True)
+            assets = details.stage(ref, rid, site)
             files = {}
             if ref["kind"] == "snapshot":
                 st = {}
@@ -79,6 +80,7 @@ def export(workspace, set_id, out, only=None, log=print):
                         raise ValueError(f"Unexpected snapshot file {name!r}")
                     obj = json.loads(f.read_text(encoding="utf-8"))
                     if name == "catalog":
+                        obj["studies"] = details.library(assets)
                         obj["run"].update(id=rid, rel=ref["rel"])
                         obj["run"]["label"] = s.get("labels", {}).get(rid) or ref["label"]
                     if name == "status":
@@ -106,6 +108,7 @@ def export(workspace, set_id, out, only=None, log=print):
                     "phase": st.get("phase"),
                     "updated": st.get("updated"),
                     "files": sorted(files),
+                    "assets": assets,
                 }
             )
             log(f"  {rid}: {len(files)} files, {sum(files.values()) / 1e6:.1f} MB")

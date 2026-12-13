@@ -107,7 +107,9 @@ To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish-an
 | `r` | Reload the open run |
 | `?` | Help, including the open screen's keys |
 
-The compared pair (A and B, in lavender) and the judge apply on every screen and persist in the browser. Selections go into the address, so a link opens the same view. Data tables export their rows as CSV. In live mode, the sidebar links the run's classic report, whose per-study pages hold record browsers that the app does not yet include.
+The compared pair (A and B, in lavender) and the judge apply on every screen and persist in the browser. Selections go into the address, so a link opens the same view. Data tables export their rows as CSV. **Study library** lists the available interactive reports for this run. Search by topic or filter by study group. Links below each analysis also open the related studies. Follow the Explorer link inside a study to return to the library.
+
+Live and exported runs use the same reviewed study pages and tables. Only the files present in a run are shown. Each report loads when opened. Exports omit local-only links and archived HH conversations. Exporting the complete 2.7B report adds the original interactive pages to the site, so allow space for those alongside the app's JSON and offline JS data.
 
 ## Extending
 

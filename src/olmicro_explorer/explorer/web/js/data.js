@@ -139,7 +139,9 @@
   };
 
   D.classicUrl = function (runId, page) {
-    return D.mode === 'live' ? 'classic/' + encodeURIComponent(runId) + '/' + page : null;
+    if (D.mode === 'live') return 'classic/' + encodeURIComponent(runId) + '/' + page;
+    const run = D.site.runs.find((r) => r.id === runId);
+    return run && (run.assets || []).includes(page) ? 'studies/' + encodeURIComponent(runId) + '/' + page : null;
   };
 
   // Live events: {type: 'run', id, status} | {type: 'runs'} | {type: 'sets'}; onState(connected)

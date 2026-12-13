@@ -209,7 +209,7 @@
       return html`<span class="field pair" role="group" aria-label="Compared pair, A and B"><span>Compare</span>${ui.select('app.pairA', opts, p[0], { small: true, cls: 'pair-a' })}<button type="button" class="icon-btn sm" data-click="app.swap" aria-label="Swap the pair" data-tip="Swap A and B">⇄</button>${ui.select('app.pairB', opts, p[1], { small: true, cls: 'pair-b' })}</span>`;
     };
     ctx.pairOf = (options) => currentPair(options || pols);
-    ctx.classic = (page) => (S.status && S.status.files && S.status.files[page] ? D.classicUrl(S.runId, page) : null);
+    ctx.classic = (page) => D.classicUrl(S.runId, page);
     ctx.toast = toast;
     ctx.render = schedule;
     ctx.saveSet = saveSet;
@@ -503,6 +503,10 @@
             const n = s ? s.runs.length : S.runs.length;
             const active = S.runs.filter((r) => r.active && (!s || s.runs.includes(r.id))).length;
             meta = active ? html`${phaseDot('training', true)} ${active}` : String(n);
+          } else if (cat && x.id === 'studies') {
+            const n = (cat.studies || []).length;
+            meta = n ? String(n) : 'none';
+            if (!n) cls = 'off';
           } else if (m) {
             if (m.state === 'failed') { meta = html`<span class="bad" data-tip="${m.error || 'Build failed'}">failed</span>`; }
             else if (m.state === 'missing') { cls = 'off'; meta = 'none'; }
@@ -642,7 +646,7 @@
       if (f.data === undefined) return html`${ui.head({ title: scr.title, lead: m ? m.question : '' })}${ui.loading('Loading ' + n + '…')}`;
       ctx.data[n] = f.data;
     }
-    return safe(scr, ctx);
+    return html`${safe(scr, ctx)}${OLX.studyLinks(ctx)}`;
   }
   function safe(scr, ctx) {
     try {

@@ -168,3 +168,32 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse((data / "notes.json").exists())
         self.assertEqual(json.loads((data / "catalog.json").read_text())["run"]["id"], rid)
         self.assertEqual(json.loads((data / "status.json").read_text())["id"], rid)
+
+    def test_partial_study_library_and_saved_run_round_trip(self):
+        run = make_run(self.root / "r")
+        audit = run / "answerability-audit"
+        audit.mkdir()
+        (audit / "explorer.html").write_text(
+            '<a href="../index.html">Back</a><a href="items.csv">Table</a>'
+            '<!--local-only-->private data<!--end-local-->'
+        )
+        (audit / "items.csv").write_text("id\n1\n")
+        (run / "index.html").write_text("<p>Legacy local report</p>")
+        (run / "other.html").write_text("<p>Private</p>")
+        (run / "mechanics.html").write_text(
+            '<a href="index.html">Back</a><a href="inspector.html">Missing</a>'
+        )
+        out = self.base / "first"
+        meta = export(self.ws, "local", out, log=lambda *_: None)
+        self.assertEqual(meta["runs"][0]["assets"],
+                         ["answerability-audit/explorer.html", "answerability-audit/items.csv", "mechanics.html"])
+        self.assertNotIn("private data", (out / "studies/r/answerability-audit/explorer.html").read_text())
+        self.assertNotIn('href="inspector.html"', (out / "studies/r/mechanics.html").read_text())
+        ws = Workspace(self.base / "elsewhere", sites=[out])
+        copy = self.base / "copy"
+        export(ws, "local", copy, log=lambda *_: None)
+        page = copy / "studies/saved-first--r/answerability-audit/explorer.html"
+        self.assertIn('href="../../../index.html#/saved-first--r/studies"', page.read_text())
+        page.write_text(page.read_text() + "<!--local-only-->raw<!--end-local-->")
+        with self.assertRaisesRegex(ValueError, "Local-only"):
+            site.check(copy)

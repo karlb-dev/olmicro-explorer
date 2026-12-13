@@ -5,9 +5,13 @@ workflow, which runs without NumPy) all use this module, so it must import nothi
 """
 
 import json
+import posixpath
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+
+from .. import pages
+from . import details
 
 SITE_SCHEMA = "olmicro-explorer/site@1"
 LIMIT = 50_000_000
@@ -25,7 +29,7 @@ APP_FILES = frozenset("""
     css/behavior.css css/context.css css/pressure.css css/tokens.css css/training.css css/weights.css
     js/app.js js/charts.js js/core.js js/data.js js/ui.js
     js/screens/behavior.js js/screens/context.js js/screens/findings.js js/screens/overview.js
-    js/screens/pressure.js js/screens/runs.js js/screens/tokens.js js/screens/training.js js/screens/weights.js
+    js/screens/pressure.js js/screens/runs.js js/screens/studies.js js/screens/tokens.js js/screens/training.js js/screens/weights.js
 """.split())
 
 
@@ -73,6 +77,7 @@ def check(site, log=print):
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
     payloads = {"explorer.json": None}
+    assets = {}
     run_ids = set()
     if not meta.get("runs"):
         problems.append("No runs listed in explorer.json")
@@ -82,6 +87,10 @@ def check(site, log=print):
             raise ValueError(f"Bad or duplicate run id {rid!r}")
         run_ids.add(rid)
         names = run["files"]
+        assets[rid] = set(run.get("assets", []))
+        if not assets[rid].issubset(details.ALLOWED):
+            raise ValueError(f"Unreviewed study assets in {rid}")
+        expected.update(f"studies/{rid}/{name}" for name in assets[rid])
         if not all(map(valid_name, names)) or len(names) != len(set(names)):
             raise ValueError(f"Bad or duplicate data file in {rid}")
         if not {"catalog", "status"}.issubset(names):
@@ -120,6 +129,8 @@ def check(site, log=print):
                     rid = key.split("/")[0]
                     if obj.get("run", {}).get("id") != rid:
                         problems.append(f"Wrong run in {name}")
+                    if obj.get("studies", []) != details.library(assets[rid]):
+                        problems.append(f"Study library differs from exported assets in {name}")
                     for module in obj.get("modules", []):
                         if module.get("state") == "built" and not module.get("files"):
                             problems.append(f"Missing files for {module.get('id')} in {name}")
@@ -127,14 +138,23 @@ def check(site, log=print):
                             if not valid_name(stem) or f"data/{rid}/{stem}.json" not in payloads:
                                 problems.append(f"Unknown module file {stem!r} in {name}")
         if name.endswith(".html"):
+            if name.startswith("studies/"):
+                _, rid, asset = name.split("/", 2)
+                text = raw.decode("utf-8")
+                if pages.public_html(asset, text) != text:
+                    problems.append(f"Local-only contents in {name}")
+                if f"index.html#/{rid}/studies" not in text:
+                    problems.append(f"Missing study return link in {name}")
             refs = _Refs()
             refs.feed(raw.decode("utf-8"))
             for tag, ref in refs.refs:
                 if re.match(r"[a-z]+:", ref) or ref.startswith("//"):
                     if tag == "script" or not ref.startswith("https://"):
                         problems.append(f"External reference in {name}: {ref}")
-                elif not ref.startswith("#") and ref.split("?")[0].split("#")[0] not in files:
-                    problems.append(f"Broken reference in {name}: {ref}")
+                elif not ref.startswith("#"):
+                    dest = posixpath.join(posixpath.dirname(name), ref.split("?")[0].split("#")[0])
+                    if posixpath.normpath(dest) not in files:
+                        problems.append(f"Broken reference in {name}: {ref}")
     if problems:
         raise ValueError("Site check failed:\n  " + "\n  ".join(problems))
     size = sum((site / f).stat().st_size for f in files)

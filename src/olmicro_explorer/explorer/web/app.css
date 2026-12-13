@@ -358,3 +358,18 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
   .app { display: block; }
   body, :root { background: #fff; color: #111; }
 }
+
+.study-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(284px, 100%), 1fr)); gap: 14px; }
+.study-grid .panel { padding: 18px; }
+.study-grid h2 { color: var(--ink); }
+.study-links { border-top: 1px solid var(--hair); padding-top: 16px; }
+.study-links > a:first-child { margin-right: 6px; }
+
+/* Keep dense charts scrollable within their card on narrow screens. */
+@media (max-width: 720px) {
+  .card { min-width: 0; max-width: 100%; overflow-x: auto; }
+  .page .stack, .page .grid2 { min-width: 0; }
+  .head-text, .crumbs { overflow-wrap: anywhere; min-width: 0; }
+  .card-actions { flex-wrap: wrap; }
+  .study-grid .panel { padding: 14px; }
+}

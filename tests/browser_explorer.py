@@ -28,13 +28,17 @@ def check(browser, url, root=None):
     page.set_default_timeout(9000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("console", lambda msg: errors.append((msg.text, msg.location)) if msg.type == "error" else None)
     page.goto(url + "#/r1/overview")
     wait(page, "window.OLX?.state.catalog?.run.id === 'r1'")
     page.evaluate("location.hash = '#/r1/overview?metric=other'")
     wait(page, "OLX.state.view.overview.metric === 'other'")
     page.go_back()
     wait(page, "OLX.state.view.overview.metric === ''")
+    page.evaluate("location.hash = '#/r1/studies'")
+    page.locator('.study-grid a[data-key="mechanics.html"]').click()
+    page.get_by_text("Return to library").click()
+    expect(page.locator(".study-grid a")).to_have_count(1)
     page.evaluate("location.hash = '#/runs'")
     row = page.locator('tr[data-click="sel:r2"]')
     row.press("Space")
@@ -82,6 +86,9 @@ def main():
         root = Path(tmp)
         for run in ("r1", "r2"):
             make_run(root / "alignment/runs" / run)
+        (root / "alignment/runs/r1/mechanics.html").write_text(
+            '<a href="index.html">Return to library</a>'
+        )
         save_set(root, "First matching finding")
         ws = Workspace(root)
         export(ws, "demo", root / "site")

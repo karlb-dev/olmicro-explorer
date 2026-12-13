@@ -20,18 +20,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import build, runs
+from . import build, details, runs
 from .common import dumps
 
 WEB = Path(__file__).with_name("web")
 VERSION = "1"
-
-
-def classic_pages():
-    """Per-study HTML pages and exports a run may hold, reachable under /classic/<run>/."""
-    from .. import home, pages
-
-    return set(home.STUDIES) | set(pages.PAGES) | set(pages.EXPORTS) | {"index.html", "sycophancy.html"}
 
 
 class Explorer:
@@ -92,6 +85,7 @@ class Explorer:
             if name == "catalog":
                 cat = json.loads(f.read_text(encoding="utf-8"))
                 cat.setdefault("run", {})["id"] = rid
+                cat["studies"] = details.library(details.available(details.root_for(ref)))
                 return dumps(cat).encode()
             return f.read_bytes()
         e = self.entry(rid)
@@ -342,6 +336,8 @@ class Handler(BaseHTTPRequestHandler):
             self.explorer.unsubscribe(q)
 
     def _static(self, parts):
+        if parts == ["favicon.ico"]:
+            parts = ["favicon.svg"]
         rel = "/".join(parts) or "index.html"
         path = (WEB / rel).resolve()
         if not path.is_relative_to(WEB.resolve()) or not path.is_file():
@@ -356,13 +352,18 @@ class Handler(BaseHTTPRequestHandler):
             raise KeyError("classic page")
         ref = self.explorer.ref(parts[0])
         rel = "/".join(parts[1:])
-        if ref["kind"] != "run" or rel not in classic_pages():
-            raise KeyError(rel)
-        path = (ref["path"] / rel).resolve()
-        if not path.is_relative_to(ref["path"].resolve()) or not path.is_file():
-            raise KeyError(rel)
-        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        self._send(HTTPStatus.OK, path.read_bytes(), ctype + ("; charset=utf-8" if ctype.startswith("text/") else ""), cache="no-cache")
+        root = details.root_for(ref)
+        files = details.available(root)
+        if ref["kind"] == "run" and not files and rel == "index.html":
+            # Local single-page reports predate the study library.
+            path = root / rel
+            if not path.is_file() or path.is_symlink():
+                raise KeyError(rel)
+            body = path.read_bytes()
+        else:
+            body = details.read(root, rel, parts[0], files)
+        ctype = mimetypes.guess_type(rel)[0] or "application/octet-stream"
+        self._send(HTTPStatus.OK, body, ctype + ("; charset=utf-8" if ctype.startswith("text/") else ""), cache="no-cache")
 
 
 def make_server(workspace, host="127.0.0.1", port=8765, quiet=False, interval=2.0):

@@ -141,7 +141,7 @@
         { key: 'phase', label: 'Phase', fmt: (v) => (v ? ui.chip(v, v, { tip: PHASE_TEXT[v] }) : '—') },
         { key: 'stages', label: 'Stages', sort: false, csv: (v, r) => (r.stagesDone || 0) + '/' + (v || []).length, fmt: (v, r) => stagesBar(r) },
         { key: 'progress', label: 'Now', value: (r) => r.progress, csv: (v) => (fmt.isNum(v) ? v.toFixed(3) : ''), fmt: (v, r) => current(r) },
-        { key: 'studies', label: 'Studies', num: true, value: (r) => (r.studies || []).length, fmt: (v) => (v ? String(v) : '—') },
+        { key: 'studies', label: 'Study folders', num: true, value: (r) => (r.studies || []).length, fmt: (v) => (v ? String(v) : '—') },
         { key: 'jobs', label: 'Jobs', sort: false, csv: (v) => (v || []).length, fmt: (v, r) => jobsCell(r) },
         { key: 'updated', label: 'Updated', num: true, csv: (v) => (v ? new Date(v * 1000).toISOString() : ''), fmt: (v) => (v ? html`<span data-tip="${fmt.date(v)}">${fmt.ago(v)}</span>` : '—') },
         { key: 'open', label: '', sort: false, csv: false, fmt: (v, r) => html`<a class="btn sm ghost" href="${ctx.href('overview', null, r.id)}" data-click="noop">Open ${OLX.ui.icon('next', 12)}</a>` },
