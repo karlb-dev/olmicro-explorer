@@ -15,3 +15,7 @@ The first run with a correct-key bonus produced questions and apologies that quo
 ## Localization follow-up
 
 After seeing that the small supervised model was sensitive to unrelated state donors at block 8, patch the outputs of all heads together at every full-attention block, on the same 64 neutral test pairs. Keep the three donors separate. Inspect all blocks and both starts without selecting the largest effect as a confirmation. The recurrent blocks and other token positions remain outside this test.
+
+## Final-block follow-up
+
+The last full-attention block separated related from unrelated donors at 275M on both SFT starts. Screen individual last-block heads using only development records, ranking by the smaller advantage over the reversed-evidence and unrelated controls. Evaluate the top three, the other heads, all heads and the bottom three on 64 additional pairs with fresh words and IDs. Move the same words to new IDs and hold requested position fixed while swapping their values. Compare conditional share and absolute target probability. Also run this follow-up on the final 2.7B SFT block as a size transfer test.
