@@ -69,3 +69,8 @@
   .pr-lens, .pr-heads, .pr-fpanel { grid-template-columns: minmax(0, 1fr); }
   .pr-list { max-height: 300px; }
 }
+
+.pr-events .scroll-x { min-width:0; }
+.pr-events h3,.pr-events p { margin:0; }
+.pr-event-table { width:100%; font-variant-numeric:tabular-nums; }
+.pr-event-table td,.pr-event-table th { text-align:left; padding:4px; border-bottom:1px solid var(--edge); }

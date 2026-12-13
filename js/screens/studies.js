@@ -22,7 +22,7 @@
     return html`<nav class="row study-links" aria-label="Related studies">
       <a href="${ctx.href('studies')}">Study library</a>
       ${lab ? html`<a class="btn sm" href="${ctx.href('research',{tab:lab.tab})}">${lab.title} ${ui.icon('next', 12)}</a>` : ''}
-      ${pages.map((s) => html`<a class="btn sm" href="${ctx.classic(s.path)}">${s.title} ${ui.icon('next', 12)}</a>`)}
+      ${pages.map((s) => html`<a class="btn sm" target="_blank" rel="noopener" href="${ctx.classic(s.path)}">${s.title} ${ui.icon('next', 12)}</a>`)}
     </nav>`;
   };
 
@@ -51,9 +51,10 @@
           ${ui.search('q', q, 'Search studies', { id: 'studies-q' })}
         </div>
         ${shown.length ? html`<div class="study-grid">
-          ${shown.map((s) => html`<a data-key="${s.path || s.tab}" class="panel link-panel" href="${s.tab ? ctx.href('research', {tab:s.tab}) : ctx.classic(s.path)}">
+          ${shown.map((s) => html`<a data-key="${s.path || s.tab}" class="panel link-panel" target="${s.tab?'_self':'_blank'}" rel="noopener" href="${s.tab ? ctx.href('research', {tab:s.tab}) : ctx.classic(s.path)}">
             <span class="row" style="justify-content:space-between">${ui.chip(s.group)} ${ui.icon('next', 16)}</span>
             <h2>${s.title}</h2><span>${s.description}</span>
+            ${s.tab?'':html`<small class="faint">Classic report${ctx.catalog.studyBytes?.[s.path]?' · '+(ctx.catalog.studyBytes[s.path]/1e6).toFixed(1)+' MB':''} ↗</small>`}
           </a>`)}
         </div>` : ui.empty('No matching studies', ui.button('clear', 'Clear filters'))}`;
     },

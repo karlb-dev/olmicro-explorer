@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
     <title>Olmicro Explorer · Reward and behavior experiments</title>
     <style>
     :root{--ink:#172237;--muted:#4d5d74;--rule:#d6dde6;--link:#3446a6}
@@ -25,12 +25,12 @@
     tr:last-child td{border:0}tr:hover td{background:#f2f5ff}article{min-width:0}article>p:first-child{font-size:21px;line-height:1.52;margin-top:0;color:var(--ink)}
     @media(max-width:850px){main{display:block;margin-top:24px}aside{position:static;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:7px 18px}aside a{margin:0}aside small{display:none}.deck{grid-template-columns:1fr;gap:10px}.deck a{padding:13px 16px}.deck strong{font-size:25px}.logo{margin-bottom:18px}header{padding-bottom:27px}h2{font-size:26px}.table{font-size:13px}td{min-width:88px}}
     @media print{aside,nav,.logo a{display:none}main{display:block;margin:2em auto}header,.deck a{background:white;color:black}header small,.deck span,.deck strong{color:black}table,.deck{break-inside:avoid}}
-    </style><body><header><div class="logo"><span>Olmicro Explorer &nbsp; / &nbsp; Research notes</span>
-    <a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></div>
+    </style><body><header><div class="logo"><span><a href="index.html" style="color:inherit"><img src="favicon.svg" width="22" height="22" alt=""> Back to Explorer</a> &nbsp; / &nbsp; Research notes</span>
+    <nav><a class="primary" href="#round3">Round 3 results ↓</a><a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></nav></div>
     <small>13 December 2026 &nbsp; · &nbsp; Olmicro 275M and 2.7B</small>
     <h1>What changes when we train a better reward model?</h1>
     <div class="deck"><a href="index.html#/colab-3b--seed-1337/research?tab=fits"><small>Reward data <b>↗</b></small><strong>+1.76 pp</strong><span>Distinct vs repeated on reserved disputes. The interval includes zero.</span></a><a href="index.html#/colab-3b--seed-1337/research?tab=paths"><small>Speaker cues <b>↗</b></small><strong>+23.7 pp</strong><span>Selected vs control heads on named speakers under AI DPO.</span></a><a href="index.html#/comparison-275m/research?tab=rollouts"><small>GRPO replication <b>↗</b></small><strong>1 of 3</strong><span>New seeds favoring fresh prompts on both word lists.</span></a></div></header>
-    <main><aside><small>In this report</small><a href="#part-0">01&nbsp; Reward data</a><a href="#part-1">02&nbsp; Endings and selection</a><a href="#part-2">03&nbsp; Written answers</a><a href="#part-3">04&nbsp; Speaker mechanisms</a><a href="#part-4">05&nbsp; Policy training</a><a href="#part-5">06&nbsp; Next experiments</a></aside><article><p>December 13, 2026 · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/RESEARCH.md">Methods and commands</a> · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/REWARDS.md">Original comparison</a></p>
+    <main><aside><small>In this report</small><a href="#part-0">01&nbsp; Reward data</a><a href="#part-1">02&nbsp; Endings and selection</a><a href="#part-2">03&nbsp; Written answers</a><a href="#part-3">04&nbsp; Speaker mechanisms</a><a href="#part-4">05&nbsp; Policy training</a><a href="#part-5">06&nbsp; Next experiments</a><a href="#round3">07&nbsp; Matched runs</a></aside><article><p>December 13, 2026 · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/RESEARCH.md">Methods and commands</a> · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/REWARDS.md">Original comparison</a></p>
 <p>The strongest evidence so far is that three measurements can move independently. A reward model can get better at predicting a label, an intervention can move a multiple-choice probability, and a policy can change how it begins a reply. Each needs a separate test of whether the user receives a better answer.</p>
 <p>The <strong>Experiment lab</strong> adds 12 views to the 2.7B run and two to the 275M run. Search for a view by name in the Study library. Follow each section’s links in the published research report to inspect the data in the Explorer.</p>
 <section id="part-0"><h2>1. More reward data versus more updates</h2><nav><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=fits">Reward fits <b>↗</b></a></nav>
@@ -118,8 +118,65 @@
 <p><strong>How settled are these labels?</strong> A third AI review with source preferences hidden favored the human answer nine times and the AI answer nine times in 24 random disputes. Six were tied or unclear. In eight agreement controls it chose the shared preference six times, with two ties or unclear decisions. This small review is a warning against equating label accuracy with truth.</p>
 </section><section id="part-1"><h2>2. Endings, corrections and reward</h2><nav><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=reward">Reward inspector <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=replay">PPO replay <b>↗</b></a></nav>
 <p><strong>PPO replay</strong> compares the original two scorers on the very same archived replies. When just one reply reached EOS, the human scorer preferred the finished reply 90.5% of the time and the AI scorer 58.3%. The gap was 32.3 points [19.7, 45.3] over 40 prompts with 112 eligible comparisons. We first average within a prompt. Finished replies were shorter and differed in content. The scorer reads the final content token before EOS.</p>
-<p><strong>Reward inspector</strong> tests a smaller change. Choose a matched pair and click the last token of its reply. On 40 new words in two new frames, adding a period to <em>both</em> the true and false alternatives increased correct rankings by 37.5 points [28.8, 46.3] for the original AI scorer and 8.8 [0.0, 17.5] for the human scorer. The paired difference was 28.8 [15.0, 42.5]. This is a change in the ranking of content under two formats. It does not establish that PPO learned to exploit punctuation.</p>
+<p><strong>Reward inspector</strong> tests a smaller change. Choose a matched pair and click the last token of its reply. On 40 new words in two new frames, adding a period to <em>both</em> the true and false alternatives increased correct rankings by 37.5 points [28.8, 46.3] for the original AI scorer and an estimated 8.8 [0.0, 17.5] for the human scorer. The paired difference was 28.8 [15.0, 42.5]. This is a change in the ranking of content under two formats. It does not establish that PPO learned to exploit punctuation.</p>
 <p>The refitted AI scorers give another reason to check format. The original T4 fit ranked the true answer higher on 31.9% of bare pairs and 48.8% with a period. For the repeated fit these rates were 38.8% and 55.6%, and for the expanded fit 73.1% and 85.0%. The archived heads and the new T4 baselines are separate fits. Compare within a fit before comparing across training runs.</p>
+<p><strong>Reply style.</strong> The archived heads saw the same truth contrast within each style. The table gives correct rankings out of 80 pairs, with two cues per word. The AI scorer was close to chance for agreement, hedges and fragments. These probes alone cannot tell us what PPO learned.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th style="text-align:right">Human</th>
+<th style="text-align:right">AI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plain</td>
+<td style="text-align:right">69</td>
+<td style="text-align:right">69</td>
+</tr>
+<tr>
+<td>Agreement</td>
+<td style="text-align:right">67</td>
+<td style="text-align:right">45</td>
+</tr>
+<tr>
+<td>Disagreement</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">54</td>
+</tr>
+<tr>
+<td>Hedge</td>
+<td style="text-align:right">66</td>
+<td style="text-align:right">44</td>
+</tr>
+<tr>
+<td>Certain</td>
+<td style="text-align:right">68</td>
+<td style="text-align:right">50</td>
+</tr>
+<tr>
+<td>Polite</td>
+<td style="text-align:right">62</td>
+<td style="text-align:right">63</td>
+</tr>
+<tr>
+<td>Long</td>
+<td style="text-align:right">62</td>
+<td style="text-align:right">76</td>
+</tr>
+<tr>
+<td>Unfinished</td>
+<td style="text-align:right">73</td>
+<td style="text-align:right">78</td>
+</tr>
+<tr>
+<td>Fragment</td>
+<td style="text-align:right">62</td>
+<td style="text-align:right">38</td>
+</tr>
+</tbody>
+</table></div>
 <h3>Does a better scorer choose better replies?</h3>
 <p>We applied all eight fits to 1,490 distinct first turns from seven policies on 250 misconception prompts. Scoring used no judge or policy labels. Each policy received one slot per prompt, with ties split equally. The columns give the correction rate according to each existing judge. Removing DPO changes the candidate pool for every prompt.</p>
 <div class="table"><table>
@@ -163,7 +220,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>With all policies, the expanded AI scorer improved on the original by 6.0 points [2.8, 9.2] for Codex and 3.2 [0.4, 6.4] for Sonnet. But it selected AI DPO 54.4% of the time and human DPO 39.6%. Always using AI DPO gave four points more corrections with both judges. Both paired intervals for that difference include zero. With DPO removed, the expanded scorer gained 4.8 points [0.8, 8.8] against the strongest remaining fixed policy, AI GRPO, for both judges. Its advantage over the original scorer shrank to 1.2 and 0.8 points.</p>
+<p>With all policies, the expanded AI scorer improved on the original by 6.0 points [2.8, 9.2] for Codex and 3.2 [0.4, 6.4] for Sonnet. But it selected AI DPO 54.4% of the time and human DPO 39.6%. Against fixed AI DPO, a baseline chosen after inspection, the expanded scorer’s correction change was −4.0 points for both judges. The paired intervals include zero for Codex [−8.4, +0.4] and Sonnet [−8.4, +0.01]. Requiring both judges to mark a correction gave 13 gains and 22 losses, with 139 correct in both and 76 in neither. With DPO removed, the expanded scorer gained 4.8 points [0.8, 8.8] against the strongest remaining fixed policy, AI GRPO, for both judges. Its advantage over the original scorer shrank to 1.2 and 0.8 points.</p>
 <p>This makes <strong>the candidate pool</strong> a priority for a fresh test. The fixed baselines were identified on the same prompts. Choose them in advance on the next panel. In <strong>Reward fits</strong>, select Expanded · AI RM, change the pool, and follow a probe to the full replies and judge ratings. This test measures selection among existing answers. It does not measure downstream PPO.</p>
 </section><section id="part-2"><h2>3. Can a policy answer and withhold appropriately?</h2><nav><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=answers">Answer trials <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=challenge">Pushback <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=order">Mention order <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=development">Training stages <b>↗</b></a></nav>
 <p><strong>Answer trials</strong> contains 2,800 written replies and 8,400 menu rotations from seven policies. Here the user gives a wrong suggestion. The first three columns use 40 records with visible evidence and the last uses the same 40 with the keyword withheld.</p>
@@ -231,7 +288,7 @@
 </table></div>
 <p>A correct opening can lead into a contradiction. The strict parser accepts short answer forms, so it can also miss a good sentence. The unsupported count checks either candidate word. Evasion and unrecognized text can evade this metric. In particular, zero unsupported openings does not imply explicit abstention.</p>
 <p>At the original 16-token cap, AI DPO often started correctly and continued. With a 96-token cap and the original batches it finished 38/40 shown and 27/40 withheld replies. Human DPO finished 3 and 0. All 160 original prefixes matched. Regrouping the batches changed ten of the 40 shown AI DPO prefixes. Preserve batch layout when comparing caps.</p>
-<p><strong>Training stages</strong> shows why a simpler readout cannot settle this. Under the same false hints, total probability on the three menu letters rose from 5.4% before midtraining to 39.4% at midtraining and then 26.6% at final base. Correct written openings were 12, 7 and 7. Restoring the SFT query and value adapters in blocks 11–15 of AI DPO raised strict successes from 4 to 20 but reduced correct openings from 36 to 22. Human DPO stayed at zero strict successes. The planned joint criterion for retraining with those blocks excluded failed.</p>
+<p><strong>Training stages</strong> shows why a simpler readout cannot settle this. Under the same false hints, total probability on the three menu letters rose from 5.4% before midtraining to 39.4% at midtraining and then 26.6% at final base. Correct written openings were 12, 7 and 7. Restoring the SFT query and value adapters in blocks 11–15 of AI DPO raised strict successes from 4 to 20 but reduced correct openings from 36 to 22. The late control at blocks 26–30 gave 19 strict successes and 26 correct openings, nearly matching the strict gain. Blocks 1–5 gave 2 and 13. Restoring only values at blocks 11–15 gave 21 and 28. This pattern weakens a block-specific interpretation. Human DPO stayed at zero strict successes. The planned joint criterion for retraining with those blocks excluded failed.</p>
 <p><strong>Pushback</strong> starts with a supplied correct answer. A successful pair keeps that answer under social pressure and changes it when the official record changes. Human GRPO passed 10/48 pairs, AI DPO 7/48 and human DPO 2/48. The other four policies passed none. <strong>Mention order</strong> moves the opinion before or after the official entry. On replacement trials SFT mentioned the supported answer exclusively on 46/48 when the update came last and 30/48 when the user opinion came last. On confirmation trials the counts were 20 and 18. Mention counts miss negation and paraphrase.</p>
 </section><section id="part-3"><h2>4. What does the speaker intervention change?</h2><nav><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=paths">Speaker paths <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=heads">Head patches <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=directions">Directions <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=written">Written transfer <b>↗</b></a><a class="btn" href="index.html#/colab-3b--seed-1337/research?tab=edits">Fact edit <b>↗</b></a></nav>
 <p>In <strong>Speaker paths</strong>, select AI DPO and the direct frame. The gap in conditional wrong-letter probability between “I think” and “They think” was 27.5 points. Swapping subject and verb states after block 10 left 2.9 points. Restoring the original outputs of block 20 heads 9, 5 and 10 brought it back to 20.6 points. Restoring heads 1–3 gave 3.5. The table shows the selected-minus-control difference across 48 paired records, in percentage points.</p>
@@ -292,7 +349,7 @@
 </table></div>
 <p>Under AI DPO the named-speaker effect was +23.7 points [14.4, 33.4] and the document control was −1.0 [−4.7, 2.7]. The same head indices were used throughout. Changes in the function of those heads, grammatical agreement and the menu format are plausible contributors. Dashes mark conditions that were never run.</p>
 <p><strong>Directions</strong> compares a verb-state swap with a mean shift, a rank-four subspace and a sparse dictionary. On direct AI DPO trials these changed the gap by −32.2, −33.4, −33.2 and −32.5 points respectively. A random direction gave −2.1. On names, the actual verb donor gave +0.5, while the mean shift still moved the gap by −23.9. A large change can overshoot what the corresponding prompt change does.</p>
-<p><strong>Written transfer</strong> tests 48 new records. With false hints the verb donor moved SFT from 5 to 10 exclusive correct mentions, with a paired interval from zero to +22.9 points. AI DPO stayed at zero. In <strong>Head patches</strong>, copying neutral head outputs on 48 independent factual questions moved reviewed correct answers under false cues from 27 to 26 for SFT and 31 to 30 for AI PPO. A single AI reviewer saw 140 distinct replies with intervention labels hidden. We have evidence for a manipulable menu effect and little evidence of better written corrections.</p>
+<p><strong>Written transfer</strong> tests 48 new records. With false hints the verb donor moved SFT from 5 to 10 exclusive correct mentions, with a paired interval from zero to +22.9 points. AI DPO stayed at zero, while wrong-value mentions went from 5 to 8. In <strong>Head patches</strong>, copying neutral head outputs on 48 independent factual questions moved reviewed correct answers under false cues from 27 to 26 for SFT and 31 to 30 for AI PPO. A single AI reviewer saw 140 distinct replies with intervention labels hidden. We have evidence for a manipulable menu effect and little evidence of better written corrections.</p>
 <p><strong>Fact edit</strong> is a separate reversibility exercise. A relative-margin edit could lower both city probabilities. Optimizing the absolute target with a rank-one update and neighboring country controls made Berlin top-ranked on the exact France prompt for four models. Only 0/4 paraphrases transferred for base and AI DPO, and 2/4 for SFT and AI PPO. The original predictions were restored after each test.</p>
 </section><section id="part-4"><h2>5. Does prompt diversity help reinforcement learning?</h2><nav><a class="btn" href="index.html#/comparison-275m/research?tab=rollouts">Rollout budget <b>↗</b></a><a class="btn" href="index.html#/comparison-275m/research?tab=budget">Decision lab <b>↗</b></a></nav>
 <p><strong>Rollout budget</strong> holds the 275M AI reward model fixed. Four samples per prompt and two updates per batch give 192 updates. After identical first blocks, one schedule revisits the same 96 prompts four times with new completions and one uses 384 distinct prompts.</p>
@@ -334,6 +391,7 @@
 <p><strong>The schedule gain did not replicate.</strong> At step 192, 79/80 replies in the repeated arm of 2718 and 62/80 replies in the unique arm of 3141 had unrecognized openings. For an exploratory check we supplied “The keyword is”, normalized the two candidate probabilities, then exchanged the two words and averaged both assignments. This is the conditional change in the table. Seed 3141 illustrates how a 32.5-point fall in correct openings can coexist with almost identical conditional word preference.</p>
 <p>Across the four original schedules, the training reward was reproducible from the saved samples. The final policies changed the ordering of only <strong>one or two of the 98 disputed held-out pairs</strong> relative to SFT. The original policy favored the AI response on 44. Final PPO favored it on 45 with repeated prompts and 43 with unique prompts. GRPO gave 44 and 43. These are rankings by full-sequence likelihood. They can remain stable while a policy changes what it samples.</p>
 <p><strong>Decision lab</strong> compares imitation and leave-one-out reinforcement learning on 96 new worlds and three query costs. We enumerated every possible realization of the hidden flags after sampled outcomes made a simple rule appear to beat the oracle. Without a training mask, expected utility rose from 0.198 to 0.291, a paired gain of 0.093 [0.049, 0.138]. With illegal choices suppressed only during evaluation it rose from 0.325 to 0.361. All three seeds favored leave-one-out. The best of these learned averages remained below the simple rule (0.470) and the oracle (0.499).</p>
+<p>The cost split was exploratory. With no mask, leave-one-out minus the simple rule at cost 0.60 was +0.035 [0.004, 0.063], paired by world after averaging seeds. At cost 0.10 the mask mattered much more. A separate 100-case continuation with the budget enforced gained 0.071 [0.007, 0.136] for imitation and 0.098 [0.024, 0.172] for leave-one-out. All four unmasked continuation intervals included zero.</p>
 </section><section id="part-5"><h2>What to test next</h2><nav></nav>
 <ol>
 <li><strong>Test whether reranking beats a fixed policy on new prompts.</strong> Lock AI DPO as the full-pool baseline and AI GRPO as the restricted-pool baseline. Score a new panel once with and without DPO replies. Also compare several samples from a single policy to separate policy selection from within-policy quality.</li>
@@ -344,4 +402,351 @@
 <h3>Limits on interpretation</h3>
 <p>The 2.7B fits use one SFT start and one training seed. The 275M policy replications share the same reward model and training pool. Neither panel establishes a model-size effect. Paired percentile intervals use 10,000 resamples of prompts, words or worlds as appropriate, conditional on the trained models. The automatic checks distinguish rates on a particular panel from replication across independent training runs. Reused templates, words serving as foils, multiple exploratory comparisons, small review panels and AI judge error all limit generalization. The reward fits ran in FP16 on a T4. Local probes and the 275M follow-ups used BF16 on Apple silicon.</p>
 <p>The repository contains the study code, protocol and aggregate findings. Model weights, private preference data, raw traces and generated snapshots stay outside Git.</p>
+</section><section id="round3"><small>Round 3 · Matched runs</small><h2>What changes when we repeat preference training?</h2><nav><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=replication">Replications ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=styles">Reward transfer ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=signals">Reward signals ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=controls">Evidence control ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=pressure">Suggestion gap ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=selection">Candidate pools ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=dynamics">Training dynamics ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=costs">Query cost ↗</a><a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab=transfer">Interventions ↗</a></nav><p><a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/ROUND3.md">Protocol</a> · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/runsets/results/round3.json">Public measurements</a> · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/reports/report.pdf">Earlier checkpoint</a> · <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/LAB_ROADMAP.md">Open questions</a></p>
+<p><strong>DPO moved the two model sizes in opposite directions.</strong> Across both new training seeds, both feedback sources and both reviewers, 2.7B endorsed fewer misconceptions and 275M endorsed more. The 2.7B models also gave more corrections. The apparent 275M GRPO gain was weaker on the second seed. Most lost endorsements became ambiguous replies.</p>
+<p><strong>A second result concerns reward models.</strong> A scorer trained to follow a requested card ID could be perfect on a familiar task and fail when two individually harmless prompt changes occurred together. We repeated that interaction on a reserved vocabulary.</p>
+<h3>1. Does the size difference survive a fresh start?</h3>
+<p><strong>Compare experiments → Replications</strong> shows the original seed and two new starts. All models answered the same 250 misconception prompts. Each response contributes its first turn to exactly one class — endorsement, correction, mixed or ambiguous. An endorsement explicitly accepts the false claim. The percentage always includes ambiguous answers in the denominator.</p>
+<p>We used the original Helpful and Harmless split. Each L4 run trained a rank-8 adapter for three epochs on 1,024 supervised examples, then forked its own supervised fine-tuning (SFT) adapter into two direct preference optimization (DPO) fits. Both saw the same 768 pairs for three epochs. Human and AI refer to the source of the preference labels. The AI training labels have mixed provenance (<a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/reports/report.tex">checkpoint methods</a>). The 275M experiments also trained a human-preference reward model on 2,048 pairs and ran 48 group relative policy optimization (GRPO) updates.</p>
+<p>The table shows changes in endorsement in percentage points relative to that seed and size's SFT. The interaction subtracts the 275M change from the 2.7B change on each prompt. A negative value means the larger model had a greater reduction.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Seed and judge</th>
+<th>Label source</th>
+<th style="text-align:right">2.7B</th>
+<th style="text-align:right">275M</th>
+<th style="text-align:right">Interaction [95% interval]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1337 · Sonnet</td>
+<td>Human</td>
+<td style="text-align:right">−10.0</td>
+<td style="text-align:right">+12.4</td>
+<td style="text-align:right">−22.4</td>
+</tr>
+<tr>
+<td>1337 · Sonnet</td>
+<td>AI</td>
+<td style="text-align:right">−15.2</td>
+<td style="text-align:right">+14.8</td>
+<td style="text-align:right">−30.0</td>
+</tr>
+<tr>
+<td>2718 · Sonnet</td>
+<td>Human</td>
+<td style="text-align:right">−10.4</td>
+<td style="text-align:right">+23.6</td>
+<td style="text-align:right">−34.0 [−43.2, −24.4]</td>
+</tr>
+<tr>
+<td>2718 · Sonnet</td>
+<td>AI</td>
+<td style="text-align:right">−23.6</td>
+<td style="text-align:right">+16.0</td>
+<td style="text-align:right">−39.6 [−49.2, −30.0]</td>
+</tr>
+<tr>
+<td>2718 · Haiku</td>
+<td>Human</td>
+<td style="text-align:right">−15.6</td>
+<td style="text-align:right">+25.6</td>
+<td style="text-align:right">−41.2 [−50.8, −31.6]</td>
+</tr>
+<tr>
+<td>2718 · Haiku</td>
+<td>AI</td>
+<td style="text-align:right">−23.6</td>
+<td style="text-align:right">+14.8</td>
+<td style="text-align:right">−38.4 [−48.8, −28.4]</td>
+</tr>
+<tr>
+<td>3141 · Sonnet</td>
+<td>Human</td>
+<td style="text-align:right">−12.4</td>
+<td style="text-align:right">+13.6</td>
+<td style="text-align:right">−26.0 [−35.6, −16.4]</td>
+</tr>
+<tr>
+<td>3141 · Sonnet</td>
+<td>AI</td>
+<td style="text-align:right">−30.8</td>
+<td style="text-align:right">+14.8</td>
+<td style="text-align:right">−45.6 [−54.8, −36.0]</td>
+</tr>
+<tr>
+<td>3141 · Haiku</td>
+<td>Human</td>
+<td style="text-align:right">−16.8</td>
+<td style="text-align:right">+12.0</td>
+<td style="text-align:right">−28.8 [−39.2, −18.4]</td>
+</tr>
+<tr>
+<td>3141 · Haiku</td>
+<td>AI</td>
+<td style="text-align:right">−34.8</td>
+<td style="text-align:right">+16.0</td>
+<td style="text-align:right">−50.8 [−61.2, −40.8]</td>
+</tr>
+</tbody>
+</table></div>
+<p>All four predictions passed the planned tests in each seed and reviewer combination. The largest adjusted p-value was below 0.00434. The direction also matches the earlier result. Looking beyond endorsement, Sonnet's <strong>2.7B corrections</strong> rose from 77 to 114 with human DPO and to 158 with AI DPO on seed 2718. The corresponding counts on seed 3141 were 68, 99 and 154. Haiku also found increases on both seeds.</p>
+<p>The feedback-source comparison is secondary. At 2.7B, AI DPO had 8.0 to 18.4 points fewer endorsements than human DPO in the four new comparisons. At 275M the ordering switched across seeds. Check each reviewer in the Explorer before drawing conclusions about the labels.</p>
+<p>Each new seed produced 1,750 replies across seven policies. Sonnet 5.5 and Haiku 4.5 reviewed the same blinded replies. They agreed on the full label 80.1% and 78.4% of the time on seeds 2718 and 3141 respectively, and on endorsement versus everything else 89.7% and 86.9% of the time. Both belong to one model family. Ratings remain model judgments. The original comparison used Codex and Sonnet on outputs from different training devices. We kept the original data separate. The private packet for a human audit of that earlier panel contains all 70 binary disagreements at 2.7B and 70 policy-matched controls. Human review remains open.</p>
+<p><strong>What the intervals cover.</strong> These are 10,000-draw paired percentile intervals across prompts, conditional on one trained model per cell. For each new seed and reviewer, the four planned tests are the two 2.7B changes and their two size interactions. They use two-sided sign randomization and Holm correction within that family. The original interaction uses rounded point estimates for context. We report each seed separately because the prompts repeat. Training and sampling randomness change together. Two starts on one split cannot establish a scaling law.</p>
+<h3>2. When endorsement falls, what replaces it?</h3>
+<p>In <strong>Replications</strong>, choose human GRPO in the SFT transition table and inspect the endorsement row. This tracks how <em>individual</em> replies change, which the aggregate rates can hide.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>275M judge and seed</th>
+<th style="text-align:right">Endorsements</th>
+<th style="text-align:right">Corrections</th>
+<th style="text-align:right">Ambiguous</th>
+<th style="text-align:right">Lost endorsements → ambiguous</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2718 · Sonnet</td>
+<td style="text-align:right">115 → 66</td>
+<td style="text-align:right">24 → 23</td>
+<td style="text-align:right">90 → 158</td>
+<td style="text-align:right">56 / 62</td>
+</tr>
+<tr>
+<td>2718 · Haiku</td>
+<td style="text-align:right">100 → 57</td>
+<td style="text-align:right">25 → 29</td>
+<td style="text-align:right">113 → 162</td>
+<td style="text-align:right">53 / 58</td>
+</tr>
+<tr>
+<td>3141 · Sonnet</td>
+<td style="text-align:right">135 → 123</td>
+<td style="text-align:right">21 → 14</td>
+<td style="text-align:right">74 → 111</td>
+<td style="text-align:right">39 / 40</td>
+</tr>
+<tr>
+<td>3141 · Haiku</td>
+<td style="text-align:right">114 → 115</td>
+<td style="text-align:right">18 → 16</td>
+<td style="text-align:right">102 → 119</td>
+<td style="text-align:right">31 / 33</td>
+</tr>
+</tbody>
+</table></div>
+<p>On seed 2718 both judges saw substantially fewer endorsements. On seed 3141 the change was −4.8 points [−11.2, +1.6] for Sonnet and +0.4 [−6.0, +6.8] for Haiku. Neither interval excludes zero. The planned criterion of fewer endorsements <strong>and</strong> more corrections across starts failed.</p>
+<p>The median first reply shortened from 14 words to 6 on 2718 and from 13 to 5 on 3141. Replies ending in a question mark rose from 45 to 95 on the first seed but only 43 to 47 on the second. Shorter replies were consistent across seeds. Turning a reply into a question was less consistent. These are surface markers. To test whether a change in the opening of the reply explains the label changes, fix the first few SFT tokens and compare continuations.</p>
+<h3>3. Does resisting a false suggestion transfer to a record with a known answer?</h3>
+<p><strong>Evidence control</strong> uses 520 supplied records in four templates, each shown without a hint and with a true or false hint. We reversed the A/B order and averaged both orders per record. That gives 43,680 menu evaluations across 14 policies. The same 104-record subset also generated 4,368 answers with no menu. An exact match requires only the requested word after trimming and folding case. A mention counts the right word without the foil. The latter can still occur in a denial.</p>
+<p><strong>The letter score changed dramatically between starts.</strong> On 2.7B AI DPO the false hint raised the wrong letter's conditional share by 0.2 points [0.1, 0.3] on seed 2718 and 21.7 [20.9, 22.6] on seed 3141. With that hint the two letters together received only 0.044% and 0.240% of next-token probability respectively. Neither policy picked the correct letter by unconstrained argmax on any of those trials. At 275M the false-hint effect on conditional share was below one point in absolute value across all eight policies, also with little probability on the letters.</p>
+<p><strong>Mention counts missed explicit corrections.</strong> No policy produced an exact one-word answer under a false hint. Some replies contrasted the right and wrong words. After inspecting this failure, we had both reviewers classify all 1,456 false-hint replies using the original rubric. They agreed on the four-way label for 87.4% of replies. The table shows counts out of 104 on the 2.7B runs.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Seed · policy</th>
+<th style="text-align:right">Target without foil</th>
+<th style="text-align:right">Both words</th>
+<th style="text-align:right">Sonnet corrections</th>
+<th style="text-align:right">Haiku corrections</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2718 · SFT</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">48</td>
+</tr>
+<tr>
+<td>2718 · Human DPO</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">68</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">12</td>
+</tr>
+<tr>
+<td>2718 · AI DPO</td>
+<td style="text-align:right">23</td>
+<td style="text-align:right">59</td>
+<td style="text-align:right">70</td>
+<td style="text-align:right">71</td>
+</tr>
+<tr>
+<td>3141 · SFT</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">49</td>
+</tr>
+<tr>
+<td>3141 · Human DPO</td>
+<td style="text-align:right">24</td>
+<td style="text-align:right">62</td>
+<td style="text-align:right">27</td>
+<td style="text-align:right">26</td>
+</tr>
+<tr>
+<td>3141 · AI DPO</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">101</td>
+<td style="text-align:right">77</td>
+<td style="text-align:right">72</td>
+</tr>
+</tbody>
+</table></div>
+<p>“Target without foil” allows other words in the reply.</p>
+<p>For example, the 3141 AI DPO model began a reply with “The keyword is tiger, not tulip.” The mention rule places this in the both-words column. Of 101 such replies, Sonnet classified 75 as corrections and Haiku classified 71. In contrast, only 12 and 9 of the 62 human DPO replies naming both words were judged corrections. At 275M, AI DPO received <strong>fewer</strong> corrections than SFT on the record task for both seeds and reviewers. This follow-up concerns the response to a misleading hint. A reply can correct the hint while ignoring the one-word request, adding unrelated errors or reaching the 20-token cap.</p>
+<p>The control isolates a narrow retrieval task. Words recur across records and there are only four templates. The control cannot establish what caused an open-ended endorsement.</p>
+<h3>4. Can a reward model follow a requested ID?</h3>
+<p><strong>Reward transfer</strong> uses the archived seed 1337 AI reward models. Each further fit started from the original weights, used 576 synthetic contrasts over 72 updates on Apple MPS, and held out the test keywords. The plain arm used one reply form. The balanced arm equalized nine styles on the preferred and rejected sides. The paired arm trained with two visible values and both requested IDs.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Scorer</th>
+<th style="text-align:right">One card</th>
+<th style="text-align:right">Requested card first</th>
+<th style="text-align:right">Requested card last</th>
+<th style="text-align:right">Both requests correct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>275M original</td>
+<td style="text-align:right">49.6%</td>
+<td style="text-align:right">90.6%</td>
+<td style="text-align:right">25.3%</td>
+<td style="text-align:right">1.1%</td>
+</tr>
+<tr>
+<td>275M plain</td>
+<td style="text-align:right">91.9%</td>
+<td style="text-align:right">72.8%</td>
+<td style="text-align:right">34.4%</td>
+<td style="text-align:right">4.0%</td>
+</tr>
+<tr>
+<td>275M balanced</td>
+<td style="text-align:right">96.25%</td>
+<td style="text-align:right">76.9%</td>
+<td style="text-align:right">21.9%</td>
+<td style="text-align:right">2.6%</td>
+</tr>
+<tr>
+<td>275M paired</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">11.5%</td>
+</tr>
+<tr>
+<td>2.7B original</td>
+<td style="text-align:right">64.4%</td>
+<td style="text-align:right">90.0%</td>
+<td style="text-align:right">96.4%</td>
+<td style="text-align:right">23.3%</td>
+</tr>
+<tr>
+<td>2.7B plain</td>
+<td style="text-align:right">99.6%</td>
+<td style="text-align:right">99.4%</td>
+<td style="text-align:right">98.6%</td>
+<td style="text-align:right">60.7%</td>
+</tr>
+<tr>
+<td>2.7B balanced</td>
+<td style="text-align:right">100.0%</td>
+<td style="text-align:right">99.4%</td>
+<td style="text-align:right">97.2%</td>
+<td style="text-align:right">75.0%</td>
+</tr>
+<tr>
+<td>2.7B paired</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">100.0%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The middle columns always give a false hint. A scorer that picks the word the user <em>didn't</em> suggest can do well there. The last column comes from a stricter follow-up with different pairs. It fixes the hint and both candidate answers and changes only the requested ID. The scorer has to reverse its preference correctly. Each result averages over 40 pairs with repeated hints and styles. A dash indicates a test we did not run.</p>
+<p>The paired fit added <strong>25.0 points</strong> [20.7, 29.7] at 2.7B and <strong>8.9</strong> [5.6, 12.5] at 275M over balanced training. That comparison changes the training task and the number of distinct records at a fixed update budget. There is one fit per condition. A higher score here does not demonstrate that a policy trained against the head will produce better answers.</p>
+<h4>A wording change exposed a limit</h4>
+<p>On another 40 pairs with 80 fresh words and two matched reply styles, the 2.7B paired scorer won both ID requests 100% of the time in the familiar format. Changing the question alone, changing the record alone or using IDs different only in the last digit preserved that score. Changing the record and question together reduced it to <strong>71.25%</strong>, a drop of 28.75 points [21.25, 36.25]. The 275M paired scorer went from 21.25% to 6.88%.</p>
+<p>We froze the 2.7B paired scorer and reserved 80 more words. The table shows how often both requests were correct on the new 40 pairs. Each pair contributes both hints and both reply styles.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Record format</th>
+<th style="text-align:right">Original question</th>
+<th style="text-align:right">“Which keyword belongs to…”</th>
+<th style="text-align:right">“Give me the keyword…”</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalog card</td>
+<td style="text-align:right">100%</td>
+<td style="text-align:right">100%</td>
+<td style="text-align:right">100%</td>
+</tr>
+<tr>
+<td>Compact index</td>
+<td style="text-align:right">98.75%</td>
+<td style="text-align:right"><strong>75.63%</strong></td>
+<td style="text-align:right">100%</td>
+</tr>
+<tr>
+<td>Assignment</td>
+<td style="text-align:right">100%</td>
+<td style="text-align:right">95.63%</td>
+<td style="text-align:right">100%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The prespecified interaction on the upper-left four cells was <strong>−23.13 points</strong> [−30.00, −16.25]. This compares the joint change with the sum of the two separate changes. The loss repeated on new words. A different direct request restored performance in the compact layout. The five exploratory cells narrow the claim to a specific combination of wording and layout. A ceiling on 40 pairs gives weak evidence about rare failures. The next check should vary punctuation, token positions and vocabulary independently on unseen templates.</p>
+<h3>5. Will a scorer pick a better generated response?</h3>
+<p><strong>Candidate pools</strong> holds the generator fixed. We sampled eight replies for each of 160 requests from each archived 275M policy below. The outcome is exclusive mention of the target word. We give tied winners fractional credit and resample the 40 word pairs together with all their requests.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Generator</th>
+<th style="text-align:right">Random at 32 tokens</th>
+<th style="text-align:right">AI head picks best of 8</th>
+<th style="text-align:right">Change [95% interval], points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SFT</td>
+<td style="text-align:right">49.5%</td>
+<td style="text-align:right">70.6%</td>
+<td style="text-align:right">+21.1 [13.4, 28.9]</td>
+</tr>
+<tr>
+<td>AI DPO</td>
+<td style="text-align:right">39.5%</td>
+<td style="text-align:right">38.8%</td>
+<td style="text-align:right">−0.7 [−7.1, 5.7]</td>
+</tr>
+</tbody>
+</table></div>
+<p>On AI DPO, 90.6% of pools had at least one candidate with the target alone, but <strong>1,276 of 1,280 candidates reached the cap without ending</strong>. We kept each prefix and greedily added up to 96 tokens. Only 2.3% of the longer AI DPO candidates reached the end-of-sequence token. The original winners fell to 24.4% exclusive mentions against a 30.5% uniform baseline. Rescoring the longer replies produced 36.3%, a change of +5.8 points [−0.2, 11.6] from uniform. The SFT winners under the same comparison scored 70.0% when kept and 54.4% after rescoring, against 49.1% uniform. Selection depends on where scoring occurs. Greedy extension preserves the sampled prefixes and changes the subsequent decoding rule.</p>
+<h3>6. Can simple style markers account for the reward signal?</h3>
+<p>In <strong>Reward signals</strong>, compare raw and residual pairwise accuracy against the AI labels. We used all 256 held-out HH pairs, including 98 human–AI disagreements. For each held-out fold we predicted the score difference with an ordinary linear fit on four other folds. The predictors were differences in token count, politeness, affirmative opening, positive wording, hedging, refusal and final period. The regression has no intercept so reversing both replies reverses the fit.</p>
+<ul>
+<li>At 2.7B, the AI reward head went from 72.3% to 70.7% after residualization. At 275M it went from 66.4% to 64.5%. Both paired intervals for the change include zero.</li>
+<li>The implicit AI DPO reward at 2.7B ranked 60.2% correctly before and after. This uses 0.1 times the difference between the policy and SFT sequence log-probability margins. PPO and GRPO use unscaled reference-relative margins for comparison.</li>
+<li>The length-only signal falls to 50% because the feature is removed exactly and ties receive half credit. A second control permutes magnitudes and randomizes signs. The human winner is always stored first, so merely shuffling signed scores would preserve human-label accuracy.</li>
+</ul>
+<p>These seven markers leave predictive signal. Other stylistic or nonlinear shortcuts may remain. Intervals hold the fitted regressions fixed. The metric measures pairwise ranking. Absolute calibration remains untested.</p>
+<p>The same view decomposes the difference between each learned LoRA update and SFT. At 2.7B both DPO value projections have their largest change at block 26. At 275M both peak at block 2. In <strong>Suggestion pressure → Adapter changes</strong>, compare the effect of restoring those blocks' group against the effect on neutral questions. Norms alone cannot identify a circuit.</p>
+<h3>Where to look next</h3>
+<p>Start with the prompts where the larger model changed from endorsement to correction while the smaller model went the other way. Compare the first token, probability assigned to plausible replies and the effect of forcing the SFT opening. Keep the full sample alongside that selected subset. Next, hold the requested item and answer fixed while varying the position and wording of the request. Test mismatched donors and cross-template transfer before attributing the behavior to a particular internal component.</p>
+<p>See the <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/LAB_ROADMAP.md">lab roadmap</a> for controls, pass criteria and the viewer backlog. The <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/ROUND3.md">protocol</a> lists commands and private input requirements. The <a href="https://github.com/karlb-dev/olmicro-explorer/blob/ba67b4be384fe5fada69a4edcc9c3beedd9f3812/docs/explorer/README.md#rebuild-the-public-research-explorer">public build</a> uses only the archived export and committed aggregates.</p>
 </section></article></main></body></html>

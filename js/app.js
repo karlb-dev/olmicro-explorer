@@ -209,7 +209,7 @@
       return html`<span class="field pair" role="group" aria-label="Compared pair, A and B"><span>Compare</span>${ui.select('app.pairA', opts, p[0], { small: true, cls: 'pair-a' })}<button type="button" class="icon-btn sm" data-click="app.swap" aria-label="Swap the pair" data-tip="Swap A and B">⇄</button>${ui.select('app.pairB', opts, p[1], { small: true, cls: 'pair-b' })}</span>`;
     };
     ctx.pairOf = (options) => currentPair(options || pols);
-    ctx.classic = (page) => D.classicUrl(S.runId, page);
+    ctx.classic = (page) => D.classicUrl(S.runId, page, S.status);
     ctx.toast = toast;
     ctx.render = schedule;
     ctx.saveSet = saveSet;
@@ -481,7 +481,7 @@
       <nav class="nav" aria-label="Screens">${nav()}</nav>
       <div class="main">
         <header class="top">${topbar()}</header>
-        <main class="page" id="main" data-key="${S.runId || ''}/${S.screen}">${page()}</main>
+        <main class="page" id="main" data-key="${S.runId || ''}/${S.screen}">${phone.matches ? screenTools() : ""}${page()}</main>
       </div>
       ${S.ui.navOpen ? html`<div class="scrim" data-click="app.navToggle"></div>` : ''}
       ${S.ui.palette ? palette() : ''}
@@ -534,7 +534,7 @@
       const facts = [st.model || (cat && cat.run.model), st.seed !== undefined && st.seed !== null ? 'seed ' + st.seed : null, st.device].filter(Boolean);
       if (facts.length) lines.push(html`<div class="faint">${facts.join(' · ')}</div>`);
       if (st.phase) lines.push(html`<div class="row" style="gap:6px">${ui.chip(st.phase, st.phase)}${st.updated ? html`<span class="faint" data-tip="${fmt.date(st.updated)}">${fmt.ago(st.updated)}</span>` : ''}</div>`);
-      const classic = st.files && st.files['index.html'] ? D.classicUrl(S.runId, 'index.html') : null;
+      const classic = st.files && st.files['index.html'] ? D.classicUrl(S.runId, 'index.html', st) : null;
       if (classic) lines.push(html`<a href="${classic}" target="_blank" rel="noopener">Classic run report ${ui.icon('external', 12)}</a>`);
     }
     const mode = D.mode === 'live'
@@ -546,14 +546,19 @@
     return lines;
   }
 
+  const phone = window.matchMedia('(max-width: 600px)');
+  phone.addEventListener('change', schedule);
+
+  function screenTools() {
+    const scr = byId[S.screen];
+    if (!scr?.toolbar || scr.scope === 'workspace' || !S.catalog) return '';
+    try { return scr.toolbar(makeCtx(scr)); } catch (e) { console.error(e); return ''; }
+  }
+
   function topbar() {
     const scr = byId[S.screen];
     const ws = scr && scr.scope === 'workspace';
-    const ctx = scr && !ws && S.catalog ? makeCtx(scr) : null;
-    let tools = '';
-    if (ctx && scr.toolbar) {
-      try { tools = scr.toolbar(ctx); } catch (e) { console.error(e); }
-    }
+    const tools = phone.matches ? '' : screenTools();
     return html`
       <button type="button" class="icon-btn menu-btn" data-click="app.navToggle" aria-label="Open navigation">${ui.icon('menu')}</button>
       ${setSwitcher()}
@@ -561,7 +566,7 @@
       ${tools ? html`<span class="top-sep" aria-hidden="true"></span>${tools}` : ''}
       <span class="grow"></span>
       ${S.live.pending ? ui.button('app.refresh', 'New data', { small: true, primary: true, icon: 'refresh', tip: 'The run changed. Load the new data.' }) : ''}
-      <button type="button" class="btn ghost sm" data-click="app.palette" data-tip="Go to a screen, run, finding or measure">${ui.icon('search')}<span class="hide-md">Search</span> ${ui.kbd(navigator.platform && /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K')}</button>
+      <button type="button" class="btn ghost sm" data-click="app.palette" aria-label="Search" data-tip="Go to a screen, run, finding or measure">${ui.icon('search')}<span class="hide-md">Search</span> ${ui.kbd(navigator.platform && /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K')}</button>
       ${liveIndicator()}
       ${ui.iconButton('app.help', 'keyboard', 'Keyboard shortcuts and help')}`;
   }
@@ -630,6 +635,9 @@
       return html`${ui.head({ title: scr.title, lead: m.question })}${ui.error(scr.title + ' could not be built for this run', m.error || 'No detail was recorded.')}
         ${S.catalog.traces && S.catalog.traces[m.id] ? html`<details class="card"><summary>Traceback</summary><pre class="mono">${S.catalog.traces[m.id]}</pre></details>` : ''}
         ${ui.note('Every other screen is built separately and still works. Fix the study output and the live app rebuilds this screen on its own.')}`;
+    }
+    if (m?.state === 'missing' && m.id === 'findings') {
+      return html`${ui.head({title:scr.title})}${ui.empty('No findings in this set are about this run','Open the study library or select another run set.')}`;
     }
     if (m && m.state === 'missing') {
       return html`${ui.head({ title: scr.title, lead: m.question })}${ui.empty(

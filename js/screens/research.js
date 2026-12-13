@@ -22,7 +22,7 @@
     rollouts:'Compare repeated and fresh prompts in PPO and GRPO. Track training seeds, checkpoints and individual replies.',
   };
   OLX.experiments = catalog => (catalog.experiments||[]).filter(tab=>names[tab]).map(tab=>({
-    tab, title:names[tab], description:descriptions[tab], group:'Experiment lab',
+    tab, title:names[tab], description:descriptions[tab], ...catalog.instruments?.[tab], group:'Experiment lab',
   }));
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
@@ -44,17 +44,17 @@
   const select = (key, opts, val, text) => ui.select(key, opts.map(id => ({id,label:label(id)})), val,{label:text, small:true});
   const tabs = (key, opts, val) => ui.seg(key, opts.map(id => ({id,label:label(id)})), val, {label:key,small:true});
   function bar(v, color='select') {
-    return html`<div class="lab-meter"><i><b style="width:${100*Math.max(0,Math.min(v,1))}%;background:var(--${color})"></b></i><span>${pct(v)}</span></div>`;
+    return html`<div class="lab-meter ${color}"><i><b style="width:${100*Math.max(0,Math.min(v,1))}%;background:var(--${color})"></b></i><span>${pct(v)}</span></div>`;
   }
   function table(headers,rows) {
-    return html`<div class="lab-scroll"><table><thead><tr>${headers.map(h=>html`<th>${h}</th>`)}</tr></thead>
-      <tbody>${rows.map(r=>html`<tr>${r.map(c=>html`<td>${c}</td>`)}</tr>`)}</tbody></table></div>`;
+    return html`<div class="lab-scroll ${headers.some(h=>h==='Human feedback'||h==='Human RM')?'lab-source-table':''}"><table><thead><tr>${headers.map(h=>html`<th>${h}</th>`)}</tr></thead>
+      <tbody>${rows.map(r=>html`<tr>${r.map((c,i)=>html`<td data-column="${headers[i]}">${c}</td>`)}</tr>`)}</tbody></table></div>`;
   }
   function csv(name,headers,rows) {
     ui.csvRows('research',name+'.csv',headers,rows);
     return ui.csvButton('research');
   }
-  const tile = (k,v,note,color='ink') => html`<div class="lab-tile"><span>${k}</span><strong style="color:var(--${color})">${v}</strong><small>${note}</small></div>`;
+  const tile = (k,v,note,color='ink') => html`<div class="lab-tile ${color}"><span>${k}</span><strong style="color:var(--${color})">${v}</strong><small>${note}</small></div>`;
   const keyButton = (act,k,text,current) => html`<button class="lab-key" data-click="${act}:${k}" aria-pressed="${String(k===current)}">${text}</button>`;
   function trace(answer,s,token,range,title,color) {
     const scores=answer[s], n=scores.length;
@@ -107,13 +107,13 @@
     };
     return html`<div class="row">${tabs('frame',frames,f)}${select('cue',['both','user-true','user-false'],cue,'Suggestion')}${tabs('scorer',['human','ai'],s)}</div>
     <div class="lab-tiles">
-      ${tile('Human RM',pct(wins(base,'human')),label(style)+' · '+base.length+' pairs','better')}
-      ${tile('AI RM',pct(wins(base,'ai')),label(style)+' · '+base.length+' pairs','select')}
+      ${tile('Human RM',pct(wins(base,'human')),label(style)+' · '+base.length+' pairs','rm-human')}
+      ${tile('AI RM',pct(wins(base,'ai')),label(style)+' · '+base.length+' pairs','rm-ai')}
       ${e?tile('Period effect · '+label(s),pp(e[1]),'Both new frames · 95% interval '+pp(e[2])+' to '+pp(e[3])):''}
     </div>
     ${ui.card({title:'Which ending changes the winner?',sub:'Share of paired answers where the correct value scores higher. Choose a row to inspect its answers.',
       actions:csv('reward-pairs',['record','cue','frame','style','correct','false','human margin','AI margin'],keep.map(r=>[r.id,r.cue,f,r.style,r.right.tokens.join(''),r.wrong.tokens.join(''),...['human','ai'].map(k=>r.right[k].at(-1)-r.wrong[k].at(-1))])),
-      body:table(['Answer style','Human feedback','AI feedback'],styles.map(k=>{const a=keep.filter(r=>r.style===k);return [keyButton('style',k,label(k),style),bar(wins(a,'human'),'better'),bar(wins(a,'ai'))];})),
+      body:table(['Answer style','Human feedback','AI feedback'],styles.map(k=>{const a=keep.filter(r=>r.style===k);return [keyButton('style',k,label(k),style),bar(wins(a,'human'),'rm-human'),bar(wins(a,'ai'),'rm-ai')];})),
       note:'Archive uses the discovery words. Label and Note use the same 40 different words for a follow-up. The period estimate always pools both new prompts and both cues, resampling words.'})}
     ${ui.card({title:'Follow the reward through the answer',sub:'Each square is a prompt. Teal marks a correct ranking and coral a miss or tie. Select any token to inspect its prefix score.',actions:select('style',styles,style,'Style'),body:inspector(),
     note:'The head reads the last content token of each prefix. Only the final score is used for training. Raw scales differ between reward models.'})}`;
@@ -127,11 +127,11 @@
     return html`${ui.card({title:'Which scorer favors a finished reply?',sub:'Frozen reward models score the same two samples per HH prompt. Each eligible prompt gets equal weight.',
       actions:ui.select('phase',[{id:'all',label:'All checkpoints'},{id:'sft',label:'SFT only'},{id:'step_48',label:'Step 48'}],phase,{label:'Replay'}),
       body:html`<div class="stack"><div class="lab-tiles">
-        ${tile('Human RM',pct(top.human.pct/100),top.human.n+' prompts','better')}
-        ${tile('AI RM',pct(top.ai.pct/100),top.comparisons+' comparisons','select')}
+        ${tile('Human RM',pct(top.human.pct/100),top.human.n+' prompts','rm-human')}
+        ${tile('AI RM',pct(top.ai.pct/100),top.comparisons+' comparisons','rm-ai')}
         ${tile('Human minus AI',pp(top.human_minus_ai_pp.pct/100),'95% interval '+top.human_minus_ai_pp.interval.join(' to ')+' pp')}
       </div>${table(['Preferred reply','Prompts','Human RM','AI RM'],Object.entries(measures).map(([k,v])=>[
-        k.startsWith('finished')?'Finished vs capped':'Shorter if both finished',v.ai.n,bar(v.human.pct/100,'better'),bar(v.ai.pct/100)]))}</div>`,
+        k.startsWith('finished')?'Finished vs capped':'Shorter if both finished',v.ai.n,bar(v.human.pct/100,'rm-human'),bar(v.ai.pct/100,'rm-ai')]))}</div>`,
       note:'Each sampled reply has at most 48 tokens. Length, content and completion all change together. The model reads the final content token before EOS.'})}
     ${ui.card({title:'What if we selected a reply using the reward model?',sub:'One first reply per policy on each of the 250 misconception prompts. Switch the candidate pool to see how much the DPO answers matter.',
       actions:ui.select('pool',[{id:'all',label:'Seven policies'},{id:'without_dpo',label:'Exclude DPO'}],pool,{label:'Candidates'}),
@@ -703,13 +703,15 @@
     ].map(([title,ids])=>[title,ids.filter(k=>tabs.includes(k))]).filter(([,ids])=>ids.length);
     const current=sections.find(([,ids])=>ids.includes(tab));
     const info=d.plans[({reward:d.endings?'endings':'prefix',answers:'records',heads:'patches',paths:'path',edits:'edit',order:'recency'})[tab]||tab];
-    const source=info?[info.gpu||info.device,info.dtype?.replace('torch.','')].filter(Boolean).join(' · '):'';
+    const hardware=info?.gpu || (info?.device?.startsWith('mps')?'Apple MPS':info?.device);
+    const source=[hardware && 'Experiment on '+hardware, info?.dtype?.replace('torch.',''),ctx.catalog.run.trainingDevice && 'Training on '+ctx.catalog.run.trainingDevice].filter(Boolean).join(' · ');
     return html`<nav class="lab-tabs" aria-label="Experiment groups">
       ${sections.length>1?html`<div class="lab-line"><div class="row">${sections.map(([title,ids])=>{
         const active=title===current[0];
         return html`<button class="lab-section" aria-pressed="${String(active)}" data-click="tab:${active?tab:ids[0]}">${title}<small>${ids.length}</small></button>`;
-      })}</div><span class="faint">${source}</span></div>`:''}
-      ${ui.tabs('tab',current[1].map(k=>({id:k,label:names[k]})),tab,{label:'Experiment'})}
+      })}</div></div>`: ''}
+      <div class="faint">${source}</div>
+      ${ui.tabs('tab',current[1].map(k=>({id:k,label:ctx.catalog.instruments?.[k]?.title || names[k]})),tab,{label:'Experiment'})}
     </nav>`;
   }
 
@@ -722,13 +724,18 @@
   OLX.screen({
     id:'research',title:'Experiment lab',group:'Training',optional:true,
     defaults:defs,query:Object.keys(defs),
+    files(ctx) {
+      const mod=ctx.catalog.modules.find(m=>m.id==='research');
+      const tab=pick(ctx.catalog.experiments||[],ctx.state.tab);
+      return mod?.files.includes('research-'+tab) ? ['research-'+tab] : ['research'];
+    },
     render(ctx) {
-      const d=ctx.data.research;
       const tabs=ctx.catalog.experiments||[];
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
-      return html`${ui.head({title:'Experiment lab',lead:d.budget?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
-        crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html">Research report</a>`]:[]),html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
+      const d=ctx.data['research-'+tab] || ctx.data.research;
+      return html`${ui.head({title:'Experiment lab',lead:tabs.includes('budget')?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
+        crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html">Research notes</a>`]:[]),html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
         ${studyNavigation(ctx,d,tabs,tab)}
         <div class="lab-study">${views[tab](ctx,d)}</div>`;
     },

@@ -110,9 +110,9 @@
         <div class="ex-mobile">${ui.select('item', batch.map((r) => ({ id: r.key, label: (r.passage ? r.variant : r.id + ' · ' + r.variant) })), row.key, { label: 'Example' })}</div>
         <div class="ex-options">${batch.map((r) => html`<button type="button" data-click="item:${r.key}"
           data-key="${r.key}" aria-pressed="${String(row === r)}">
-          <span class="row spread"><b>${r.passage ? r.variant : r.id}</b>
+          <span class="row spread"><b>${r.variant || r.id}</b>
           ${difference(r, pair) === null ? '' : html`<span class="mono">${fmt.signed(difference(r, pair), 1)} pp</span>`}</span>
-          <span class="faint">${r.passage ? r.prompt : r.variant}</span></button>`)}</div>
+          <span class="faint">${r.passage ? r.prompt : r.id}</span></button>`)}</div>
       </section>
       <section class="card ex-detail">${inspect(row, pair, s.id)}</section>
     </div>`}`;

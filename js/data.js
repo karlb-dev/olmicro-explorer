@@ -138,7 +138,8 @@
     return out;
   };
 
-  D.classicUrl = function (runId, page) {
+  D.classicUrl = function (runId, page, status) {
+    if (D.mode === 'live' && page === 'index.html' && !status?.files?.[page]) return null;
     if (D.mode === 'live') return 'classic/' + encodeURIComponent(runId) + '/' + page;
     const run = D.site.runs.find((r) => r.id === runId);
     return run && (run.assets || []).includes(page) ? 'studies/' + encodeURIComponent(runId) + '/' + page : null;
