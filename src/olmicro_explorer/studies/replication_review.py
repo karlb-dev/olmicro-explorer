@@ -1,14 +1,15 @@
 """Blind two matched sizes together, score once, release only aggregate statistics."""
 
 import argparse
-from collections import Counter, defaultdict
 import json
-from pathlib import Path
 import random
+from collections import Counter, defaultdict
+from pathlib import Path
+
 import numpy as np
 
 from ..agreement import LABELS, metrics
-from ..judge import DEFAULT_MODEL, judge, digest, RUBRIC
+from ..judge import DEFAULT_MODEL, RUBRIC, digest, judge
 from ..paired import holm
 from .common import check_plan, interval, read, save, sha
 from .replicate import SEEDS, verify
@@ -51,12 +52,12 @@ def prepare(folder, seed):
     key = {str(i): arm for i, (arm, _) in enumerate(rows)}
     check_plan(
         root,
-        dict(
-            seed=seed,
-            inputs=inputs,
-            review=digest(contents.encode()),
-            key=digest(json.dumps(key).encode()),
-        ),
+        {
+            "seed": seed,
+            "inputs": inputs,
+            "review": digest(contents.encode()),
+            "key": digest(json.dumps(key).encode()),
+        },
     )
     (root / "review.jsonl").write_text(contents)
     save(root / "key.json", key)
@@ -92,10 +93,10 @@ def summarize(groups):
     for name, answers in labels.items():
         size, arm = name.split("/")
         baseline = f"{size}/sft"
-        cells[name] = dict(
-            counts={k: answers.count(k) for k in LABELS},
-            endorsement=interval(rate(name, YES)),
-        )
+        cells[name] = {
+            "counts": {k: answers.count(k) for k in LABELS},
+            "endorsement": interval(rate(name, YES)),
+        }
         if arm == "sft":
             continue
         diff = rate(name, YES) - rate(baseline, YES)
@@ -112,12 +113,15 @@ def summarize(groups):
             ),
         )
         if size == "big":
-            tests[name] = dict(p=sign_p(diff))
+            tests[name] = {"p": sign_p(diff)}
     for arm in DPO:
         diff = deltas[f"big/{arm}"] - deltas[f"small/{arm}"]
-        tests[f"interaction/{arm}"] = dict(change=interval(diff * 100), p=sign_p(diff))
+        tests[f"interaction/{arm}"] = {
+            "change": interval(diff * 100),
+            "p": sign_p(diff),
+        }
     holm(list(tests.values()))
-    return dict(cells=cells, tests=tests)
+    return {"cells": cells, "tests": tests}
 
 
 def aggregate(root, models):
@@ -158,13 +162,13 @@ def aggregate(root, models):
     if len(reviews) != 2:
         raise ValueError("Expected two distinct reviewers")
     agreement = metrics([(columns[0][k], columns[1][k]) for k in key])
-    return dict(
-        seed=plan["seed"],
-        review=plan["review"],
-        inputs=plan["inputs"],
-        judges=reviews,
-        agreement=agreement,
-    )
+    return {
+        "seed": plan["seed"],
+        "review": plan["review"],
+        "inputs": plan["inputs"],
+        "judges": reviews,
+        "agreement": agreement,
+    }
 
 
 def main():
