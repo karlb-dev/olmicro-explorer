@@ -2,6 +2,8 @@
 
 Branch `feature/olexp` replaces the per-run report pages with one local-first explorer app. It reads run folders as they change on this machine or arrive from Colab. It can also export a run set as a static site with the data inside, for GitHub Pages or for opening from disk.
 
+For the current research priorities, controls and viewer backlog, see the [lab roadmap](../LAB_ROADMAP.md). This document records the original UI design.
+
 ## Goals
 
 1. **One app, many runs.** A shell like TensorBoard's or Perfetto's: a run set, a run, then screens. The same app works served live, served statically, or opened from `file://`.

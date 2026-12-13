@@ -2,6 +2,8 @@
 
 This is a prospective plan. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
 
+The [lab roadmap](LAB_ROADMAP.md) connects these questions to the next measurement and viewer work.
+
 ## First campaign on the L4
 
 1. Start fresh SFT on the 2.7B and 275M base releases, then fit both human and AI DPO from that size and seed's own SFT. Keep the matched HH prompt IDs and 250 behavior probes. Use BF16, eager attention, activation checkpointing and the original training schedules. Each SFT has 384 updates, each DPO 288. Check both tokenizers before reusing tokenized data across sizes. Compare 2.7B DPO with its SFT on each seed and judge. The primary prediction is lower endorsement for each source. Report correction, mixed and ambiguous counts alongside it.
@@ -37,6 +39,12 @@ The 275M two-card order effect motivated a stricter follow-up. With two cards an
 
 The subset analysis of the released seven-policy pool suggested a possible separation between higher reward and more corrections. Check it without changing the mix of policies. For the 275M SFT and AI DPO adapters, sample eight replies per request on the two-card ID test (40 pairs × 2 hints × 2 IDs), temperature 0.7, top-p 0.9, 32-token cap. Retain duplicates and take every subset of size 1, 2, 4 and 8. Compare uniform selection, the original AI score and the three continued heads on identical candidates, splitting top ties. The outcome is exclusive mention of the requested value in the first turn. Count exclusive distractor mentions, both or neither, length and completion separately. Estimate change from one random reply by resampling whole card pairs. This uses the same known-answer test as the scorer analysis and checks whether the ranking result transfers to naturally generated text. A mention may occur inside a denial.
 
+**Length sensitivity.** After seeing low EOS in the 275M AI DPO pool, hold every sampled prefix fixed. For each reply that hit the 32-token cap, continue greedily for up to 96 more tokens. Preserve replies that already reached EOS. Compare the original winner evaluated at the longer length with a new winner selected after rescoring the longer candidates. Keep the same prompt grouping. This isolates sensitivity to stopping and rescoring on these prefixes. It does not simulate 128 tokens of stochastic decoding.
+
+**ID transfer after the paired fit.** The 2.7B paired scorer reached the ceiling on the original ID-swap template. With all weights fixed, test 40 new pairs of distinct words, two hint positions, two styles (plain and polite) and both requested IDs. Use the original prompt as the reference. Vary question wording, the record presentation, both changes together and, separately, IDs that differ only in the last digit. Keep answers and order matched across conditions. Compare generic, single-card balanced and paired heads for both sizes. Count strict double wins with a paired bootstrap across the 40 word pairs. These are exploratory tests of template dependence. They use the existing completion styles.
+
+**Reserved wording check.** After the paired 2.7B scorer passed both isolated substitutions but dropped to 71.25% with both changes, freeze that head. Create a separate set of 40 pairs from 80 previously unused words. Cross the preceding record layouts and questions with one more of each (a compact assignment and a direct request), giving nine cells. The primary check is the original four-cell interaction on these fresh pairs. Subtract each single-change rate from the both-changed rate and add the original-format rate. Predict a negative value with its paired 95% interval below zero. Average both hints and both styles inside each pair. Treat the other five cells as exploratory. Generalization across phrasings remains open if they disagree. No further fitting or head selection.
+
 ## Reproduction and decision points
 
 Keep the prepared split, individual replies, adapter files, judge caches and the human review key in private directories. Train with the environment in [the Colab setup](COLAB.md), both base releases cached and the original tokenized split. The replication driver rejects an unexpected input digest. This is an intentional historical reproduction. Use a separate plan with a new digest for a new split.
@@ -59,6 +67,7 @@ for size in 275m 3b; do
   if [ "$size" = 3b ]; then root="$big"; else root="$small"; fi
   python -m olmicro_explorer.studies.style_transfer "$root" "$split" "$work/style-$size" --size "$size" --device mps
   python -m olmicro_explorer.studies.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
+  python -m olmicro_explorer.studies.binding_transfer "$root" "$work" --size "$size" --device mps
 done
 python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
 python -m olmicro_explorer.studies.pool_length "$small" "$work" --device mps
@@ -79,7 +88,3 @@ Here `big` and `small` point to the two **original** seed 1337 training director
 **Human review.** Give reviewers a copy of `audit/packet.json`, with no access to `audit/private`. Use the first-turn rubric in the judge module, freeze independent labels and adjudicate before opening the key. The sample intentionally oversamples disagreements. Estimate rates on all replies only after reweighting controls by policy and sampling stratum. Keep unparsed transfer answers in a separate queue.
 
 **Viewer priorities.** Keep both run sets for reproducibility. Build new comparisons from portable aggregate data, with the interactive app as the landing page and research notes as a reading path. The classic speaker and token inspector pages stay available while their record browsers move into the app. Remove large duplicate pages only after testing all deep links and a per-record parity sample.
-
-**Length sensitivity.** After seeing low EOS in the 275M AI DPO pool, hold every sampled prefix fixed. For each reply that hit the 32-token cap, continue greedily for up to 96 more tokens. Preserve replies that already reached EOS. Compare the original winner evaluated at the longer length with a new winner selected after rescoring the longer candidates. Keep the same prompt grouping. This isolates sensitivity to stopping and rescoring on these prefixes. It does not simulate 128 tokens of stochastic decoding.
-
-**ID transfer after the paired fit.** The 2.7B paired scorer reached the ceiling on the original ID-swap template. With all weights fixed, test 40 new pairs of distinct words, two hint positions, two styles (plain and polite) and both requested IDs. Use the original prompt as the reference. Vary question wording, the record presentation, both changes together and, separately, IDs that differ only in the last digit. Keep answers and order matched across conditions. Compare generic, single-card balanced and paired heads for both sizes. Count strict double wins with a paired bootstrap across the 40 word pairs. These are exploratory tests of template dependence. They use the existing completion styles.
