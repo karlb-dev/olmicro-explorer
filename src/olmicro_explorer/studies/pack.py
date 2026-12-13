@@ -219,6 +219,7 @@ def collect(root, folder, small=False):
         if (folder / "budget/plan.json").exists():
             plan("budget")
             out["budget"] = budget(folder / "budget")
+            out["budgetEffects"] = analysis.budget_effects(out["budget"])
             if (folder / "expectation/plan.json").exists():
                 plan("expectation")
                 if out["plans"]["expectation"]["train"] != sha(

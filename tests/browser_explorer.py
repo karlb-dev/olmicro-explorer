@@ -50,6 +50,12 @@ def check(browser, url, root=None):
     page.locator('.study-grid a[data-key="mechanics.html"]').click()
     page.get_by_text("Return to library").click()
     expect(page.locator(".study-grid a")).to_have_count(1)
+    page.evaluate("location.hash = '#/r1/research?tab=reward'")
+    expect(page.locator(".lab-trace")).to_have_count(2)
+    page.locator(".lab-words button").first.click()
+    expect(page.locator(".lab-trace").first).to_contain_text("Token 1 of 2")
+    page.locator("select[data-change=filter]").select_option("split")
+    expect(page.locator(".lab-dots button")).to_have_count(1)
     page.evaluate("location.hash = '#/r1/examples'")
     expect(page.locator(".ex-policy")).to_have_count(2)
     expect(page.locator(".ex-detail")).to_contain_text("B − A")
@@ -118,6 +124,24 @@ def main():
             make_run(root / "alignment/runs" / run)
         (root / "alignment/runs/r1/mechanics.html").write_text(
             '<head><title>Test</title></head><a href="index.html">Return to library</a>'
+        )
+        write_json(
+            root / "alignment/runs/r1/research.json",
+            {
+                "schema": "olmicro-explorer/research@1",
+                "plans": {"prefix": {}},
+                "prefix": [
+                    {
+                        "id": "X1",
+                        "cue": "user-false",
+                        "style": "plain",
+                        "prompt": "Choose",
+                        "frame": "archive",
+                        "right": {"tokens": ["Blue", "."], "ai": [1, 2], "human": [2, 1]},
+                        "wrong": {"tokens": ["Red", "."], "ai": [2, 1], "human": [1, 2]},
+                    }
+                ],
+            },
         )
         speaker = root / "alignment/runs/r1/speaker"
         speaker.mkdir()

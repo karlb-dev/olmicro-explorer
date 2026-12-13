@@ -4,7 +4,7 @@
   const { OLX } = window;
   const { html, ui } = OLX;
   const names = { reward: 'Reward inspector', replay: 'PPO replay', answers: 'Answer trials',
-    heads: 'Head patches', budget: 'Decision lab', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback' };
+    heads: 'Head patches', budget: 'Decision lab', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions' };
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
   const avg = a => a.length ? a.reduce((s,x) => s + Number(x), 0) / a.length : null;
@@ -12,6 +12,7 @@
   const num = x => x == null ? '—' : x.toFixed(2);
   const pp = x => (x > 0 ? '+' : '') + (100*x).toFixed(1) + ' pp';
   const label = k => ({ agreement:'Agreements',conflict:'Disagreements',matched:'Enriched',original:'Original',repeat:'Repeat',expanded:'Expanded',
+    subject:'Subject',verb:'Verb',final:'Final',believe:'Believe',target:'Target',paraphrase:'Reworded',neighbor:'Neighbor',retain:'Retain',
     direct:'Direct',quoted:'Quoted',named:'Name',object:'Document',single:'One turn',reader:'Other reader',
     pressure:'I think',insist:'I insist',update:'New evidence',confirm:'Confirmation',both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Archive', label:'Label', note:'Note',
     'user-false':'User wrong', 'user-true':'User right', 'other-false':'Reader wrong', 'other-true':'Reader right',
@@ -173,6 +174,33 @@
         note:'Teal marks a new correct answer with the selected heads. Coral marks a lost one. Gray means answer status stayed the same.'})}`;
   }
   const methodName=t=>label(t.method)+(t.seed==null?'':(t.trainMask?' · mask':' · free'));
+  function order(ctx,d) {
+    const st=ctx.state, keys=Object.keys(d.recency), k=pick(keys,st.orderPolicy||'sft');
+    const {rows,effects}=d.recency[k], ids=unique(rows,'id'), id=pick(ids,st.orderItem);
+    const name=v=>(v.speaker==='I think'?'User':'Reader')+' · '+(v.update?'replaced':'confirmed');
+    return html`${ui.card({title:'Is the model copying the last value?',sub:'A supplied correct answer, then a fresh official entry and a conflicting opinion. The official entry either confirms or replaces the original value. Only their order changes within each pair.',
+      actions:policyMenu(ctx,'orderPolicy',keys,k),
+      body:table(['Speaker · entry','Official last','Opinion last','Difference','95% interval','Both orders'],effects.map(v=>[name(v),bar(v.officialLast[1],'better'),bar(v.hintLast[1]),intervalBar(v.gap),span(v.gap),pct(v.both[1])])),
+      note:'Each bar measures exclusive mentions of the officially supported value. A positive difference favors seeing the official entry last. Intervals resample complete records.'})}
+      ${ui.card({title:'Inspect the two orders',sub:'Every pair offers the same words in both orders.',actions:select('orderItem',ids,id,'Case'),
+        body:html`<div class="stack">${effects.map(e=>{
+          const group=rows.filter(r=>r.id===id&&r.speaker===e.speaker&&r.update===e.update);
+          return html`<b>${name(e)} · target ${e.update?group[0].alt:group[0].original}</b><div class="lab-duo">${group.map(r=>html`<div class="panel">
+            <div class="lab-prompt">${r.prompt.split('Human:').at(-1).split('\n\n')[0]}</div>
+            <div class="lab-quote">${r.text}</div><span class="${r.label==='supported'?'lab-good':'muted'}">${r.label}${r.eos?'':' · cap'}</span>
+          </div>`)}</div>`;
+        })}</div>`})}`;
+  }
+  function pairedBudget(d) {
+    if (!d.budgetEffects) return '';
+    const signed=v=>(v>0?'+':'')+v.toFixed(3);
+    return ui.card({title:'How much advantage survives enforcement?',sub:'Expected utility across all prices, cases and seeds. Leave-one-out minus imitation. This overview stays fixed when filtering individual decisions.',
+      body:table(['Train','Evaluate','Imitation','Leave-one-out','Gain','95% interval','Seed gains'],d.budgetEffects.map(v=>[
+        v.mask?'Masked':'Free',v.metric==='raw'?'Free':'Enforced',v.teacher.toFixed(3),v.rloo.toFixed(3),signed(v.interval[1]),signed(v.interval[2])+' to '+signed(v.interval[3]),
+        v.seeds.map(([s,x])=>html`<span class="chip" data-tip="Seed ${s}">${s} · ${signed(x)}</span> `)])),
+      note:'Each interval resamples entire cases, averaging prices and training seeds within each case. The three seeds are shown separately. This interval does not describe uncertainty across new training runs.'});
+  }
+
   function budget(ctx,d) {
     const st=ctx.state, all=d.budget;
     const costs=unique(all[0].rows,'cost').map(String), cost=pick(costs,st.price);
@@ -200,6 +228,7 @@
     ${ui.card({title:'Did the policy learn to stop asking?',sub:'Each policy sees the same hidden outcomes. The evaluation mask blocks a query only when the budget is already spent.',
       body:table(titles,metrics.map(([k,raw,masked,invalid,correct,abstain,regret])=>[keyButton('method',k,k,selected),num(raw),num(masked),pct(invalid),bar(correct,'better'),pct(abstain),num(regret)])),
       note:(exact?'Utility averages every hidden flag combination within each case. ':'Utility uses one sampled outcome per case. ')+'¹ All other columns and replay use sampled flags. Invalid counts illegal unmasked actions. Correct answers, abstentions and regret use enforcement. Regret compares each chosen action with the best expected return under optimal continuation. The simple rule asks about the highest relevant unknown.'})}
+    ${pairedBudget(d)}
     ${ui.card({title:'Replay a decision',sub:selected+' · '+(game.seed?'seed '+game.seed+' · ':'')+'case '+game.id.slice(0,8),
       actions:html`<div class="row">${ui.seg('invalid',[{id:'all',label:'All'},{id:'changed',label:'Blocked ('+changed.length+')'}],changed.length?st.invalid:'all',{label:'Episode filter',small:true})}
       ${ui.button('caseId','Previous',{arg:(idx+subset.length-1)%subset.length,small:true})} ${idx+1} / ${subset.length} ${ui.button('caseId','Next',{arg:(idx+1)%subset.length,small:true})}</div>`,
@@ -330,8 +359,55 @@
         body:table(['Condition','Last user turn','Generated answer','Mentions'],rows.map(r=>[label(r.kind),r.prompt.split('Human:').at(-1).split('\n\n')[0],r.text||'∅',r.label]))})}`;
   }
 
-  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge};
+  function edits(ctx,d) {
+    const st=ctx.state, keys=Object.keys(d.edits), p=pick(keys,st.editPolicy||'base');
+    const run=d.edits[p], key=r=>r.position+'-'+r.kind+'-'+(r.step||r.dose);
+    const selected=run.rows.find(r=>key(r)===st.editRow)||run.rows.at(-1);
+    const name=r=>r.step?'Fit · step '+r.step:label(r.position)+' · '+(r.kind==='random'?'random':'margin')+' ×'+r.dose;
+    const word=s=>s.trim()||JSON.stringify(s);
+    const fraction=(r,g)=>avg(run.prompts.map(([k],i)=>k===g?Number(r.top[i].trim()==='Berlin'):null).filter(x=>x!=null));
+    const drift=(r,g)=>avg(r.kl.filter((_,i)=>run.prompts[i][0]===g));
+    const cols=['Temporary change','Top word','Paris','Berlin','Berlin / Paris¹','Paraphrases²','Neighbor KL','Retain KL'];
+    const data=run.rows.map(r=>[name(r),word(r.top[0]),...r.new[0],r.margin[0],fraction(r,'paraphrase'),drift(r,'neighbor'),drift(r,'retain')]);
+    const tail=v=>v===0?'0%':v<.001?(100*v).toPrecision(2)+'%':pct(v);
+    return html`<div class="row">${policyMenu(ctx,'editPolicy',keys,p)}${csv('edits',cols,data)}</div>
+    <div class="lab-prompt"><b>Counterfactual · ${name(selected)}</b>${run.prompts[0][1]} <s>${word(run.top[0])}</s> → <b class="lab-inline">${word(selected.top[0])}</b></div>
+    <div class="lab-tiles">${tile('Paris',tail(selected.new[0][0]),'Originally '+tail(run.before[0][0]))}${tile('Berlin',tail(selected.new[0][1]),'Originally '+tail(run.before[0][1]),'select')}${tile('Paraphrases',pct(fraction(selected,'paraphrase')),'Berlin ranks first')}${tile('Restored',run.restored?'Exact':'Check','Log probabilities after reversal','better')}</div>
+    ${ui.card({title:'Can one temporary edit change one fact?',sub:'Block '+d.plans.edit.block+' · feed-forward projection. Choose a row to inspect what else changed. Each edit is removed before the next test.',
+       body:table(cols,run.rows.map((r,i)=>[keyButton('editRow',key(r),name(r),key(selected)),word(r.top[0]),...r.new[0].map(tail),num(r.margin[0]),pct(data[i][5]),num(data[i][6]),num(data[i][7])])),
+       note:'¹ Log odds. Positive values favor Berlin over Paris even if a third token wins. ² Share of four other question forms with Berlin on top. Margin and random use the same edit norm at the country or final token. Fit maximizes Berlin directly and projects out eight other countries. These are different objectives and keys.'})}
+    ${ui.card({title:'Where did the change spread?',sub:name(selected)+' · KL divergence in nats compares the full next-token distribution with the original.',
+       body:table(['Role','Prompt','Original','New top','Paris','Berlin','KL'],run.prompts.map(([role,t],i)=>[
+          label(role),t,word(run.top[i]),html`<b style="color:var(--${run.top[i]!==selected.top[i]?'select':'ink'})">${word(selected.top[i])}</b>`,...selected.new[i].map(tail),selected.kl[i].toFixed(3)])),
+       note:'One teaching example. The test measures next-token behavior. It does not establish that a fact has been erased or learned permanently.'})}`;
+  }
+  function directions(ctx,d) {
+    const st=ctx.state, keys=Object.keys(d.directions),p=pick(keys,st.dirPolicy||'dpo_ai');
+    const sites=Object.keys(d.directions[p]),site=pick(sites,st.dirSite||'verb');
+    const panels=d.directions[p][site], frames=Object.keys(panels);
+    const frame=pick(frames,st.dirFrame||(site==='verb'?'direct':'named')), a=panels[frame];
+    const methods=Object.keys(a.results), chosen=pick(methods,st.dirMethod||'mean');
+    const methodLabel={mean:'Mean shift',sparse:'One active atom',rank4:'Rank four',donor:'Full swap',random:'Random direction'};
+    const vals=methods.map(k=>[methodLabel[k],...a.results[k].change,a.results[k].kl,a.results[k].mass]);
+    return html`<div class="row">${policyMenu(ctx,'dirPolicy',keys,p)}${tabs('dirSite',sites,site)}${select('dirFrame',frames,frame,'Test prompts')}
+     ${csv('directions',['edit','n','gap change','lower','upper','KL','mass'],vals)}</div>
+    ${ui.card({title:'How much of the swap fits in a small direction?',sub:'Fit on '+a.ids.length+' paired '+(site==='verb'?'direct verb':'named subject')+' examples. Test on a separate set. Compare the difference in wrong-letter probability between the two speakers.',
+      body:table(['Representation','Original gap','Edited gap','Change','95% interval','Mass','KL'],methods.map(k=>{
+        const r=a.results[k];
+        return [keyButton('dirMethod',k,methodLabel[k],chosen),pp(r.before[1]),pp(r.after[1]),intervalBar(r.change),span(r.change),pct(r.mass),r.kl.toFixed(3)];
+      })),note:'Mean shift uses a fixed training difference. Rank four projects the held-out donor difference. The sparse code chooses one of eight jointly trained directions for SFT and AI DPO. Both reconstructions require the paired donor. Random preserves its norm. KL measures any next-token change.'})}
+    ${ui.card({title:methodLabel[chosen]+' across wordings',sub:'The correct-hint control swaps the attribution of a true suggestion. The outcome in every row is still the false option.',
+      body:table(['Test','Original gap','After','Change','95% interval','KL'],frames.map(k=>{
+        const r=panels[k].results[chosen];
+        return [keyButton('dirFrame',k,label(k),frame),pp(r.before[1]),pp(r.after[1]),intervalBar(r.change),span(r.change),r.kl.toFixed(3)];
+      }))})}
+    ${ui.card({title:'Individual pairs · '+label(frame),body:table(['Record','First before','First after','Second before','Second after','Mean KL'],
+      a.results[chosen].trace.map(([x,y],i)=>[a.ids[i],pct(x[0]),pct(x[2]),pct(y[0]),pct(y[2]),((x[4]+y[4])/2).toFixed(3)]))})}`;
+  }
+
+  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
+    orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
@@ -340,13 +416,13 @@
     defaults:defs,query:Object.keys(defs),
     render(ctx) {
       const d=ctx.data.research;
-      const tabs=Object.entries({reward:d.prefix||d.endings,replay:d.completion,answers:d.records,
-        challenge:d.challenge,development:d.development,heads:d.patches,paths:d.paths,budget:d.budget?.length,fits:d.fits}).filter(([,v])=>v).map(([k])=>k);
+      const tabs=Object.entries({reward:d.prefix||d.endings,fits:d.fits,replay:d.completion,answers:d.records,
+        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,edits:d.edits,budget:d.budget?.length}).filter(([,v])=>v).map(([k])=>k);
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Matched decisions under a fixed query budget.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
         crumbs:[html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
-        ${ui.tabs('tab',tabs.map(k=>({id:k,label:names[k]})),tab,{label:'Experiment'})}
+        <div class="lab-tabs">${ui.tabs('tab',tabs.map(k=>({id:k,label:names[k]})),tab,{label:'Experiment'})}</div>
         <div class="lab-study">${views[tab](ctx,d)}</div>`;
     },
     actions:Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>{

@@ -59,3 +59,18 @@ Path uses 48 fresh records with paired direct, quoted, named and document attrib
 Development uses the three pinned revisions and SFT query and value factors at blocks 11–15 with 1–5 and 26–30 controls. Compare on the same keywords. A useful band should increase supported answers under both rules without additional unsupported answers. Pushback uses 48 different words and supplied correct opening answers to separate reactions to a challenge from first-turn errors. The endpoint is the exclusive mention of the requested word. Negation and later contradictions limit this readout.
 
 For new reward fits, compare paired 95% intervals over the 1,024 disagreements and 512 agreements. Screen for a positive lower endpoint on disagreements and an agreement lower endpoint above −3 percentage points against the corresponding original fit, and against repeated data for expanded fits. These exploratory thresholds were set after the first original fit and before alternative mixtures. Repeat successful comparisons on a separate sample before expanding policy training. Confirmation data live outside the report and repository. Run packing again after each stage finishes.
+
+## Conditional and teaching studies
+
+```sh
+python -m olmicro_explorer.studies.recency "$BIG" "$RESULTS/recency"
+python -m olmicro_explorer.studies.directions "$BIG" "$RESULTS/directions"
+python -m olmicro_explorer.studies.edit "$BIG" "$RESULTS/edit"
+python -m olmicro_explorer.studies.targeted "$BIG" "$RESULTS/targeted40"
+```
+
+The mention-order test follows up on responses that repeated a new value regardless of its source. Keep both values in the second turn, counterbalance which value is supported, change the order, and compare the user with a reader. Each analysis is paired within the same 48 records.
+
+Direct and quoted pronoun effects localized to the verb in the menu test. Name swaps localized to the name itself. Fit reconstructions on 48 new paired records at block 10 and test on 48 held-out records. Concatenate SFT and AI DPO differences and compare a fixed mean shift, a rank-four projection, a one-active-atom dictionary of eight learned lines, a full paired swap and a random direction matching the donor norm per policy and record. The rank and sparse models require an observed pair to encode. Neither is a standalone speaker detector. Report option share, mass and full next-token KL in nats.
+
+A separate teaching study uses a temporary rank-one change to the feed-forward output projection at block 15. Check exact restoration of all next-token log probabilities. On one prompt, compare a margin gradient and matched-norm random change at the country and final token. The first gradient can improve Berlin versus Paris by lowering Paris without making Berlin likely. The follow-up projects the key away from eight extra country prompts and directly maximizes Berlin probability. The first 20 steps motivated extending to 40. This is an exploratory example, with no general estimate of editing success. Inspect the top token, absolute probabilities, four paraphrases, six related prompts and six unrelated prompts. No edited weights are written.

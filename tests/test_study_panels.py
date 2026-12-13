@@ -198,3 +198,32 @@ class ConditionalStudyTests(unittest.TestCase):
         }
         stats = path_stats([row] * 4)
         self.assertEqual(stats["specificity"], [4, 0.2, 0.2, 0.2])
+
+    def test_budget_contrasts_are_paired_by_case(self):
+        from olmicro_explorer.studies.analysis import budget_effects
+
+        runs = []
+        for seed in [17, 29]:
+            for mask in [True, False]:
+                for method in ["rloo", "teacher"]:
+                    rows = [
+                        {
+                            "id": i,
+                            "cost": c,
+                            "expected": {"raw": float(method == "rloo"), "masked": 0.5},
+                        }
+                        for i in (0, 1)
+                        for c in (0.1, 0.6)
+                    ]
+                    runs.append(
+                        {
+                            "seed": seed,
+                            "method": method,
+                            "trainMask": mask,
+                            "rows": rows if seed == 17 else rows[::-1],
+                        }
+                    )
+        result = budget_effects(runs)
+        self.assertEqual(result[0]["interval"], [2, 1.0, 1.0, 1.0])
+        self.assertEqual(result[1]["interval"], [2, 0.0, 0.0, 0.0])
+        self.assertIsNone(budget_effects(runs[:-1]))

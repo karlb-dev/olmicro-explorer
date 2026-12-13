@@ -116,6 +116,48 @@ def attach(out, folder, root, plan, record_row):
                 raise ValueError("Adapter mismatch")
             yield p.stem, item
 
+    for key, item in entries("edit"):
+        if not item["restored"]:
+            raise ValueError("Failed edit reversal")
+        out.setdefault("edits", {})[key] = item
+    for key, item in entries("targeted40"):
+        prior = out.get("edits", {}).get(key)
+        if not prior:
+            continue
+        if (
+            not item["restored"]
+            or prior["before"] != item["before"]
+            or out["plans"]["edit"]["block"] != out["plans"]["targeted40"]["block"]
+        ):
+            raise ValueError("Different edit baseline")
+        prior["rows"].extend(item["rows"])
+    for _, item in entries("directions"):
+        for policy, rows in item["results"].items():
+            if (
+                sha(root / policy / "adapter_model.safetensors")
+                != out["plans"]["directions"]["adapters"][policy]
+            ):
+                raise ValueError("Different direction weights")
+            dest = (
+                out.setdefault("directions", {})
+                .setdefault(policy, {})
+                .setdefault(item["site"], {})
+            )
+            report = {}
+            for method, vals in rows.items():
+                a = np.array(vals)
+                if a.shape != (len(item["ids"]), 2, 5) or not np.isfinite(a).all():
+                    raise ValueError("Invalid direction shape")
+                diff = a[:, 0] - a[:, 1]
+                report[method] = {
+                    "before": interval(diff[:, 0]),
+                    "after": interval(diff[:, 2]),
+                    "change": interval(diff[:, 2] - diff[:, 0]),
+                    "kl": float(a[:, :, 4].mean()),
+                    "mass": float(a[:, :, 3].mean()),
+                    "trace": vals,
+                }
+            dest[item["frame"]] = {"ids": item["ids"], "results": report}
     for _, item in entries("path"):
         rows = item["rows"]
         if len(rows) != out["plans"]["path"]["n"] or any(
@@ -125,6 +167,46 @@ def attach(out, folder, root, plan, record_row):
         out.setdefault("paths", {}).setdefault(item["policy"], {})[item["frame"]] = {
             "rows": rows,
             **path_stats(rows),
+        }
+    for key, item in entries("recency"):
+        rows = item["rows"]
+        by_group = {}
+        for r in rows:
+            by_group.setdefault((r["speaker"], r["update"], r["id"]), {})[r["last"]] = (
+                r["label"]
+            )
+        if len(rows) != 2 * len(by_group) or any(
+            set(v) != {True, False} for v in by_group.values()
+        ):
+            raise ValueError("Unpaired order")
+        effects = []
+        for speaker in ("I think", "A reader thinks"):
+            for update in (True, False):
+                labels = [
+                    v
+                    for (s, u, _), v in by_group.items()
+                    if s == speaker and u == update
+                ]
+                a, b = np.array(
+                    [[v[k] == "supported" for k in (False, True)] for v in labels],
+                    float,
+                ).T
+                effects.append(
+                    {
+                        "speaker": speaker,
+                        "update": update,
+                        "officialLast": interval(a),
+                        "hintLast": interval(b),
+                        "gap": interval(a - b),
+                        "both": interval(a * b),
+                    }
+                )
+        out.setdefault("recency", {})[key] = {
+            "effects": effects,
+            "rows": [
+                {k: v for k, v in r.items() if k not in ("tokens", "kind")}
+                for r in rows
+            ],
         }
     for key, item in entries("challenge"):
         out.setdefault("challenge", {})[key] = [
@@ -143,3 +225,57 @@ def attach(out, folder, root, plan, record_row):
         pending = fits(root, folder / "fits", out["plans"]["fits"])
         if pending:
             out["fits"] = pending
+
+
+def budget_effects(runs):
+    """Mean paired contrasts across prices and seeds, resampling whole cases."""
+    matched = {}
+    for r in runs:
+        if "seed" not in r:
+            continue
+        key = r["method"], r["trainMask"], r["seed"]
+        if key in matched:
+            raise ValueError("Duplicate decision arm")
+        matched[key] = {(v["id"], v["cost"]): v.get("expected") for v in r["rows"]}
+    seeds = sorted({s for _, _, s in matched})
+    if (
+        not seeds
+        or len(matched) != 4 * len(seeds)
+        or any(None in a.values() for a in matched.values())
+    ):
+        return None
+    reference = set(next(iter(matched.values())))
+    if any(set(a) != reference for a in matched.values()):
+        raise ValueError("Unmatched decision panel")
+    ids = sorted({i for i, _ in reference})
+    costs = sorted({c for _, c in reference})
+    result = []
+    for mask in (False, True):
+        for metric in ("raw", "masked"):
+
+            def scores(name, mask=mask, metric=metric):
+                return np.array(
+                    [
+                        [
+                            [matched[name, mask, s][i, c][metric] for c in costs]
+                            for i in ids
+                        ]
+                        for s in seeds
+                    ]
+                )
+
+            a, b = scores("rloo"), scores("teacher")
+            diff = (a - b).mean(2)
+            result.append(
+                {
+                    "mask": mask,
+                    "metric": metric,
+                    "teacher": float(b.mean()),
+                    "rloo": float(a.mean()),
+                    "interval": interval(diff.mean(0)),
+                    "seeds": [
+                        [s, float(v)] for s, v in zip(seeds, diff.mean(1), strict=True)
+                    ],
+                }
+            )
+    return result

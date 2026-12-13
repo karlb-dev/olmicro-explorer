@@ -428,3 +428,7 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
 .lab-ci::before { content:""; height:1px; background:var(--axis); width:100%; }
 .lab-ci i { height:4px; background:var(--select); }
 .lab-ci b { height:10px; width:10px; margin-left:-5px; background:var(--select-ink); }
+.lab-prompt .lab-inline { display:inline; font:inherit; font-weight:600; }
+.lab-tabs .tabs { row-gap:2px; column-gap:18px; }
+.lab-study .lab-scroll { max-height:630px; }
+.lab-scroll thead { position:sticky; top:0; background:var(--surface); z-index:1; }
