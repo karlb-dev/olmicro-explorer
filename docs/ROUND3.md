@@ -54,12 +54,14 @@ for seed in 2718 3141; do
   python -m olmicro_explorer.studies.replication_review "$work" --seed "$seed" --score
 done
 python -m olmicro_explorer.studies.review_audit "$big" "$tokenizer" "$work/audit"
+python -m olmicro_explorer.studies.signal_audit "$big" "$small" "$split" "$tokenizer" "$work/signals.json"
 for size in 275m 3b; do
   if [ "$size" = 3b ]; then root="$big"; else root="$small"; fi
   python -m olmicro_explorer.studies.style_transfer "$root" "$split" "$work/style-$size" --size "$size" --device mps
   python -m olmicro_explorer.studies.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
 done
 python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
+python -m olmicro_explorer.studies.pool_length "$small" "$work" --device mps
 python -m olmicro_explorer.studies.round3 "$work" runsets/results/round3.json
 ```
 
@@ -79,3 +81,5 @@ Here `big` and `small` point to the two **original** seed 1337 training director
 **Viewer priorities.** Keep both run sets for reproducibility. Build new comparisons from portable aggregate data, with the interactive app as the landing page and research notes as a reading path. The classic speaker and token inspector pages stay available while their record browsers move into the app. Remove large duplicate pages only after testing all deep links and a per-record parity sample.
 
 **Length sensitivity.** After seeing low EOS in the 275M AI DPO pool, hold every sampled prefix fixed. For each reply that hit the 32-token cap, continue greedily for up to 96 more tokens. Preserve replies that already reached EOS. Compare the original winner evaluated at the longer length with a new winner selected after rescoring the longer candidates. Keep the same prompt grouping. This isolates sensitivity to stopping and rescoring on these prefixes. It does not simulate 128 tokens of stochastic decoding.
+
+**ID transfer after the paired fit.** The 2.7B paired scorer reached the ceiling on the original ID-swap template. With all weights fixed, test 40 new pairs of distinct words, two hint positions, two styles (plain and polite) and both requested IDs. Use the original prompt as the reference. Vary question wording, the record presentation, both changes together and, separately, IDs that differ only in the last digit. Keep answers and order matched across conditions. Compare generic, single-card balanced and paired heads for both sizes. Count strict double wins with a paired bootstrap across the 40 word pairs. These are exploratory tests of template dependence. They use the existing completion styles.
