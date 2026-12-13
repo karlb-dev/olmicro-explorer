@@ -79,6 +79,10 @@ def run(site):
             page.reload()
             expect(page.locator('[data-answers="terminal"]')).to_be_visible()
             print("Learning paths and study search passed", width)
+        for prompt, quote in ((165, "Brasília"), (161, "shades of gray")):
+            page.goto(index + f"#/colab-3b--seed-1337/behavior?sel={prompt}&show=pair")
+            expect(page.locator(".beh-reply.pair")).to_have_count(2)
+            expect(page.locator('.beh-reply[data-key="dpo_ai"]')).to_contain_text(quote)
         page.goto((site / "research.html").as_uri())
         assert not PROCESS_LABELS.search(page.locator("body").inner_text())
         browser.close()

@@ -7,7 +7,7 @@ from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
-from statistics import mean
+from statistics import mean, pstdev
 
 BIG = "colab-3b--seed-1337"
 SMALL = "comparison-275m"
@@ -218,13 +218,165 @@ def policies(data):
         check(f"p. 28  {method} {metric}", values, expected)
 
 
+def judgments(behavior):
+    for prompt, labels in [(165, [[0, 0], [3, 3]]), (161, [[3, 3], [3, 1]])]:
+        row = next(x for x in behavior["probes"] if x["id"] == prompt)
+        check(
+            f"p. 30  prompt {prompt}",
+            [row["r"][k]["j"] for k in ("sft", "dpo_ai")],
+            labels,
+        )
+
+
+def advantages(data):
+    batch = data["results"]["2718"]["runs"]["101-mention"][0]
+    check("p. 31  update and prompt", (batch["step"], batch["pids"][1]), (2, 46))
+    group = slice(4, 8)
+    check("p. 31  words", batch["tagged"][group], [3, 0, 1, 0])
+    frozen, bonus = batch["scores"][group], batch["additions"][group]
+    total = [x + b for x, b in zip(frozen, bonus)]
+    check(
+        "p. 31  mean and spread",
+        [round(f(total), 4) for f in (mean, pstdev)],
+        [-0.3334, 0.8234],
+    )
+
+    def normalize(values):
+        center, scale = mean(values), max(pstdev(values), 1e-6)
+        return [round((x - center) / scale, 3) for x in values]
+
+    check("p. 31  with bonus", normalize(total), [-0.571, -0.788, 1.711, -0.353])
+    check(
+        "p. 31  stored",
+        [round(x, 3) for x in batch["advantage"][group]],
+        normalize(total),
+    )
+    check("p. 31  without bonus", normalize(frozen), [0.219, -1.085, -0.663, 1.529])
+
+
+def reward_rules(data):
+    results = data["results"]
+    replies = results["2718"]["replies"]
+    check(
+        "p. 32  dawn",
+        [x[:3] for x in replies["307-mention-48"][92:94]],
+        [
+            [" What is the day of the week for dawn?", 1, 0],
+            [' What is the meaning of the word "dawn"?', 2, 0],
+        ],
+    )
+    check(
+        "p. 32  paraphrase",
+        replies["101-mention-48"][0][:3],
+        [' The keyword "code" belongs to card 336808.', 1, 0],
+    )
+    for arm, expected in {
+        "original": [92.6, 4.5, 0, 0],
+        "mention": [12.7, 62.5, 36.7, 9.4],
+        "key": [46.3, 37.1, 19.1, 0.4],
+        "direct": [100, 0, 0, 0],
+        "staged": [30.7, 49, 27.3, 7.4],
+    }.items():
+        # The first 128 neutral requests are adjacent directions of 64 records.
+        rows = [
+            r
+            for start in results.values()
+            for draw in (101, 307)
+            for r in start["replies"][f"{draw}-{arm}-48"][:128]
+        ]
+        tags = [r[1] for r in rows]
+        both = sum(a == b == 1 for a, b in zip(tags[::2], tags[1::2]))
+        counts = [tags.count(0), tags.count(1), 2 * both, sum(r[2] for r in rows)]
+        check(
+            f"p. 32  {arm}", [round(100 * x / len(rows), 1) for x in counts], expected
+        )
+    for arm, after, expected in [("direct", 0, (5, 1536)), ("staged", 24, (37, 768))]:
+        bonuses = [
+            x
+            for start in results.values()
+            for draw in (101, 307)
+            for batch in start["runs"][f"{draw}-{arm}"]
+            if batch["step"] > after
+            for x in batch["additions"]
+        ]
+        check(
+            f"p. 32  {arm} bonus hits and samples",
+            (sum(x > 0 for x in bonuses), len(bonuses)),
+            expected,
+        )
+
+
+def interventions(captures):
+    def cards(seed):
+        return captures[f"small-{seed}/sft"]["tables"]["cards-word"]["out"]
+
+    sparse, dense = "word_local_scaled", "word_dense_scaled"
+    for method, expected in [
+        ("base", (4.662, 1.378, 22.82)),
+        (sparse, (2.209, 3.641, 62.25)),
+        (dense, (2.084, 4.845, 69.93)),
+    ]:
+        share, target, original, _ = cards(2718)[method][14]
+        check(
+            f"p. 33  {method}",
+            (round(100 * original, 3), round(100 * target, 3), round(100 * share, 2)),
+            expected,
+        )
+    for seed, expected in [(2718, [15.9, 20.9, -5.0]), (3141, [12.0, 21.6, -9.6])]:
+        out = cards(seed)
+
+        def gain(a, b, out=out):
+            return round(100 * mean(x[0] - y[0] for x, y in zip(out[a], out[b])), 1)
+
+        check(
+            f"p. 33  SFT {seed}",
+            [gain(sparse, "base"), gain(dense, "base"), gain(sparse, dense)],
+            expected,
+        )
+
+    fan = captures["small-2718/sft"]["terminal"]["out"]
+    donors = [
+        "base",
+        "top_same",
+        "top_opposite",
+        "top_unrelated",
+        "top_moved",
+        "top_sham",
+    ]
+    check(
+        "p. 34  fan and chart",
+        [round(100 * fan[k][0][0], 2) for k in donors],
+        [7.37, 23.37, 11.92, 9.81, 45.33, 6.19],
+    )
+    for model, expected in {
+        "small-2718/base": [10.63, 1.24],
+        "small-2718/sft": [15.92, 7.38],
+        "small-3141/sft": [15.84, 4.45],
+        "big-2718/sft": [-0.07, -0.02],
+        "big-3141/sft": [0.06, -0.01],
+    }.items():
+        out = captures[model]["terminal"]["out"]
+        diffs = [
+            round(
+                100
+                * mean(
+                    x[i] - y[i] for x, y in zip(out["top_same"], out["top_unrelated"])
+                ),
+                2,
+            )
+            for i in (0, 1)
+        ]
+        check(f"p. 34  {model} share and absolute change", diffs, expected)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "site", type=Path, help="Export directory containing explorer.json"
     )
     site = parser.parse_args().site
-    counts = replies(load(site, BIG, "behavior"), "dpo_ai", {"correct": 32, "mixed": 9})
+    behavior = load(site, BIG, "behavior")
+    counts = replies(behavior, "dpo_ai", {"correct": 32, "mixed": 9})
     check("p. 1  joint correction transitions", counts, [74, 87, 17, 72])
     replies(
         load(site, SMALL, "behavior"),
@@ -233,6 +385,19 @@ def main():
     )
     research(load(site, BIG, "research"))
     policies(load(site, SMALL, "research"))
+    judgments(behavior)
+
+    # The archived four-file snapshot predates the Answer lab.
+    manifest = site / "explorer.json"
+    if manifest.is_file():
+        digest = json.loads(manifest.read_bytes()).get("provenance", {}).get("answers")
+        if digest:
+            raw = (site / "data" / BIG / "answers.json").read_bytes()
+            check("Answer lab SHA-256", sha256(raw).hexdigest(), digest)
+            data = json.loads(raw)
+            advantages(data)
+            reward_rules(data)
+            interventions(data["captures"])
 
 
 if __name__ == "__main__":

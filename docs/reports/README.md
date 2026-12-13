@@ -1,6 +1,6 @@
 # Do higher rewards mean better answers?
 
-[Read the 35-page PDF](report.pdf) · [LaTeX source](report.tex) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Study protocols](../RESEARCH.md)
+[Read the 40-page PDF](report.pdf) · [LaTeX source](report.tex) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Study protocols](../RESEARCH.md)
 
 The [matched replications](../REPLICATIONS_RESULTS.md) and [Methods lab](../METHOD_LAB.md) extend the comparison on new weights, summarized on page 29. The [Answer lab](../ANSWER_LAB.md) examines rewards, written answers and attention heads. See the [roadmap](../LAB_ROADMAP.md) for open questions.
 
@@ -13,7 +13,8 @@ This expanded research report and learning guide pairs self-contained background
 | 12–17 | **Part II · Preference Training & Rewards:** 250 misconceptions, held-out pairs, PPO replay, eight reward fits, last-token shortcuts and best-of-pool selection |
 | 18–25 | **Part III · Speakers, Format & Mechanisms:** Speaker identity, answer format, written evidence, SQuAD 2.0 answerability, pressure across stages, tokens/probes/weights, block-20 speaker paths and intervention transfer |
 | 26–29 | **Part IV · Replication, Decisions & Interventions:** 275M seed replication, budgeted decisions, exact expected utility and matched replications and mechanistic controls |
-| 30–35 | **Explorer App & Reference:** 15-screen app map, hands-on CLI workflow, five guided investigations, desk glossary, proposed experiments, reproducibility and curated further reading |
+| 30–34 | **Part V · [Worked examples](worked-examples.tex)** · Paired judgments, a four-sample GRPO calculation, reward failures, sparse and dense edits, and attention controls |
+| 35–40 | **Part VI · Explorer App & Reference** · 15-screen app map, hands-on CLI workflow, five guided investigations, desk glossary, proposed experiments, reproducibility and curated further reading |
 
 ## Rebuild the PDF
 
@@ -30,17 +31,17 @@ Check the log for missing references and overflowing text. If pagination changes
 
 ## Check the public measurements
 
-The [analysis code](https://github.com/karlb-dev/olmicro-explorer/tree/481a5dc716979fe7bf3fbabebb7eb8a6589d8165) used the [reviewed public export](https://github.com/karlb-dev/olmicro-explorer/tree/907cc8df7230aec578f47ac82901ee528d2b6cea). From the repository root, extract just the four input files from that revision. These commands use Python 3.9 or newer, Git and tar. If your clone lacks the snapshot commit, fetch it first with `git fetch --no-tags --depth=1 origin 907cc8df7230aec578f47ac82901ee528d2b6cea`.
+From a fresh checkout or source ZIP, build the app and check the examples with Python. No weights or GPU are needed.
 
 ```sh
-snapshot=907cc8df7230aec578f47ac82901ee528d2b6cea
-site=$(mktemp -d)
-git archive "$snapshot" \
-  data/colab-3b--seed-1337/behavior.json data/colab-3b--seed-1337/research.json \
-  data/comparison-275m/behavior.json data/comparison-275m/research.json | tar -xf - -C "$site"
-python3 docs/reports/audit.py "$site"
+python -m pip install -r requirements-site.txt
+PYTHONPATH=src python scripts/publish_explorer.py build/site
+python docs/reports/audit.py build/site
+PYTHONPATH=src python scripts/check_report_links.py build/site
 ```
 
-If you already have the matching [offline site](../REPRODUCE.md#from-github-to-an-offline-site), pass its directory to [audit.py](audit.py) directly. Run the script from this checkout to reassemble the split experiment tabs of a newer [public rebuild](../explorer/README.md#rebuild-the-public-research-explorer). The script checks the four SHA-256 digests and selected results on pages 1, 15, 16, 17, 20, 24, 26 and 28. It runs locally without model weights, private conversations or judge calls.
+The [audit](audit.py) verifies the original four input digests and checks selected results on pages 1, 15–17, 20, 24, 26 and 28. It checks the paired labels on page 30, verifies the Answer lab data digest against the site manifest, and recomputes key results on pages 31–34. Try the [four-sample batch](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/answers?tab=trajectory&batch=2&sample=1) and switch to **Without bonus**. The reward calculation changes while the sampled completions stay fixed.
+
+For archival comparisons, the [original analysis](https://github.com/karlb-dev/olmicro-explorer/tree/481a5dc716979fe7bf3fbabebb7eb8a6589d8165) used a [four-file export](https://github.com/karlb-dev/olmicro-explorer/tree/907cc8df7230aec578f47ac82901ee528d2b6cea). The audit accepts that older layout and skips the Answer lab checks when those measurements are absent.
 
 Two additional analyses also appear in the updated research notes. Page 17 tracks joint correction gains and losses from individual policy scores, splitting credit across tied slots. Page 28 averages the saved expected utilities by price across matched cases and seeds. The public export contains summary accuracy for the reserved preference pairs. The audit checks those totals and uses the stored expectations for decision cases. It does not rescore private pairs, replay training, recalculate every interval or parse the typeset tables.

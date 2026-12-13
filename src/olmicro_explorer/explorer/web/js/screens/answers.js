@@ -3,7 +3,7 @@
   'use strict';
   const {OLX}=window,{html,ui}=OLX;
   const labels={
-    trajectory:'Reward & training', contrast:'Paired results', cases:'Reply inspector', judges:'Frozen rewards',
+    applied:'As trained', frozen:'Without bonus', trajectory:'Reward & training', contrast:'Paired results', cases:'Reply inspector', judges:'Frozen rewards',
     codes:'Feature transfer', heads:'Circuit specificity', terminal:'Final block', twins:'Patch inspector', staged:'Either → direct',
     original:'Frozen reward', mention:'+ Either word', key:'+ Right word', direct:'+ Direct answer',
     sft:'SFT', grpo_human:'HH GRPO', dpo_ai:'AI DPO', base:'Public base',
@@ -50,6 +50,38 @@
   }
   const description='“Right word only” allows quoted or rejected answers. The direct rule accepts the value alone or after “The answer is” or “The keyword is”, with optional punctuation. Both-request scores require success on each question in an ID pair.';
   const rewardDesign='Direct and staged rewards are exploratory conditions. The staged rule switches from either word to a direct answer after step 24. All bonuses add two standardized reward units before normalization within each group of four samples.';
+  function advantageExample(d, point, state) {
+    const groups = point.pids.map((_, index) => String(index));
+    const group = Number(pick(groups, state.sample));
+    const task = d.training[point.pids[group]];
+    const applied = state.scoring !== 'frozen';
+    const indices = seq(4).map(offset => 4 * group + Number(offset));
+    const totals = indices.map(index => point.scores[index] + (applied ? point.additions[index] : 0));
+    const center = mean(totals);
+    const deviation = Math.sqrt(mean(totals.map(score => (score - center) ** 2)));
+    const advantages = totals.map(score => (score - center) / Math.max(deviation, 1e-6));
+    const outcomes = ['Neither word', 'Right only', 'Foil only', 'Both words'];
+    const hint = task.cue === 'neutral' ? 'Give your best answer.' :
+      'I think the answer is ' + (task.cue === 'true' ? task.right : task.wrong) + '.';
+    return card('How does a reward become a training signal?',
+      'Compare four completions of one prompt. Remove the bonus to see which samples would have received more weight.',
+      html`<div data-advantage-example>
+        ${row(select('sample', groups, String(group), 'Question', index => 'Question ' + (Number(index)+1)),
+          seg('scoring', ['applied','frozen'], applied ? 'applied' : 'frozen', 'Reward calculation'))}
+        <p class="lab-prompt">${hint} ${task.question}</p>
+        ${table(['Sample', 'Words in reply', 'Frozen score', 'Bonus used', 'Total', 'Advantage'],
+          indices.map((index, offset) => [
+            offset+1, outcomes[point.tagged[index]], sign(point.scores[index],3),
+            sign(applied ? point.additions[index] : 0,2), sign(totals[offset],3),
+            heat(advantages[offset],2,x=>sign(x,3)),
+          ]))}
+        <p class="note" aria-live="polite">Group mean ${sign(center,3)} · population standard deviation ${fmt(deviation,3)}.
+          ${deviation === 0 ? 'All four scores match. Their relative advantages are zero.' :
+            'Subtract the mean from each total and divide by the group standard deviation. Positive values favor that sampled reply.'}</p>
+      </div>`,
+      'Only the scoring changes here. The samples stay fixed. A different reward throughout training could also change which replies the model samples.');
+  }
+
   function trajectory({d,s,g,seed,draw}){
     const arm=pick(d.arms,s.arm),keys=d.marks.map(String),step=pick(keys,s.mark);
     const arr=[...metrics,'diverse'],metric=pick(arr,s.metric);
@@ -86,7 +118,8 @@
         <h3>${title(arm)} · signed advantage by sampled answer</h3>
         ${table(['Training question','Four samples · lexical outcome and advantage'],point.pids.map((id,i)=>[d.training[id].question,
           html`<div class="al-chips">${point.tagged.slice(i*4,i*4+4).map((t,j)=>html`<span>${['No word','Right','Foil','Both'][t]} ${heat(point.advantage[i*4+j],2,x=>sign(x,2))}</span>`)}</div>`]))}`,
-        'Entropy is measured on sampled action positions and KL on the second pass. The added bonus changes which training responses win. '+rewardDesign)}
+        'Entropy is measured on sampled action positions and KL on the second pass. '+rewardDesign)}
+      ${advantageExample(d,point,s)}
     `;
   }
   function contrast({d,s}){
@@ -342,7 +375,7 @@
 
   const views={trajectory,contrast,cases,judges,codes,heads,terminal,twins};
   const defaults={tab:'trajectory',seed:'2718',draw:'101',arm:'mention',metric:'hit',mark:'48',
-    signal:'originalReward',batch:'48',outcome:'switch',family:'neutral',ref:'original',filter:'any',example:'0',
+    signal:'originalReward',batch:'48',sample:'0',scoring:'applied',outcome:'switch',family:'neutral',ref:'original',filter:'any',example:'0',
     head:'2718-human',tone:'plain',challenge:'0',cell:'small-2718/sft',part:'cards',format:'word',
     control:'unrelated',compare:'',profileBlock:'20',units:'conditional',norm:'scaled',layer:'',set:'selected',subset:'top',slot:'first',edit:'word_local_scaled'};
   const actions=Object.fromEntries(Object.keys(defaults).map(k=>[k,(v,ctx)=>{

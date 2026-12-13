@@ -49,7 +49,7 @@ Open [**Compare experiments**](https://karlb-dev.github.io/olmicro-explorer/#/co
 
 ## Experiment lab
 
-**[Do higher rewards mean better answers?](docs/reports/report.pdf)** The 35-page research report and learning guide pairs foundational theory (hybrid Gated DeltaNet + attention, LoRA, SFT, Bradley--Terry, DPO, PPO/GRPO/RLOO, statistical evaluation and mechanistic interpretability) with audited results, replications and causal interventions. Page 30 maps all 15 Explorer screens and page 32 links to five guided investigations you can try in the browser. [TeX source and numerical checks](docs/reports/README.md)
+**[Do higher rewards mean better answers?](docs/reports/report.pdf)** The 40-page guide connects training theory to recorded examples. On pages 30–34, score two real replies, [remove a reward bonus from one GRPO batch](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/answers?tab=trajectory&batch=2&sample=1), and test which attention heads move an answer. Page 35 maps all 15 Explorer screens. Page 37 links to five more investigations. [TeX source and numerical checks](docs/reports/README.md)
 
 The [interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) links to 14 Experiment lab views across 2.7B and 275M. [Run the studies](docs/RESEARCH.md) or try these three comparisons.
 
