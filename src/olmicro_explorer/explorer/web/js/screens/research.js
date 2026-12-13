@@ -728,7 +728,7 @@
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
-        crumbs:[html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
+        crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html">Research report</a>`]:[]),html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
         ${studyNavigation(ctx,d,tabs,tab)}
         <div class="lab-study">${views[tab](ctx,d)}</div>`;
     },

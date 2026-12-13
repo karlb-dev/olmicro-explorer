@@ -275,6 +275,10 @@
             ...(claims ? [{ label: 'Findings', value: fmt.int((claims.claims || []).length) }] : []),
           ],
         })}
+        ${OLX.data.site?.researchReport ? html`<nav class="row study-links" aria-label="Research">
+          <a class="btn sm" href="research.html">Read the research report ${ui.icon('next', 12)}</a>
+          ${ctx.has('research') ? html`<a class="btn sm" href="${ctx.href('research')}">Experiment lab ${ui.icon('next', 12)}</a>` : ''}
+        </nav>` : ''}
         ${progress(ctx)}
         ${atlasRows.length ? ctx.part('Where in training did it change?', () => ui.card({
           title: 'Where in training did it change?',

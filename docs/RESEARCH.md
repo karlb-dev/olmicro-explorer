@@ -172,7 +172,7 @@ python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVA
 
 ## Build the two-run Explorer
 
-From the repository root, place the writable run copies at the two paths below. Pack the studies into those copies after all desired runs have completed. The references to frozen runs in the commands above are inputs. Keep your original archives unchanged. Run export against a new destination. The example set inherits the existing 27 checks for the large run.
+From the repository root, place the writable run copies at the two paths below. Pack the studies into those copies after all desired runs have completed. The references to frozen runs in the commands above are inputs. Keep your original archives unchanged. Run export against a new destination. The example set inherits the existing 27 checks for the large run. The public set name and run order preserve the original study URLs. The temporary set lives outside the repository.
 
 ```sh
 BIG_COPY=alignment/runs/colab-3b/seed-1337
@@ -190,10 +190,12 @@ data = json.loads(Path("runsets/olmicro-2.7b.json").read_text())
 data["title"] = "Olmicro · reward and behavior experiments"
 data["description"] = "2.7B reward and speaker tests with 275M policy experiments."
 data["runs"].append({"path": "alignment/runs/comparison-275m", "label": "275M · policy experiments"})
-(sets / "research.json").write_text(json.dumps(data))
+(sets / "olmicro-2.7b.json").write_text(json.dumps(data))
 PY
-python -m olmicro_explorer.explorer export research "$PRIVATE/explorer" --sets "$PRIVATE/sets"
+python -m olmicro_explorer.explorer export olmicro-2.7b "$PRIVATE/explorer" --sets "$PRIVATE/sets"
 python -m olmicro_explorer.explorer check "$PRIVATE/explorer"
 ```
 
 Open the resulting `index.html`, choose the run, then select **Experiment lab**. The Study library also searches the question and method descriptions. To reproduce just a subset, omit unavailable studies and the optional reserve argument. See the [measured results](RESEARCH_RESULTS.md) for which comparisons ran and why the new 2.7B policy training was conditional.
+
+For the December 2026 results, follow the [publishing guide](PAGES.md) to include the [interactive research report](https://karlb-dev.github.io/olmicro-explorer/research.html) in this export.

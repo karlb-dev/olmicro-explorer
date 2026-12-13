@@ -1,6 +1,6 @@
 # Olmicro Explorer
 
-**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [11 studies](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Research report](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Run it offline](#run-it-offline)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
@@ -10,7 +10,13 @@ Olmicro Explorer is a browser lab for studying how preference training changes A
 
 ## Experiment lab
 
-[Read the new results](docs/RESEARCH_RESULTS.md) or [run the studies](docs/RESEARCH.md). Eight reward fits separate the effect of more examples from more updates. A speaker intervention changes multiple-choice predictions, while fresh training seeds reverse a promising GRPO result. The optional Experiment lab adds 14 interactive views for exploring the controls, checkpoints and individual replies. The published demo above uses the original snapshot.
+[Read the interactive research report](https://karlb-dev.github.io/olmicro-explorer/research.html) or [run the studies](docs/RESEARCH.md). The Experiment lab adds 14 interactive views across 2.7B and 275M. Try these three comparisons.
+
+| Study | What to look for |
+| --- | --- |
+| [Reward fits](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/research?tab=fits&fit=expanded-ai) | Compare 8,192 distinct examples with four passes over 2,048. Check the reserved results, switch judges and remove DPO replies from the selection pool. |
+| [Speaker paths](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/research?tab=paths&routeFrame=named) | Follow a named speaker through training. Compare the selected attention heads with control heads and inspect the original prompts. |
+| [Rollout budget](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/research?tab=rollouts) | See why the promising GRPO result reversed in two fresh seeds. Switch word lists and compare written answers with a fixed opening. |
 
 ## When does the model agree with a false claim?
 

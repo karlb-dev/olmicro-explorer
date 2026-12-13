@@ -4,7 +4,7 @@ December 13, 2026 · [Methods and commands](RESEARCH.md) · [Original comparison
 
 The strongest evidence so far is that three measurements can move independently. A reward model can get better at predicting a label, an intervention can move a multiple-choice probability, and a policy can change how it begins a reply. Each needs a separate test of whether the user receives a better answer.
 
-The **Experiment lab** adds 12 views to the 2.7B run and two to the 275M run. Search for a view by name in the Study library. These views require the optional study data. The public demo can contain an earlier run.
+The **Experiment lab** adds 12 views to the 2.7B run and two to the 275M run. Search for a view by name in the Study library. Follow each section’s links in the published research report to inspect the data in the Explorer.
 
 ## 1. More reward data versus more updates
 
