@@ -86,3 +86,11 @@ python -m olmicro_explorer.studies.recheck "$DATA" "$RESULTS/fits" "$PRIVATE/con
 ```
 
 The rollout pilot uses four prompts per block. The full command checks the original split IDs and both cached tokenizer hashes. Recheck uses the private reward training input folder, complete fits and reserved sample. It measures held-out wording and format preferences for every head and only scores the reserved HH pairs if a comparison passed screening. Keep all scoring heads and private rows outside Git. The original T4 fits used FP16, batch four and chunk size 32 on revision 6a7bb65 of this repository. Resume those fits with the same source tree, since plans hash the trainer.
+
+Use the saved paired prompts to replay block 10 and 20 interventions on the three original checkpoints. This pass requires completed AI DPO direct and named paths. The hook checks the verb position at every revision.
+
+```sh
+python -m olmicro_explorer.studies.onset "$RESULTS/path" "$RESULTS/onset"
+```
+
+The Experiment lab groups studies under Rewards, Answers, Mechanisms and Policies when their data are present. The speaker comparison uses fixed head indices, so changes in head function over training are a possible explanation for a different response at the same site.

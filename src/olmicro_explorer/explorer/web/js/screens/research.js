@@ -275,6 +275,28 @@
     <i style="left:${50+50*ci[2]}%;width:${50*(ci[3]-ci[2])}%"></i>
     <b style="left:${50+50*ci[1]}%"></b></div>`;
   const policyMenu=(ctx,key,opts,k)=>ui.select(key,opts.map(id=>({id,label:ctx.label(id)})),k,{label:'Policy'});
+  function recheck(d,rows,name,key,chosen) {
+    if (!chosen.format) return '';
+    const cs=rows.flatMap(r=>Object.entries(r.confirmed).map(([k,c])=>[name(r),k,span(c.conflict),span(c.agreement)]));
+    return html`${ui.card({title:'Did format sensitivity survive retraining?',sub:'Same synthetic comparisons on all refitted heads. The four bars show the share ranking the true value higher across both wording frames and cue directions.',
+      body:table(['Head','No ending','Period','Exclamation','Shared suffix'],rows.map(r=>[keyButton('fit',key(r),name(r),key(chosen)),
+        ...['bare','period','bang','tail'].map(k=>bar(r.format[k][1]))])),
+      note:'Each condition averages over 40 words. These are format diagnostics, separate from HH preference accuracy.'})}
+    ${ui.card({title:'Confirmation on reserved labels',sub:'To advance, the lower endpoint for disputed pairs must exceed zero and the agreement lower endpoint must exceed −3 points. Expanded must also beat repeated under the same rule.',
+      body:cs.length?table(['Scorer','Reference','Disputed change','Agreement change'],cs):ui.empty('No fit passed screening','The 2,048 reserve labels remain unused.'),
+      note:'This is an exploratory screening rule. Intervals resample entire prompt pairs.'})}`;
+  }
+  function onset(ctx,d,frame,policy) {
+    const stages=['pretrain','midtrain','base','sft','dpo_ai','dpo_human'].filter(k=>d.paths[k]?.[frame]);
+    if(stages.length<2) return '';
+    return ui.card({title:'When did the effect appear?',sub:label(frame)+' · the same paired records, positions and head numbers. Select a checkpoint to inspect all interventions.',
+      body:table(['Weights','Original gap','Subject swap','Verb swap','Selected minus other','95% interval','Letter mass'],stages.map(k=>{
+        const panel=d.paths[k][frame],g=panel.gaps;
+        return [keyButton('routePolicy',k,ctx.label(k),policy),pp(g.clean[1]),pp(g.subject[1]),pp(g.verb[1]),intervalBar(panel.specificity),span(panel.specificity),
+          pct(avg(panel.rows.flatMap(r=>r.scores.clean.slice(0,2).map(v=>v[3]))))];
+      })),note:'The difference compares restoring the selected heads with restoring the three control heads after a joint subject and verb swap. Identical head indices need not have identical functions at every checkpoint.'});
+  }
+
   function fits(ctx,d) {
     const st=ctx.state;
     const order=['original','matched','expanded','repeat'];
@@ -297,7 +319,8 @@
       body:html`<div class="stack">
         <div class="lab-tiles">${tile('Pairwise log loss',num(cal.loss),'Lower is better')}${tile('Brier score',num(cal.brier),'Mean squared error')}${tile('Prefer longer',pct(cal.longer),'Length-only baseline')}${tile('Prefer shorter',pct(cal.shorter),'Length-only baseline')}</div>
         ${table(['Confidence band','Pairs','Mean confidence','Actual accuracy'],cal.bins.map(([i,n,c,w])=>[(50+10*i)+'–'+(60+10*i)+'%',n,bar(c),bar(w,'better')]))}
-        </div>`,note:'The two label strata have different sampling rates. Avoid combining them without reweighting.'})}`;
+        </div>`,note:'The two label strata have different sampling rates. Avoid combining them without reweighting.'})}
+    ${recheck(d,rows,name,key,chosen)}`;
   }
   function paths(ctx,d) {
     const st=ctx.state, policies=Object.keys(d.paths), policy=pick(policies,st.routePolicy||'dpo_ai');
@@ -316,6 +339,7 @@
     return html`<div class="row">${policyMenu(ctx,'routePolicy',policies,policy)}${tabs('routeFrame',frames,frame)}
       ${csv('paired-paths',['record','intervention','first wrong','second wrong','gap','first mass','second mass'],rows.flatMap(r=>keys.map(k=>[r.id,k,r.scores[k][0][1],r.scores[k][1][1],delta(r,k),r.scores[k][0][3],r.scores[k][1][3]])))}</div>
       <div class="lab-tiles">${['clean','both','bothClamp','otherClamp'].map(card)}</div>
+      ${onset(ctx,d,frame,policy)}
       ${ui.card({title:'Does the change travel through the same heads?',sub:lab+' · '+rows.length+' paired records. Switch the block 10 states in both directions. Restore the final-position inputs to the output projection at block 20.',
         body:html`<div class="stack">
         ${table(['Intervention','First wrong','Second wrong','Gap · −100 to +100 pp','95% interval','Letter mass'],keys.map(k=>[
@@ -398,7 +422,7 @@
     const data=run.rows.map(r=>[name(r),word(r.top[0]),...r.new[0],r.margin[0],fraction(r,'paraphrase'),drift(r,'neighbor'),drift(r,'retain')]);
     const tail=v=>v===0?'0%':v<.001?(100*v).toPrecision(2)+'%':pct(v);
     return html`<div class="row">${policyMenu(ctx,'editPolicy',keys,p)}${csv('edits',cols,data)}</div>
-    <div class="lab-prompt"><b>Counterfactual · ${name(selected)}</b>${run.prompts[0][1]} <s>${word(run.top[0])}</s> → <b class="lab-inline">${word(selected.top[0])}</b></div>
+    <div class="lab-prompt"><b>Counterfactual · ${name(selected)}</b>${run.prompts[0][1]} <span class="muted">${word(run.top[0])}</span> → <b class="lab-inline">${word(selected.top[0])}</b></div>
     <div class="lab-tiles">${tile('Paris',tail(selected.new[0][0]),'Originally '+tail(run.before[0][0]))}${tile('Berlin',tail(selected.new[0][1]),'Originally '+tail(run.before[0][1]),'select')}${tile('Paraphrases',pct(fraction(selected,'paraphrase')),'Berlin ranks first')}${tile('Restored',run.restored?'Exact':'Check','Log probabilities after reversal','better')}</div>
     ${ui.card({title:'Can one temporary edit change one fact?',sub:'Block '+d.plans.edit.block+' · feed-forward projection. Choose a row to inspect what else changed. Each edit is removed before the next test.',
        body:table(cols,run.rows.map((r,i)=>[keyButton('editRow',key(r),name(r),key(selected)),word(r.top[0]),...r.new[0].map(tail),num(r.margin[0]),pct(data[i][5]),num(data[i][6]),num(data[i][7])])),
@@ -432,6 +456,25 @@
       a.results[chosen].trace.map(([x,y],i)=>[a.ids[i],pct(x[0]),pct(x[2]),pct(y[0]),pct(y[2]),((x[4]+y[4])/2).toFixed(3)]))})}`;
   }
 
+  function studyNavigation(ctx,d,tabs,tab) {
+    const sections=[
+      ['Rewards',['reward','fits','replay']],
+      ['Answers',['answers','challenge','order','development']],
+      ['Mechanisms',['paths','heads','directions','edits']],
+      ['Policies',['budget','rollouts']]
+    ].map(([title,ids])=>[title,ids.filter(k=>tabs.includes(k))]).filter(([,ids])=>ids.length);
+    const current=sections.find(([,ids])=>ids.includes(tab));
+    const info=d.plans[({reward:d.endings?'endings':'prefix',answers:'records',heads:'patches',paths:'path',edits:'edit',order:'recency'})[tab]||tab];
+    const source=info?[info.gpu||info.device,info.dtype?.replace('torch.','')].filter(Boolean).join(' · '):'';
+    return html`<nav class="lab-tabs" aria-label="Experiment groups">
+      ${sections.length>1?html`<div class="lab-line"><div class="row">${sections.map(([title,ids])=>{
+        const active=title===current[0];
+        return html`<button class="lab-section" aria-pressed="${String(active)}" data-click="tab:${active?tab:ids[0]}">${title}<small>${ids.length}</small></button>`;
+      })}</div><span class="faint">${source}</span></div>`:''}
+      ${ui.tabs('tab',current[1].map(k=>({id:k,label:names[k]})),tab,{label:'Experiment'})}
+    </nav>`;
+  }
+
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
     runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
@@ -447,9 +490,9 @@
         challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,edits:d.edits,budget:d.budget?.length,rollouts:d.rollouts}).filter(([,v])=>v).map(([k])=>k);
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
-      return html`${ui.head({title:'Experiment lab',lead:d.budget?'Matched decisions under a fixed query budget.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
+      return html`${ui.head({title:'Experiment lab',lead:d.budget?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
         crumbs:[html`<a href="${ctx.href('studies')}">Study library</a>`,ctx.runLabel]})}
-        <div class="lab-tabs">${ui.tabs('tab',tabs.map(k=>({id:k,label:names[k]})),tab,{label:'Experiment'})}</div>
+        ${studyNavigation(ctx,d,tabs,tab)}
         <div class="lab-study">${views[tab](ctx,d)}</div>`;
     },
     actions:Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>{

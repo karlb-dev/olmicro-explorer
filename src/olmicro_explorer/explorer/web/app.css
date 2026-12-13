@@ -432,3 +432,19 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
 .lab-tabs .tabs { row-gap:2px; column-gap:18px; }
 .lab-study .lab-scroll { max-height:630px; }
 .lab-scroll thead { position:sticky; top:0; background:var(--surface); z-index:1; }
+.lab-section { display:inline-flex; align-items:center; gap:7px; border:1px solid transparent; border-radius:7px; background:transparent; cursor:pointer; padding:7px 10px; color:var(--ink2); font-weight:550; }
+.lab-section small { font:11px var(--mono); }
+.lab-section[aria-pressed=true] { color:var(--select-ink); background:var(--select-bg); border-color:var(--select); }
+.lab-section:hover { color:var(--ink); border-color:var(--edge); }
+.lab-tabs .lab-line { margin-bottom:8px; }
+.lab-link { display:block; margin-bottom:16px; }
+.lab-scroll td:not(:first-child) { line-height:1.45; }
+@media(max-width:640px) {
+  .lab-tabs .lab-line .row { gap:3px; }
+  .lab-section { padding:6px; font-size:13px; }
+  .lab-section small { display:none; }
+  .lab-tabs .tabs button { font-size:13px; }
+  .lab-tabs .tabs { column-gap:13px; }
+  .lab-scroll table { width:max-content; min-width:100%; }
+  .lab-scroll td { max-width:230px; }
+}

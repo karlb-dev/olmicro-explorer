@@ -158,16 +158,27 @@ def attach(out, folder, root, plan, record_row):
                     "trace": vals,
                 }
             dest[item["frame"]] = {"ids": item["ids"], "results": report}
-    for _, item in entries("path"):
-        rows = item["rows"]
-        if len(rows) != out["plans"]["path"]["n"] or any(
-            r["scores"]["identity"] != r["scores"]["clean"] for r in rows
-        ):
-            raise ValueError("Incomplete or invalid head intervention")
-        out.setdefault("paths", {}).setdefault(item["policy"], {})[item["frame"]] = {
-            "rows": rows,
-            **path_stats(rows),
-        }
+    for source in ("path", "onset"):
+        for _, item in entries(source):
+            if source == "onset":
+                trace = out["plans"][source]
+                if (
+                    item["revision"] != trace["stages"][item["policy"]]
+                    or sha(folder / "path" / ("dpo_ai-" + item["frame"] + ".json"))
+                    != trace["inputs"][item["frame"]]
+                ):
+                    raise ValueError("Different source records")
+            rows = item["rows"]
+            if len(rows) != out["plans"][source]["n"] or any(
+                r["scores"]["identity"] != r["scores"]["clean"] for r in rows
+            ):
+                raise ValueError("Incomplete or invalid head intervention")
+            out.setdefault("paths", {}).setdefault(item["policy"], {})[
+                item["frame"]
+            ] = {
+                "rows": rows,
+                **path_stats(rows),
+            }
     for key, item in entries("recency"):
         rows = item["rows"]
         by_group = {}
@@ -225,6 +236,19 @@ def attach(out, folder, root, plan, record_row):
         pending = fits(root, folder / "fits", out["plans"]["fits"])
         if pending:
             out["fits"] = pending
+            summary = folder / "recheck/summary.json"
+            if summary.exists():
+                plan("recheck")
+                data = read(summary)
+                if out["plans"]["recheck"]["plan"] != sha(folder / "fits/plan.json"):
+                    raise ValueError("Different scorer experiment")
+                for entry in pending:
+                    k = entry["arm"] + "-" + entry["source"]
+                    entry["format"] = data["format"][k]
+                    entry["confirmed"] = data["confirmation"].get(k, {})
+                    matched = out["plans"]["recheck"]["adapters"][k]
+                    if matched != read(folder / "fits" / k / "scores.json")["adapter"]:
+                        raise ValueError("Scorer checkpoint changed")
 
 
 def budget_effects(runs):
