@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from olmicro_explorer.explorer import build, findings, runs, server
+from olmicro_explorer.explorer import build, findings, runs, server, site
 from olmicro_explorer.explorer.__main__ import main
 from olmicro_explorer.explorer.export import export
 from olmicro_explorer.explorer.workspace import Workspace
@@ -121,3 +121,50 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as ctx:
             main(["findings", "demo", "--workspace", str(self.base)])
         self.assertEqual(ctx.exception.code, 1)
+
+    def test_public_export_scrubs_errors_and_external_roots(self):
+        external = self.base / "elsewhere"
+        make_run(external / "r")
+        ws = Workspace(self.base, roots=[external])
+        with patch.object(build.studies, "context", side_effect=ValueError("/Users/user/private/input")):
+            export(ws, "local", self.base / "site", log=lambda *_: None)
+        for name in ("explorer.json", "data/r/catalog.json"):
+            text = (self.base / "site" / name).read_text()
+            self.assertNotIn(str(external), text)
+            self.assertNotIn("/Users/user/", text)
+        self.assertIn("ValueError", text)
+
+    def test_rejects_stray_files_mismatched_twins_and_dangling_module(self):
+        make_run(self.root / "r")
+        out = self.base / "site"
+        export(self.ws, "local", out, log=lambda *_: None)
+        for name in ("unused.zip", "js/backup.json", "explorer.js", "data/r/training.js"):
+            target = out / name
+            original = target.read_bytes() if target.exists() else None
+            target.write_text("{}")
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                site.check(out)
+            if original:
+                target.write_bytes(original)
+            else:
+                target.unlink()
+        data = out / "data/r"
+        obj = json.loads((data / "catalog.json").read_text())
+        obj["modules"][0]["files"] = ["missing"]
+        text = json.dumps(obj)
+        (data / "catalog.json").write_text(text)
+        (data / "catalog.js").write_text(site.wrapper("r/catalog", text))
+        with self.assertRaisesRegex(ValueError, "Unknown module file"):
+            site.check(out)
+
+    def test_reexport_uses_only_listed_snapshot_data_and_updates_identity(self):
+        make_run(self.root / "r")
+        export(self.ws, "local", self.base / "first", log=lambda *_: None)
+        write_json(self.base / "first/data/r/notes.json", {"internal": "local"})
+        ws = Workspace(self.base / "other", sites=[self.base / "first"])
+        meta = export(ws, "local", self.base / "out", log=lambda *_: None)
+        rid = meta["runs"][0]["id"]
+        data = self.base / "out/data" / rid
+        self.assertFalse((data / "notes.json").exists())
+        self.assertEqual(json.loads((data / "catalog.json").read_text())["run"]["id"], rid)
+        self.assertEqual(json.loads((data / "status.json").read_text())["id"], rid)

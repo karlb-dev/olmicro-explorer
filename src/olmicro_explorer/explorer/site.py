@@ -19,6 +19,31 @@ PRIVATE = re.compile(
 )
 
 
+# Reviewed application files only. An unexpected file anywhere in the export fails the check.
+APP_FILES = frozenset("""
+    index.html app.css favicon.svg explorer.json explorer.js
+    css/behavior.css css/context.css css/pressure.css css/tokens.css css/training.css css/weights.css
+    js/app.js js/charts.js js/core.js js/data.js js/ui.js
+    js/screens/behavior.js js/screens/context.js js/screens/findings.js js/screens/overview.js
+    js/screens/pressure.js js/screens/runs.js js/screens/tokens.js js/screens/training.js js/screens/weights.js
+""".split())
+
+
+def valid_name(name):
+    return isinstance(name, str) and name not in (".", "..") and bool(re.fullmatch(r"[A-Za-z0-9._-]+", name))
+
+
+def site_wrapper(text):
+    safe = text.replace("<", "\\u003c")
+    return f"window.__OLX_SITE={safe};\n"
+
+
+def wrapper(key, text):
+    """JS twin of a JSON file: registers the object under window.__olx[key]."""
+    safe = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    return f"(window.__olx=window.__olx||{{}})[{json.dumps(key)}]={safe};\n"
+
+
 def is_site(path):
     """True when a folder holds an exported explorer site."""
     return (Path(path) / "explorer.json").is_file()
@@ -46,23 +71,32 @@ def check(site, log=print):
     meta = json.loads((site / "explorer.json").read_text(encoding="utf-8"))
     if meta.get("schema") != SITE_SCHEMA:
         problems.append("explorer.json has an unknown schema")
-    expected = {"index.html", "explorer.json", "explorer.js"}
+    expected = set(APP_FILES)
+    payloads = {"explorer.json": None}
+    run_ids = set()
+    if not meta.get("runs"):
+        problems.append("No runs listed in explorer.json")
     for run in meta.get("runs", []):
-        if not re.fullmatch(r"[A-Za-z0-9._-]+", run["id"]):
-            problems.append(f"Bad run id {run['id']!r}")
-            continue
-        for name in run["files"]:
-            for ext in (".json", ".js"):
-                expected.add(f"data/{run['id']}/{name}{ext}")
+        rid = run.get("id")
+        if not valid_name(rid) or rid in run_ids:
+            raise ValueError(f"Bad or duplicate run id {rid!r}")
+        run_ids.add(rid)
+        names = run["files"]
+        if not all(map(valid_name, names)) or len(names) != len(set(names)):
+            raise ValueError(f"Bad or duplicate data file in {rid}")
+        if not {"catalog", "status"}.issubset(names):
+            problems.append(f"{rid} needs catalog and status files")
+        for name in names:
+            key = f"{rid}/{name}"
+            payloads[f"data/{key}.json"] = key
+            expected.update((f"data/{key}.json", f"data/{key}.js"))
     files = {p.relative_to(site).as_posix() for p in paths if p.is_file()}
-    data_files = {f for f in files if f.startswith("data/")}
-    listed = {f for f in expected if f.startswith("data/")}
-    if data_files != listed:
-        problems.append(f"Data files differ from explorer.json: {sorted(data_files ^ listed)[:8]}")
+    if extra := files - expected:
+        problems.append(f"Unexpected files: {sorted(extra)[:8]}")
     missing = expected - files
     if missing:
         problems.append(f"Missing files: {sorted(missing)[:8]}")
-    for name in sorted(files):
+    for name in sorted(files & expected):
         raw = (site / name).read_bytes()
         if len(raw) > LIMIT:
             problems.append(f"{name} is larger than {LIMIT // 1_000_000} MB")
@@ -71,9 +105,27 @@ def check(site, log=print):
             problems.append(f"Private-looking content in {name}: {hit!r}")
         if name.endswith(".json"):
             try:
-                json.loads(raw)
+                obj = json.loads(raw)
             except ValueError as e:
                 problems.append(f"{name} is not valid JSON: {e}")
+                continue
+            if name in payloads:
+                key = payloads[name]
+                text = raw.decode("utf-8")
+                twin = name.removesuffix(".json") + ".js"
+                js = wrapper(key, text) if key else site_wrapper(text)
+                if twin in files and (site / twin).read_bytes() != js.encode("utf-8"):
+                    problems.append(f"{twin} differs from {name}")
+                if key and key.endswith("/catalog"):
+                    rid = key.split("/")[0]
+                    if obj.get("run", {}).get("id") != rid:
+                        problems.append(f"Wrong run in {name}")
+                    for module in obj.get("modules", []):
+                        if module.get("state") == "built" and not module.get("files"):
+                            problems.append(f"Missing files for {module.get('id')} in {name}")
+                        for stem in module.get("files", []):
+                            if not valid_name(stem) or f"data/{rid}/{stem}.json" not in payloads:
+                                problems.append(f"Unknown module file {stem!r} in {name}")
         if name.endswith(".html"):
             refs = _Refs()
             refs.feed(raw.decode("utf-8"))

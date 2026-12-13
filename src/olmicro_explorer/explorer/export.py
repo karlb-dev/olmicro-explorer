@@ -20,15 +20,9 @@ from pathlib import Path
 from . import build, runs
 from .common import dumps
 from .server import WEB
-from .site import LIMIT, PRIVATE, SITE_SCHEMA, check  # noqa: F401  (re-exported for callers)
+from .site import LIMIT, PRIVATE, SITE_SCHEMA, check, site_wrapper, wrapper  # noqa: F401  (re-exported for callers)
 
 ABSOLUTE = re.compile(r"(?:/Users|/home|/private|/tmp|/content|[A-Z]:\\)[^\s'\"]*")
-
-
-def wrapper(key, text):
-    """JS twin of a JSON file: registers the object under window.__olx[key]."""
-    safe = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    return f"(window.__olx=window.__olx||{{}})[{json.dumps(key)}]={safe};\n"
 
 
 def _scrub(text):
@@ -38,7 +32,8 @@ def _scrub(text):
 def public(name, obj):
     """Remove machine-specific details before a file leaves this machine."""
     if name == "catalog":
-        obj = {**obj, "traces": {}, "errors": {k: _scrub(v) for k, v in obj.get("errors", {}).items()},
+        modules = [{**m, "error": _scrub(m.get("error"))} for m in obj.get("modules", [])]
+        obj = {**obj, "modules": modules, "traces": {}, "errors": {k: _scrub(v) for k, v in obj.get("errors", {}).items()},
                "warnings": [_scrub(w) for w in obj.get("warnings", [])]}
     if name == "status":
         obj = {**obj, "jobs": [{k: j[k] for k in ("name", "state", "exit", "updated")} for j in obj.get("jobs", [])], "active": False}
@@ -77,10 +72,18 @@ def export(workspace, set_id, out, only=None, log=print):
             data_dir.mkdir(parents=True)
             files = {}
             if ref["kind"] == "snapshot":
-                for f in sorted(ref["path"].glob("*.json")):
+                st = {}
+                for name in ref["files"]:
+                    f = ref["path"] / f"{name}.json"
+                    if not f.resolve().is_relative_to(ref["path"].resolve()):
+                        raise ValueError(f"Unexpected snapshot file {name!r}")
                     obj = json.loads(f.read_text(encoding="utf-8"))
-                    files[f.stem] = _write(data_dir, rid, f.stem, obj)
-                st = json.loads((ref["path"] / "status.json").read_text()) if (ref["path"] / "status.json").is_file() else {}
+                    if name == "catalog":
+                        obj["run"].update(id=rid, rel=ref["rel"])
+                        obj["run"]["label"] = s.get("labels", {}).get(rid) or ref["label"]
+                    if name == "status":
+                        st = obj = {**obj, "id": rid, "rel": ref["rel"]}
+                    files[name] = _write(data_dir, rid, name, public(name, obj))
             else:
                 core = build.build_core(ref["path"], rid, ref["rel"], workspace.claims_for(set_id, rid))
                 cat = core["catalog"]
@@ -112,9 +115,11 @@ def export(workspace, set_id, out, only=None, log=print):
             "set": {k: s.get(k) for k in ("id", "title", "description", "repo", "headline")},
             "runs": entries,
         }
+        if s["id"] == "local":
+            meta["set"]["description"] = "Selected runs from the local workspace."
         text = dumps(meta)
         (site / "explorer.json").write_text(text, encoding="utf-8")
-        (site / "explorer.js").write_text(f"window.__OLX_SITE={text.replace('<', chr(92) + 'u003c')};\n", encoding="utf-8")
+        (site / "explorer.js").write_text(site_wrapper(text), encoding="utf-8")
         check(site, log=lambda *_: None)
         site.rename(out)
     log(f"Exported {len(entries)} run(s), {total / 1e6:.1f} MB of data, to {out} in {time.time() - t0:.1f} s")

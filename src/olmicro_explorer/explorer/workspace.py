@@ -245,6 +245,8 @@ def snapshot_runs(site, suffix=""):
     except ValueError:
         return {}
     out = {}
+    from .site import valid_name
+
     for run in meta.get("runs", []):
         rid = run["id"]
         if not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9._-]+", rid) or rid in (".", ".."):
@@ -258,6 +260,7 @@ def snapshot_runs(site, suffix=""):
                 "path": data,
                 "site": site,
                 "source_id": rid,
+                "files": [name for name in run.get("files", []) if valid_name(name)],
                 "rel": f"{site.name}{suffix}/{rid}",
                 "label": f"{run.get('label') or rid} (saved {meta.get('built', '')[:10]})",
             }
