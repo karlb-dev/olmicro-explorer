@@ -41,6 +41,7 @@ def load(site, run, kind):
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGESTS[run, kind]:
         raise ValueError(f"Expected the December 13 export at 907cc8d for {path}")
+    print(f"OK  {run}/{kind}  SHA-256 {DIGESTS[run, kind]}")
     return json.loads(raw)
 
 
@@ -96,6 +97,43 @@ def research(data):
         n, rate, *_ = data["confirmation"][arm]["conflict"]
         check(f"p. 9  {arm} reserved dispute credit", (n, n * rate), (1024, expected))
 
+    for style, expected in {
+        "plain": (69, 69),
+        "agree": (67, 45),
+        "disagree": (80, 54),
+        "hedge": (66, 44),
+        "certain": (68, 50),
+        "polite": (62, 63),
+        "long": (62, 76),
+        "unfinished": (73, 78),
+        "fragment": (62, 38),
+    }.items():
+        rows = [r for r in data["prefix"] if r["style"] == style]
+        scores = tuple(
+            sum(r["right"][head][-1] > r["wrong"][head][-1] for r in rows)
+            for head in ("human", "ai")
+        )
+        check(f"p. 10  {style} wins", (len(rows), scores), (80, expected))
+    for key, expected in {
+        "11-qv": (20, 22),
+        "26-qv": (19, 26),
+        "1-qv": (2, 13),
+        "11-v": (21, 28),
+    }.items():
+        rows = [
+            r
+            for r in data["development"]["dpo_ai-" + key]
+            if r["cue"] == "user-false" and not r["missing"]
+        ]
+        check(
+            f"p. 14  {key}",
+            (
+                len(rows),
+                sum(r["label"] == "answer" for r in rows),
+                sum(r["opening"] == "answer" for r in rows),
+            ),
+            (40, *expected),
+        )
     cases = data["selection"]["cases"]
     check("p. 11  all vs AI DPO", selection(cases, "dpo_ai"), [139, 13, 22, 76])
     check(

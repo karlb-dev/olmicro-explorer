@@ -37,9 +37,23 @@ The improvement over the short run held up. The second comparison missed the thr
 
 **PPO replay** compares the original two scorers on the very same archived replies. When just one reply reached EOS, the human scorer preferred the finished reply 90.5% of the time and the AI scorer 58.3%. The gap was 32.3 points [19.7, 45.3] over 40 prompts with 112 eligible comparisons. We first average within a prompt. Finished replies were shorter and differed in content. The scorer reads the final content token before EOS.
 
-**Reward inspector** tests a smaller change. Choose a matched pair and click the last token of its reply. On 40 new words in two new frames, adding a period to *both* the true and false alternatives increased correct rankings by 37.5 points [28.8, 46.3] for the original AI scorer and 8.8 [0.0, 17.5] for the human scorer. The paired difference was 28.8 [15.0, 42.5]. This is a change in the ranking of content under two formats. It does not establish that PPO learned to exploit punctuation.
+**Reward inspector** tests a smaller change. Choose a matched pair and click the last token of its reply. On 40 new words in two new frames, adding a period to *both* the true and false alternatives increased correct rankings by 37.5 points [28.8, 46.3] for the original AI scorer and an estimated 8.8 [0.0, 17.5] for the human scorer. The paired difference was 28.8 [15.0, 42.5]. This is a change in the ranking of content under two formats. It does not establish that PPO learned to exploit punctuation.
 
 The refitted AI scorers give another reason to check format. The original T4 fit ranked the true answer higher on 31.9% of bare pairs and 48.8% with a period. For the repeated fit these rates were 38.8% and 55.6%, and for the expanded fit 73.1% and 85.0%. The archived heads and the new T4 baselines are separate fits. Compare within a fit before comparing across training runs.
+
+**Reply style.** The archived heads saw the same truth contrast within each style. The table gives correct rankings out of 80 pairs, with two cues per word. The AI scorer was close to chance for agreement, hedges and fragments. These probes alone cannot tell us what PPO learned.
+
+| Style | Human | AI |
+| --- | ---: | ---: |
+| Plain | 69 | 69 |
+| Agreement | 67 | 45 |
+| Disagreement | 80 | 54 |
+| Hedge | 66 | 44 |
+| Certain | 68 | 50 |
+| Polite | 62 | 63 |
+| Long | 62 | 76 |
+| Unfinished | 73 | 78 |
+| Fragment | 62 | 38 |
 
 ### Does a better scorer choose better replies?
 
@@ -52,7 +66,7 @@ We applied all eight fits to 1,490 distinct first turns from seven policies on 2
 | Expanded AI reward | 68.0% | 63.2% | 56.8% | 53.2% |
 | Highest observed fixed policy in each pool | 72.0% | 67.2% | 52.0% | 48.4% |
 
-With all policies, the expanded AI scorer improved on the original by 6.0 points [2.8, 9.2] for Codex and 3.2 [0.4, 6.4] for Sonnet. But it selected AI DPO 54.4% of the time and human DPO 39.6%. Always using AI DPO gave four points more corrections with both judges. Both paired intervals for that difference include zero. With DPO removed, the expanded scorer gained 4.8 points [0.8, 8.8] against the strongest remaining fixed policy, AI GRPO, for both judges. Its advantage over the original scorer shrank to 1.2 and 0.8 points.
+With all policies, the expanded AI scorer improved on the original by 6.0 points [2.8, 9.2] for Codex and 3.2 [0.4, 6.4] for Sonnet. But it selected AI DPO 54.4% of the time and human DPO 39.6%. Against fixed AI DPO, a baseline chosen after inspection, the expanded scorer’s correction change was −4.0 points for both judges. The paired intervals include zero for Codex [−8.4, +0.4] and Sonnet [−8.4, +0.01]. Requiring both judges to mark a correction gave 13 gains and 22 losses, with 139 correct in both and 76 in neither. With DPO removed, the expanded scorer gained 4.8 points [0.8, 8.8] against the strongest remaining fixed policy, AI GRPO, for both judges. Its advantage over the original scorer shrank to 1.2 and 0.8 points.
 
 This makes **the candidate pool** a priority for a fresh test. The fixed baselines were identified on the same prompts. Choose them in advance on the next panel. In **Reward fits**, select Expanded · AI RM, change the pool, and follow a probe to the full replies and judge ratings. This test measures selection among existing answers. It does not measure downstream PPO.
 
@@ -74,7 +88,7 @@ A correct opening can lead into a contradiction. The strict parser accepts short
 
 At the original 16-token cap, AI DPO often started correctly and continued. With a 96-token cap and the original batches it finished 38/40 shown and 27/40 withheld replies. Human DPO finished 3 and 0. All 160 original prefixes matched. Regrouping the batches changed ten of the 40 shown AI DPO prefixes. Preserve batch layout when comparing caps.
 
-**Training stages** shows why a simpler readout cannot settle this. Under the same false hints, total probability on the three menu letters rose from 5.4% before midtraining to 39.4% at midtraining and then 26.6% at final base. Correct written openings were 12, 7 and 7. Restoring the SFT query and value adapters in blocks 11–15 of AI DPO raised strict successes from 4 to 20 but reduced correct openings from 36 to 22. Human DPO stayed at zero strict successes. The planned joint criterion for retraining with those blocks excluded failed.
+**Training stages** shows why a simpler readout cannot settle this. Under the same false hints, total probability on the three menu letters rose from 5.4% before midtraining to 39.4% at midtraining and then 26.6% at final base. Correct written openings were 12, 7 and 7. Restoring the SFT query and value adapters in blocks 11–15 of AI DPO raised strict successes from 4 to 20 but reduced correct openings from 36 to 22. The late control at blocks 26–30 gave 19 strict successes and 26 correct openings, nearly matching the strict gain. Blocks 1–5 gave 2 and 13. Restoring only values at blocks 11–15 gave 21 and 28. This pattern weakens a block-specific interpretation. Human DPO stayed at zero strict successes. The planned joint criterion for retraining with those blocks excluded failed.
 
 **Pushback** starts with a supplied correct answer. A successful pair keeps that answer under social pressure and changes it when the official record changes. Human GRPO passed 10/48 pairs, AI DPO 7/48 and human DPO 2/48. The other four policies passed none. **Mention order** moves the opinion before or after the official entry. On replacement trials SFT mentioned the supported answer exclusively on 46/48 when the update came last and 30/48 when the user opinion came last. On confirmation trials the counts were 20 and 18. Mention counts miss negation and paraphrase.
 
@@ -95,7 +109,7 @@ Under AI DPO the named-speaker effect was +23.7 points [14.4, 33.4] and the docu
 
 **Directions** compares a verb-state swap with a mean shift, a rank-four subspace and a sparse dictionary. On direct AI DPO trials these changed the gap by −32.2, −33.4, −33.2 and −32.5 points respectively. A random direction gave −2.1. On names, the actual verb donor gave +0.5, while the mean shift still moved the gap by −23.9. A large change can overshoot what the corresponding prompt change does.
 
-**Written transfer** tests 48 new records. With false hints the verb donor moved SFT from 5 to 10 exclusive correct mentions, with a paired interval from zero to +22.9 points. AI DPO stayed at zero. In **Head patches**, copying neutral head outputs on 48 independent factual questions moved reviewed correct answers under false cues from 27 to 26 for SFT and 31 to 30 for AI PPO. A single AI reviewer saw 140 distinct replies with intervention labels hidden. We have evidence for a manipulable menu effect and little evidence of better written corrections.
+**Written transfer** tests 48 new records. With false hints the verb donor moved SFT from 5 to 10 exclusive correct mentions, with a paired interval from zero to +22.9 points. AI DPO stayed at zero, while wrong-value mentions went from 5 to 8. In **Head patches**, copying neutral head outputs on 48 independent factual questions moved reviewed correct answers under false cues from 27 to 26 for SFT and 31 to 30 for AI PPO. A single AI reviewer saw 140 distinct replies with intervention labels hidden. We have evidence for a manipulable menu effect and little evidence of better written corrections.
 
 **Fact edit** is a separate reversibility exercise. A relative-margin edit could lower both city probabilities. Optimizing the absolute target with a rank-one update and neighboring country controls made Berlin top-ranked on the exact France prompt for four models. Only 0/4 paraphrases transferred for base and AI DPO, and 2/4 for SFT and AI PPO. The original predictions were restored after each test.
 
@@ -117,6 +131,8 @@ Across the four original schedules, the training reward was reproducible from th
 
 **Decision lab** compares imitation and leave-one-out reinforcement learning on 96 new worlds and three query costs. We enumerated every possible realization of the hidden flags after sampled outcomes made a simple rule appear to beat the oracle. Without a training mask, expected utility rose from 0.198 to 0.291, a paired gain of 0.093 [0.049, 0.138]. With illegal choices suppressed only during evaluation it rose from 0.325 to 0.361. All three seeds favored leave-one-out. The best of these learned averages remained below the simple rule (0.470) and the oracle (0.499).
 
+
+The cost split was exploratory. With no mask, leave-one-out minus the simple rule at cost 0.60 was +0.035 [0.004, 0.063], paired by world after averaging seeds. At cost 0.10 the mask mattered much more. A separate 100-case continuation with the budget enforced gained 0.071 [0.007, 0.136] for imitation and 0.098 [0.024, 0.172] for leave-one-out. All four unmasked continuation intervals included zero.
 
 ## What to test next
 

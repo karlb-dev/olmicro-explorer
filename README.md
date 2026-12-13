@@ -1,6 +1,8 @@
 # Olmicro Explorer
 
-**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Research notes](https://karlb-dev.github.io/olmicro-explorer/research.html) · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+
+[Round 3 study plan](docs/ROUND3.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
