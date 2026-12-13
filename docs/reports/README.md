@@ -1,20 +1,19 @@
 # Do higher rewards mean better answers?
 
-[Read the 25-page PDF](report.pdf) · [LaTeX source](report.tex) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Study protocols](../RESEARCH.md)
+[Read the 35-page PDF](report.pdf) · [LaTeX source](report.tex) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Study protocols](../RESEARCH.md)
 
-The [matched replications](../REPLICATIONS_RESULTS.md) extend the PDF on new weights. The [roadmap](../LAB_ROADMAP.md) lists the next tests and decision points.
+The [matched replications](../REPLICATIONS_RESULTS.md) and [Methods lab](../METHOD_LAB.md) extend the comparison on new weights, summarized on page 29. The [Answer lab](../ANSWER_LAB.md) examines rewards, written answers and attention heads. See the [roadmap](../LAB_ROADMAP.md) for open questions.
 
-This second research checkpoint covers the Olmicro 2.7B and 275M results available on December 13, 2026. The first checkpoint's training and behavior comparisons now sit alongside the follow-up reward fits, speaker interventions, written tests and policy replications. Open the downloaded PDF in a reader to navigate by bookmark and launch individual studies from the page footers. The three-bar mark returns to the contents.
+This expanded research report and learning guide pairs self-contained background theory (hybrid Gated DeltaNet + full-attention architecture, LoRA, SFT, Bradley--Terry reward models, DPO derivation, PPO/GRPO/RLOO, statistical evaluation, and mechanistic interpretability) with the audited December 13, 2026 Olmicro 2.7B and 275M checkpoint results, a full architecture and screen map of the Olmicro Explorer app, hands-on commands, and a desk glossary. Open the downloaded PDF in a reader to navigate by bookmark and launch individual studies from the page footers. The three-bar mark returns to the contents.
 
-| Pages | Question |
+| Pages | Topic |
 | --- | --- |
-| 1–5 | What can the model architecture, shared training setup and objectives tell us? |
-| 6–8 | Did the policies correct more misconceptions, shift likelihoods or increase reward? |
-| 9–11 | Do distinct examples beat repeated updates? Which replies did the scorer choose? |
-| 12–15 | What happens when we change the speaker, answer format or available evidence? |
-| 16–19 | Which behaviors can we read, change and transfer across contexts? |
-| 20–22 | Do the policy effects replicate? When does enforcing a budget help? |
-| 23–25 | What can you investigate in the Explorer, and which experiments should come next? |
+| 1–2 | Executive summary, reading paths and full contents |
+| 3–11 | **Part I · Foundations & Theory:** Residual stream, Gated DeltaNet & LoRA, experiment tree, SFT/Bradley--Terry, DPO derivation, PPO/GRPO/RLOO, statistical methodology, logit lens/probes and causal patching/SAEs |
+| 12–17 | **Part II · Preference Training & Rewards:** 250 misconceptions, held-out pairs, PPO replay, eight reward fits, last-token shortcuts and best-of-pool selection |
+| 18–25 | **Part III · Speakers, Format & Mechanisms:** Speaker identity, answer format, written evidence, SQuAD 2.0 answerability, pressure across stages, tokens/probes/weights, block-20 speaker paths and intervention transfer |
+| 26–29 | **Part IV · Replication, Decisions & Live Extensions:** 275M seed replication, budgeted decisions, exact expected utility and matched replications and mechanistic controls |
+| 30–35 | **Explorer App & Reference:** 14-screen app map, hands-on CLI workflow, five guided investigations, desk glossary, proposed experiments, reproducibility and curated further reading |
 
 ## Rebuild the PDF
 
@@ -42,6 +41,6 @@ git archive "$snapshot" \
 python3 docs/reports/audit.py "$site"
 ```
 
-If you already have the matching [offline site](../REPRODUCE.md#from-github-to-an-offline-site), pass its directory to [audit.py](audit.py) directly. Run the script from this checkout to reassemble the split experiment tabs of a newer [public rebuild](../explorer/README.md#rebuild-the-public-research-explorer). The script checks the four SHA-256 digests and selected results on pages 1, 9, 10, 11, 14, 18, 20 and 22. It runs locally without model weights, private conversations or judge calls.
+If you already have the matching [offline site](../REPRODUCE.md#from-github-to-an-offline-site), pass its directory to [audit.py](audit.py) directly. Run the script from this checkout to reassemble the split experiment tabs of a newer [public rebuild](../explorer/README.md#rebuild-the-public-research-explorer). The script checks the four SHA-256 digests and selected results on pages 1, 15, 16, 17, 20, 24, 26 and 28. It runs locally without model weights, private conversations or judge calls.
 
-Two additional analyses also appear in the updated research notes. Page 11 tracks joint correction gains and losses from individual policy scores, splitting credit across tied slots. Page 22 averages the saved expected utilities by price across matched cases and seeds. The public export contains summary accuracy for the reserved preference pairs. The audit checks those totals and uses the stored expectations for decision cases. It does not rescore private pairs, replay training, recalculate every interval or parse the typeset tables.
+Two additional analyses also appear in the updated research notes. Page 17 tracks joint correction gains and losses from individual policy scores, splitting credit across tied slots. Page 28 averages the saved expected utilities by price across matched cases and seeds. The public export contains summary accuracy for the reserved preference pairs. The audit checks those totals and uses the stored expectations for decision cases. It does not rescore private pairs, replay training, recalculate every interval or parse the typeset tables.
