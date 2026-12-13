@@ -1,5 +1,8 @@
 # HH comparison on an existing Colab L4
 
+For a fresh VM, follow the [Git checkout and reproduction guide](REPRODUCE.md). The instructions below document the original uploaded workspace.
+
+
 ## Reuse the saved models
 
 The [follow-up guide](FOLLOWUP.md) covers the two new 275M evidence adapters, the 3B restoration study and both offline audits. The current recovery catalog includes these results. Rebuild the explorers from the saved data without repeating training or judging.

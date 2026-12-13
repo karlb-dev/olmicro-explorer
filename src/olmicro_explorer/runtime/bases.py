@@ -27,25 +27,29 @@ def copy_checked(src, dst, expected):
         tmp.unlink(missing_ok=True)
 
 
-def stage(store, cache, offline=False):
+def stage(store, cache, offline=False, *, sizes=None):
     from huggingface_hub import hf_hub_download
 
     for size, item in json.loads((HERE / "bases.json").read_text()).items():
+        if sizes is not None and size not in sizes:
+            continue
         repo, rev = item["repo"], item["revision"]
         remote = store / "models" / "base" / size / rev
         local = cache / ("models--" + repo.replace("/", "--")) / "snapshots" / rev
         for name, expected in item["files"].items():
             backup = remote / name
             target = local / name
+            if offline and target.is_file() and sha(target) == expected:
+                continue
             if backup.exists():
-                if target.is_file() and sha(target) == expected:
+                if not offline and target.is_file() and sha(target) == expected:
                     continue
                 print("Restore", size, name, flush=True)
                 copy_checked(backup, target, expected)
                 continue
+            if offline:
+                raise FileNotFoundError(backup)
             if not target.is_file():
-                if offline:
-                    raise FileNotFoundError(backup)
                 print("Fetch", size, name, flush=True)
                 hf_hub_download(repo, name, revision=rev, cache_dir=cache, token=False)
             if sha(target) != expected:

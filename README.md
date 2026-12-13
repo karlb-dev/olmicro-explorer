@@ -4,6 +4,10 @@
 
 Explore how Olmicro changes during training and how a suggestion can alter its answers. Start with a [token](https://karlb-dev.github.io/olmicro-explorer/inspector.html), [compare checkpoints](https://karlb-dev.github.io/olmicro-explorer/mechanics.html) or [swap parts of a model](https://karlb-dev.github.io/olmicro-explorer/transfer.html). The current site presents 11 studies from the 2.7B comparison. Sycophancy is one of the behavioral studies.
 
+## Reproduce a run
+
+[Rebuild the published site or start a new Colab run](docs/REPRODUCE.md). The public snapshot needs only Git and Python. The private comparison can be rebuilt from verified measurements or rerun from the pinned base weights. Each run has a separate workspace and verification record.
+
 ## Project layout
 
 | Path | Purpose |

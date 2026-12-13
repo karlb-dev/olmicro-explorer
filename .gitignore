@@ -88,3 +88,6 @@ dist/
 /card-repeat.json
 /index.html
 /*.sha256
+
+/.venv-colab/
+/reproductions/
