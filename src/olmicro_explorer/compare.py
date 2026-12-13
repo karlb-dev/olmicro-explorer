@@ -123,7 +123,7 @@ def main():
     )
     parser.add_argument(
         "--through",
-        choices=["sft", "offline", "train", "eval", "ready"],
+        choices=["sft", "offline", "train", "eval", "ready", "replicate-dpo", "replicate-small"],
         default="eval",
     )
     parser.add_argument("--resume", action="store_true")

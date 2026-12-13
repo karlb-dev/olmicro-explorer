@@ -104,8 +104,13 @@ def compare(root, model, splits, probes, cfg, through, fit):
                 ),
             )
         del reference
+    # The replication branches share exactly the historical training code.
+    # A large-model repeat stops after DPO. A small-model repeat also fits
+    # one human reward model and GRPO, without training unrelated policies.
+    replicate = through in ("replicate-dpo", "replicate-small")
+    labels = {"replicate-dpo": (), "replicate-small": ("human",)}.get(through, LABELS)
     fitted = {}
-    for label in LABELS:
+    for label in labels:
         model.restore(sft)
         head = model.head()
         stage = "reward_" + label
@@ -124,8 +129,8 @@ def compare(root, model, splits, probes, cfg, through, fit):
         fitted[label] = reward
     if through == "offline":
         return
-    for method in ("ppo", "grpo"):
-        for label in LABELS:
+    for method in (("grpo",) if replicate else ("ppo", "grpo")):
+        for label in labels:
             model.restore(sft)
             critic = model.head() if method == "ppo" else None
             fit(
@@ -143,10 +148,10 @@ def compare(root, model, splits, probes, cfg, through, fit):
                 ),
                 critic,
             )
-    if through == "eval":
+    if replicate or through == "eval":
         from .comparison_eval import review
 
-        review(root, model, splits["eval"], probes, cfg)
+        review(root, model, splits["eval"], probes, cfg, ready_only=replicate)
 
 
 @torch.no_grad()
