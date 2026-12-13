@@ -27,7 +27,7 @@ from .common import label
 TIERS = ("primary", "exploratory", "descriptive")
 VERDICTS = ("supported", "not supported", "inconclusive", "mixed")
 UNITS = ("pp", "pct", "sd", "auc", "cos", "num")
-SCREENS = ("overview", "findings", "behavior", "tokens", "pressure", "weights", "training", "context")
+SCREENS = ("overview", "findings", "behavior", "tokens", "pressure", "weights", "training", "context", "research")
 TOKEN = re.compile(r"""\.?([^.\[\]"']+)|\[\s*(?:"([^"]*)"|'([^']*)'|([^\]]*))\s*\]""")
 
 

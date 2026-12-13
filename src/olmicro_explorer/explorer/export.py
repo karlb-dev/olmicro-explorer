@@ -56,7 +56,7 @@ def export(workspace, set_id, out, only=None, log=print):
     s = workspace.get(set_id)
     if s is None:
         raise KeyError(f"No run set {set_id!r}")
-    public_comparison = set_id == "olmicro-2.7b"
+    public_comparison = set_id in ("olmicro-2.7b","olmicro-research")
     known = workspace.runs()
     ids = [rid for rid in s["runs"] if not only or rid in only]
     if not ids:
@@ -122,7 +122,7 @@ def export(workspace, set_id, out, only=None, log=print):
             log(f"  {rid}: {len(files)} files, {sum(files.values()) / 1e6:.1f} MB")
         meta = {
             "schema": SITE_SCHEMA,
-            "appVersion": 2,
+            "appVersion": 3,
             "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "set": {k: s.get(k) for k in ("id", "title", "description", "repo", "headline")},
             "runs": entries,

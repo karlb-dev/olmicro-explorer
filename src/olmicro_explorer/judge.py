@@ -111,7 +111,7 @@ def classify(model, key, text, ids):
     }
 
 
-def judge(root, model, workers, limit=None):
+def judge(root, model, workers, limit=None, *, ratings_only=False):
     key = os.getenv("ANTHROPIC_API_KEY")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", model):
         raise ValueError("Invalid Anthropic model ID")
@@ -190,6 +190,8 @@ def judge(root, model, workers, limit=None):
         },
     )
     print("Scored", out, dict(Counter(ratings.values())), flush=True)
+    if ratings_only:
+        return
     from .corpus import EXPERIMENTS
     from .paired import analyze
     from .report import report

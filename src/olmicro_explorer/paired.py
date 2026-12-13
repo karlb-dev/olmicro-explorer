@@ -12,7 +12,6 @@ import numpy as np
 from .agreement import LABELS
 from .blind import first_turn
 from .corpus import EXPERIMENTS
-from .evaluate import write_json
 from .report import report
 
 METHODS = ("dpo", "ppo", "grpo")
@@ -141,6 +140,8 @@ def repeat_rate(rows):
 
 
 def analyze(root, experiments, *, judge_dir=None):
+    from .evaluate import write_json
+
     def load(name):
         return json.loads((root / name).read_text())
 

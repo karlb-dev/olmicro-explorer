@@ -160,3 +160,32 @@ With Google Chrome installed, skip the browser download and use
 `CHROME_CHANNEL=chrome python -m tests.browser_explorer`. The browser checks open
 a saved site directly from disk and at a project URL on a local HTTP server. A separate
 loopback server exercises live updates. The full experiment suite needs the project dependencies in the root README.
+
+## Rebuild the public research Explorer
+
+The two-run set is [olmicro-research](../../runsets/olmicro-research.json). It inherits the 27 first-checkpoint claims from the historical one-run set and adds checks against both sizes. All 38 claims must match. With Python 3.13, Git and a clean checkout, run the following from the repository root. The commands write a local site. Deployment is a separate action.
+
+```sh
+python -m pip install 'numpy>=2,<3' 'markdown-it-py>=3,<5'
+export PYTHONPATH=src
+git fetch --no-tags --depth=1 origin 907cc8df7230aec578f47ac82901ee528d2b6cea
+python scripts/publish_explorer.py /tmp/olmicro-study
+python scripts/check_report_links.py /tmp/olmicro-study
+python -m olmicro_explorer.pages check /tmp/olmicro-study
+```
+
+Skip the fetch when that object is already in the clone. To use an existing checkout of the reviewed Pages artifact, pass its root with `--snapshot`. Use a new output directory. The builder preserves legacy URLs, uses the current web app and notes, records the source commit, and splits each research pack into on-demand tab files. The checker reconstructs the packs and compares their SHA-256 digests with the original release, including any fields shared by several tabs. The report also includes the [round 3 results](../ROUND3_RESULTS.md) and a shared **Compare experiments** screen with nine tabs. See [the study plan](../ROUND3.md) for what was measured again. This route rebuilds the presentation from published measurements. It does not train models.
+
+### Private runs
+
+To regenerate the two original packs from private experiment outputs, first restore the two original run directories and the reserved comparison panel. Keep raw text, credentials, weights and keys outside Git. With the training environment and `PYTHONPATH=src` active, use the following steps.
+
+```sh
+python -m olmicro_explorer.studies.pack "$results" alignment/runs/colab-3b/seed-1337 --reserve "$reserve"
+python -m olmicro_explorer.studies.pack "$results" alignment/runs/comparison-275m --small
+olexp findings olmicro-research
+olexp export olmicro-research /tmp/my-study
+python scripts/research_report.py /tmp/my-study
+```
+
+The private export follows the local data. New measurements require a new registry and a separate release review before publication.

@@ -1,0 +1,75 @@
+"""Resolve the checkpoint's TeX and Markdown routes against a generated site."""
+
+import argparse
+import html
+import json
+import re
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from olmicro_explorer.explorer.provenance import PACKS
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+BIG, SMALL = PACKS
+
+
+def tex_routes(src):
+    src = src.partition(r"\begin{document}")[2].replace(r"\&", "&").replace(r"\_", "_")
+    for name, text in re.findall(
+        r"\\(bigview|classic|little|lab|mini)\{([^}]+)\}", src
+    ):
+        rid = SMALL if name in ("little", "mini") else BIG
+        if name in ("classic", "little"):
+            yield f"studies/{rid}/{text}.html"
+        else:
+            suffix = text if name == "bigview" else "research?tab=" + text
+            yield f"#/{rid}/{suffix}"
+
+
+def check(root):
+    catalogs = {
+        rid: json.loads((root / "data" / rid / "catalog.json").read_bytes())
+        for rid in PACKS
+    }
+    links = list(tex_routes((DOCS / "reports/report.tex").read_text()))
+    if not links:
+        raise ValueError("No TeX routes found")
+    for src in (DOCS / "RESEARCH_RESULTS.md", root / "research.html"):
+        links += re.findall(r'#/[^\s"<>)]+', html.unescape(src.read_text()))
+    for link in links:
+        if link.startswith("studies/"):
+            if not (root / link).is_file():
+                raise ValueError(f"Missing classic page {link}")
+            continue
+        path = urlsplit(link[1:])
+        rid, name = path.path.lstrip("/").split("/")
+        catalog = catalogs[rid]
+        mods = {m["id"]: m for m in catalog["modules"] if m["state"] == "built"}
+        if name != "studies" and name not in mods:
+            raise ValueError(f"Missing screen {link}")
+        for tab in parse_qs(path.query, keep_blank_values=True).get("tab", []):
+            if name == "compare":
+                if (
+                    tab not in catalog.get("comparisons", {})
+                    or "compare" not in mods[name]["files"]
+                ):
+                    raise ValueError(f"Unknown comparison tab {link}")
+            elif name == "pressure":
+                if tab not in ("effect", "lens") or (
+                    tab == "lens"
+                    and not any(f.startswith("lens-") for f in mods[name]["files"])
+                ):
+                    raise ValueError(f"Missing pressure tab {link}")
+            elif (
+                name != "research"
+                or tab not in catalog["experiments"]
+                or "research-" + tab not in mods[name]["files"]
+            ):
+                raise ValueError(f"Unknown tab {link}")
+    print(f"Verified {len(links)} report links, {len(set(links))} distinct")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    check(p.parse_args().root)

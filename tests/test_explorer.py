@@ -123,6 +123,35 @@ class RunTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in found], ["single", "sweep--seed-1", "sweep--seed-2"])
         self.assertEqual(found[1]["rel"], "sweep/seed-1")
 
+    def test_drive_sync_bursts(self):
+        root = make_run(self.root / "sync", done=("sft",), running=("dpo_human",))
+        app = server.Explorer(Workspace(self.root, roots=[self.root]), interval=0)
+        app.poll()
+        events = app.subscribe()
+        self.addCleanup(app.unsubscribe, events)
+        before = app.file("sync", "training")
+
+        def burst(path, text):
+            path.write_text(text)
+            app.poll()
+            event = events.get_nowait()
+            self.assertEqual((event["type"],event["id"]),("run","sync"))
+            return event["status"]
+
+        file = root / "dpo_human" / "metrics.jsonl"
+        prefix = file.read_text()
+        part = prefix + '{"step":17, "loss":'
+        self.assertEqual(burst(file, part)["phase"], "training")
+        self.assertIsNotNone(app.file("sync","training"))
+        self.assertEqual(burst(file, part + '0.4}\n')["phase"], "training")
+        self.assertNotEqual(app.file("sync", "training"), before)
+        complete = file.with_name("complete.json")
+        self.assertEqual(burst(complete, '{"updates":17}')["phase"], "evaluating")
+        self.assertEqual(burst(root/"summary.json",'{"sft":{},"dpo_human":{}}')["phase"], "complete")
+        self.assertFalse(json.loads(app.file("sync","status"))["files"]["index.html"])
+        app.poll()
+        self.assertTrue(events.empty())
+
     def test_status_phases(self):
         done = runs.status(make_run(self.root / "done"))
         self.assertEqual(done["phase"], "evaluating")  # all stages trained, no summary yet

@@ -1,12 +1,20 @@
 # Olmicro Explorer
 
-**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Research notes](https://karlb-dev.github.io/olmicro-explorer/research.html) · [2.7B findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
+
+**[Round 3 results](docs/ROUND3_RESULTS.md)** · [Round 3 study plan](docs/ROUND3.md) · [Lab roadmap](docs/LAB_ROADMAP.md) · [Rebuild the comparison site](docs/explorer/README.md#rebuild-the-public-research-explorer)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
 The supervised model agrees. Both versions trained with direct preference optimization (DPO) give the correct capital, Brasília. [Compare the replies under prompt #165](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/behavior?sel=165&show=pair) and see how two independent judges scored them.
 
 Olmicro Explorer is a browser lab for studying how preference training changes AI2’s language models. Compare seven versions of **Olmicro 2.7B** on the same prompts, inspect the tokens they generated, and follow a prediction through 30 transformer blocks. The public app uses saved measurements, so you can explore without a GPU, model download or API key.
+
+## Do the changes repeat?
+
+In [two new L4 replications](docs/ROUND3_RESULTS.md), DPO changed endorsement in opposite directions. Both reviewers saw fewer endorsements at 2.7B and more at 275M for both sources of preference labels. The smaller model's GRPO responses often became shorter and harder to classify. In a separate reward-model test, two changes to the prompt each worked well on their own but caused errors together.
+
+Open **Compare experiments** in the [reproducible build](docs/explorer/README.md#rebuild-the-public-research-explorer) to switch seeds and judges, inspect which replies changed labels, and test whether high scores transfer to different wordings. Its nine tabs also cover training dynamics, interventions and query costs.
 
 ## Experiment lab
 

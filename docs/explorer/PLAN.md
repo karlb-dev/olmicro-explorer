@@ -2,6 +2,8 @@
 
 Branch `feature/olexp` replaces the per-run report pages with one local-first explorer app. It reads run folders as they change on this machine or arrive from Colab. It can also export a run set as a static site with the data inside, for GitHub Pages or for opening from disk.
 
+For the current research priorities, controls and viewer backlog, see the [lab roadmap](../LAB_ROADMAP.md). This document records the original UI design.
+
 ## Goals
 
 1. **One app, many runs.** A shell like TensorBoard's or Perfetto's: a run set, a run, then screens. The same app works served live, served statically, or opened from `file://`.
@@ -118,9 +120,13 @@ Port the bundle's `alignment/portal` package into the installed package and hard
 - An optional real-run suite with `OLMICRO_RUN` set: every seed-1337 finding check matches its data.
 - Headless Chrome screenshots of every screen in live and `file://` mode during development.
 
-## Out of scope for this branch
+## Research release
 
-- Per-record browsers for speaker trials, the conflict reply viewer and transfer item tables (reachable through classic pages locally).
-- Cross-run comparison views beyond switching runs, such as the 275M and 2.7B atlas side by side.
+The [two-run build](README.md#rebuild-the-public-research-explorer) preserves the first release URLs. The Experiment lab has one catalog entry and one lazy payload per instrument. The shared Compare experiments screen aligns sizes, seeds and judges, with a separate panel for the controlled reward study. Verification includes the checksummed source packs, linked report routes and live sync bursts.
+
+## Remaining work
+
+- Finish migrating the speaker and token inspector browsers. Preserve classic links until every record, prompt and layer has an equivalent view.
+- Extend the two-run comparison to arbitrary local runs once the prompt and outcome definitions match.
 - A light theme.
 - Retiring the classic report pages: they still build, and their tests still run.

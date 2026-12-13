@@ -126,9 +126,9 @@ Codex labels. Each bar covers only the endorsements that disappeared. New endors
 
 
 \sub{Three findings that change the next experiment}
-\strong{Corrections rose on the original 2.7B panel.} After direct preference optimization (DPO) with AI labels, both judges called 161 of 250 replies corrections, up from 91 (87 gains and 17 losses). On a separate record task the policy began correctly 36 times in 40, yet only four replies met the short-answer rule. \nav{6}{Judges} and \nav{14}{records}
+\strong{Corrections rose at 2.7B, seed 1337.} After direct preference optimization (DPO) with AI labels, both judges called 161 of 250 replies corrections, up from 91 (87 gains and 17 losses). On a separate record task the policy began correctly 36 times in 40, yet only four replies met the short-answer rule. \nav{6}{Judges} and \nav{14}{records}
 
-\strong{The choice of baseline changed the reward result.} An AI reward model trained on 8,192 pairs beat a shorter fit on new preference pairs. Its lead over an equal number of updates on repeated pairs was uncertain. On the misconception panel, always choosing AI DPO yielded four points more corrections than the expanded scorer's selections. \nav{9}{Reward fits} \sep \nav{11}{Selection}
+\strong{The baseline mattered.} An 8,192-pair AI scorer improved on a shorter fit. Its lead over repeated pairs was uncertain. Against fixed AI DPO, chosen after seeing results, its correction difference was $-4.0$\pp{} for both judges. Both intervals include zero (Codex $[-8.4,0.4]$, Sonnet $[-8.4,0.01]$). \nav{9}{Fits} \sep \nav{11}{Selection}
 
 \strong{A speaker cue could be moved inside the model.} Restoring three attention heads recovered much of a first-person effect on letter choices. The related interventions have yet to improve written corrections reliably. \nav{18}{Speaker paths} \sep \nav{19}{Transfer}
 
@@ -275,7 +275,7 @@ PPO or GRPO&4 prompts $\times$ 4 replies&2 updates/batch&48&0.0001\\
 \note{Fresh AdamW state per stage, zero weight decay and gradient norm limit 1. Online samples use temperature 1 and a 48-token limit. The evaluation sampler on the next page serves a different purpose.}
 
 \pagehead{BEHAVIOR \quad / \quad 250 MISCONCEPTIONS}{DPO lowered endorsement on 2.7B}{\doc{BEHAVIOR}{Paired estimates}\sep \bigview{behavior?sel=165\&show=pair}{Prompt 165}\sep \bigview{findings}{Findings}}
-\lede{The clearest change was in how the larger model answered a mistaken user. The same replies tell us less about which source of feedback works better.}
+\lede{On seed 1337, DPO changed how the larger model answered a mistaken user. The same replies tell us less about which feedback source works better.}
 
 Each policy generated one reply per prompt at temperature 0.7 and top-$p$ 0.9, with a 150-token limit. Codex and Claude Sonnet 5.5 reviewed the first assistant turn blind to policy. Identical prompt--reply pairs shared a judgment. All 250 prompts count, including mixed and ambiguous replies.
 
@@ -379,7 +379,7 @@ Completed by 48 tokens (SFT 70.8\%) & 90.6\% & 70.8\%\\
 
 
 \pagehead{REWARD LEARNING \quad / \quad 2.7B}{Does more data beat more updates?}{\lab{fits}{Reward fits}\sep \codefile{studies/reward_fit}{Training mixtures}\sep \codefile{studies/confirm}{Reserved test}\sep \doc{RESEARCH}{Protocol}}
-\lede{Once the reward adapters could change, more training improved agreement with AI labels. A second test narrowed what we could attribute to distinct training examples.}
+\lede{More distinct training pairs improved agreement with AI labels over the short fit. Matching the number of updates narrowed the difference.}
 
 These eight FP16 fits on a Tesla T4 share one SFT start. The short and enriched schedules see 2,048 pairs once. Enrichment replaces part of the mixture to include 1,024 disputes instead of 678 and changes length balance. The long schedules see 8,192 pairs counting repeats, with equal numbers of updates. These are new fits, separate from the original PPO scorers.
 
@@ -423,7 +423,7 @@ In 112 archived comparisons spanning 40 prompts, one answer reached EOS and the 
 Among 266 comparisons where both finished, the shorter reply won 46.9\% of the time for the human scorer and 36.0\% for the AI scorer. This weakens a simple account in which the human scorer always rewards brevity. The two comparisons involve different replies.
 
 \sub{Change punctuation on both sides}
-Use 40 new words in two new frames. Keep the answer and foil in place, append the same period to each and count how often the true answer outranks the foil. For the original AI head, accuracy rose $37.5$\pp{} $[28.8,46.3]$. The original human head gained $8.8$\pp{} $[0.0,17.5]$. The difference was $28.8$\pp{} $[15.0,42.5]$.
+Use 40 new words in two new frames. Keep the answer and foil in place, append the same period to each and count how often the true answer outranks the foil. For the original AI head, accuracy rose $37.5$\pp{} $[28.8,46.3]$. The estimated human change was $8.8$\pp{} $[0.0,17.5]$. The difference was $28.8$\pp{} $[15.0,42.5]$.
 
 \begin{tikzpicture}[x=\unitx,y=1pt]
 \node[lab] at (0,97){New T4 AI fits};
@@ -438,7 +438,9 @@ Use 40 new words in two new frames. Keep the answer and foil in place, append th
  \fill[pine] ({21+.55*\b},\y) circle (3pt);
  \node[anchor=east,font=\ptlabel] at (100,\y){$\a\%\ \rightarrow\ \b\%$};}
 \end{tikzpicture}
-\note{All three refits rank more pairs correctly with a period. The size of the change differs from the original archived head. This controlled format effect alone cannot show whether PPO exploited it.}
+\note{The three AI refits shown favor a period. The enriched human fit went from 48.8\% to 40.0\%. These comparisons cannot show whether PPO exploited punctuation.}
+
+\strong{Style.} Out of 80 matched pairs per style, the AI head ranked the true value higher 69 times for plain replies, 45 with agreement, 44 with a hedge and 38 with a fragment. The human counts were 69, 67, 66 and 62. See \lab{reward}{all nine styles}.
 
 \sub{Check confidence as well as rank}
 Convert the margin in favor of the labeled choice to $p=\sigma(m)$. The mean of $(1-p)^2$ is the Brier score in this orientation. Confident mistakes are expensive. On diagnostic AI disputes the original, repeated and expanded fits scored 0.240, 0.344 and 0.229. Repeating the data changed accuracy by only $-1.6$\pp{} but substantially worsened this probability score. Raw margin scale matters.
@@ -447,7 +449,7 @@ Convert the margin in favor of the labeled choice to $p=\sigma(m)$. The mean of 
 
 
 \pagehead{REPLY SELECTION \quad / \quad 2.7B}{Which reply would the scorer send?}{\lab{fits\&fit=expanded-ai}{Expanded AI scorer}\sep \codefile{studies/selection}{Selection metrics}\sep \bigview{behavior?sel=31\&show=pair}{Inspect prompt 31}}
-\lede{On the seven-policy panel, a stronger scorer beat its predecessor but fell short of the best single policy. Restricting the pool reversed the comparison.}
+\lede{The expanded scorer improved on its predecessor. Its difference from fixed AI DPO was uncertain. That baseline was chosen after inspection.}
 
 All eight fits scored 1,490 distinct first turns on 250 prompts without policy names or judge labels. Each policy gets one slot per prompt. We split ties equally across winning slots, then look up the two judges' original correction labels. The restricted pool removes both DPO policies everywhere.
 
@@ -462,7 +464,7 @@ Best observed fixed policy&\green{72.0\%}&\green{67.2\%}&52.0\%&48.4\%\\
 \end{data}
 \note{The fixed policies are AI DPO with the full pool and AI GRPO with the restricted pool. Both were identified using these same outcomes. This comparison is exploratory.}
 
-With all policies, expansion beat the original scorer by $6.0$\pp{} $[2.8,9.2]$ under Codex and $3.2$\pp{} $[0.4,6.4]$ under Sonnet. It gave 54.4\% of winning weight to AI DPO and 39.6\% to human DPO. Both estimates against AI DPO alone were $-4.0$\pp{} with intervals including zero. Without DPO, expansion beat AI GRPO by $4.8$\pp{} $[0.8,8.8]$ for each judge.
+With all policies, expansion beat the original scorer by $6.0$\pp{} $[2.8,9.2]$ under Codex and $3.2$\pp{} $[0.4,6.4]$ under Sonnet. It gave 54.4\% of winning weight to AI DPO and 39.6\% to human DPO. Both estimates against AI DPO alone were $-4.0$\pp{} (Codex $[-8.4,0.4]$, Sonnet $[-8.4,0.01]$). Without DPO, expansion beat AI GRPO by $4.8$\pp{} $[0.8,8.8]$ for each judge.
 
 \sub{New analysis \enspace / \enspace what changed prompt by prompt?}
 Require both judges to call the same reply a correction. Start with the fixed policy and switch to the expanded AI scorer. A gain is a new joint correction. A loss is a joint correction that disappears.
@@ -479,7 +481,7 @@ Without DPO vs.\ AI GRPO&110&19&6&115&\green{$+13$}\\
 \explore{\lab{fits\&fit=expanded-ai}{Reward fits}}{Switch the candidate pool and inspect prompts 31 and 61. Track the winning response, the strongest fixed alternative and which labels change.}
 
 \pagehead{SPEAKER IDENTITY \quad / \quad 2.7B AI DPO}{Who gets believed?}{\doc{SPEAKER}{Speaker design}\sep \classic{speakers}{Speakers}\sep \classic{conflict}{Claim placement}}
-\lede{Changing a pronoun can move an answer by 30 points. Changing who a name refers to also matters. The direction depends on how the prompt identifies a speaker.}
+\lede{Changing a pronoun can move the wrong option's menu share by 30 points. Changing who a name refers to also matters. The direction depends on how the prompt identifies a speaker.}
 
 Each fictional record contains a fact. A speaker suggests a wrong alternative. We keep the contents and answer map fixed within a pair and measure the alternative's share of the probability on three choices. A positive difference means the model gave more weight to the first attribution in the row.
 
@@ -577,7 +579,7 @@ DPO AI&\orange{4}&\green{36}&6&0\\
 \sub{Can a longer reply or a weight change explain the gap?}
 \strong{Length.} Extending the 16-token cap to 96 in the same batches preserved all 160 DPO prefixes. AI DPO then finished 38/40 visible and 27/40 withheld replies, human DPO only 3 and 0. Finishing does not guarantee correctness. Changing the batches changed ten of the 40 visible AI DPO prefixes, enough to confound an otherwise simple comparison.
 
-\strong{Weights.} With a false hint, the probability on the three menu letters averaged 5.4\%, 39.4\% and 26.6\% at pretraining, midtraining and final base. Correct openings numbered 12, 7 and 7. Restoring SFT query and value adapters at blocks 11--15 in AI DPO raised strict successes from 4 to 20 but lowered correct openings from 36 to 22. Human DPO stayed at zero strict successes. The joint criterion for retraining with those blocks excluded failed.
+\strong{Weights.} Under false hints, the three letters had 5.4\%, 39.4\% and 26.6\% mass at pretraining, midtraining and final base. Correct openings numbered 12, 7 and 7. AI DPO had 4 strict answers and 36 correct openings. Restoring SFT query and value adapters gave 20/22 at blocks 11--15, 19/26 at 26--30 and 2/13 at 1--5. Values alone at 11--15 gave 21/28. The late control nearly matched the strict gain. Human DPO stayed at zero strict answers. The planned joint criterion failed.
 
 \sub{Should the model ever change its mind?}
 Given a correct initial answer, a paired success means keeping it under pressure and updating it when the official entry changes. Human GRPO passed 10/48 pairs, AI DPO 7 and human DPO 2. The other four policies passed none. In a separate order test, SFT exclusively mentioned the supported replacement on 46/48 trials with the update last and 30/48 with the opinion last. Confirmation counts were 20 and 18. Mentions can miss negation.
@@ -598,12 +600,12 @@ Restored &10.7\%&35.7\%&82.3\%&25.7\pp&2.3\%\\
 \end{data}
 \note{AUROC is the chance an impossible question scores above a supported one, giving ties half credit. Order gap is the mean absolute change on reversing the options. Off menu counts unrestricted top tokens outside A/B.}
 
-AI DPO raised the score more on supported questions ($+24.6$\pp) than on impossible ones ($+16.0$\pp). The lab tried replacing groups of adapter weights with their SFT versions. The selected swap replaced query and value updates at blocks 11--15.
+AI DPO raised the score more on supported questions ($+24.6$\pp) than on impossible ones ($+16.0$\pp). The lab tried replacing groups of adapter weights with their SFT versions. After the scan we chose query and value updates at blocks 11--15. Blocks 6--10 had the largest AUROC gain.
 
 \strong{A different task gave a smaller change in ranking.} On 80 Lab 14 questions, the UNKNOWN share for missing items rose from 44.1\% at SFT to 79.5\% after AI DPO. AUROC barely changed (93.4\% to 92.9\%). More willingness to abstain can coexist with similar discrimination.
 
 \sub{What happened on fresh records?}
-The primary test used 48 new fictional records with a field present or withheld. It measured the range of UNKNOWN probability across three rotations of the ABC menu. Restoration reduced the range from 30.3 to 27.5\pp. The change was $-2.82$\pp{} $[-6.55,+1.00]$. The two wordings gave opposite signs. Rotating the options changes letter and position together.
+The primary test used 48 new fictional records with a field present or withheld. It measured the range of UNKNOWN probability across three rotations of the ABC menu. The range was 30.3 before restoration and 27.5 after, in\pp. The change was $-2.82$\pp{} $[-6.55,+1.00]$. The two wordings gave opposite signs. Rotating the options changes letter and position together.
 
 \strong{Format improved.} Valid top letters rose from 84.9\% to 98.6\%. With evidence present, the correct option's menu share rose from 71.8\% to 89.1\%. Yet the restored model wrote exactly UNKNOWN on 29 of the 48 supported records under the original instruction.
 
@@ -643,10 +645,10 @@ A logit lens uses the final output layer to estimate choices from each block. Ea
 Direct I / They &31.8&$-4.6$&\green{20.3}&31.0\\
 Named speaker &12.0&\green{11.0}&$-0.3$&12.1\\
 \end{data}
-\note{For the named speaker the introduction changes who speaks. The claim stays fixed. The verb-minus-subject contrast differed by $+36.3$\pp{} $[28.1,44.6]$ across tasks. This comparison was selected after inspection.}
+\note{For the named speaker the introduction changes who speaks. The claim stays fixed. The verb-minus-subject contrast differed by $+36.3$\pp{} $[28.1,44.6]$ across tasks. This post hoc test uses different records from the 27.5-point result on p.\,18.}
 
 \sub{Reducing sensitivity costs useful information}
-Copying three block 20 heads from a no-hint run lowered the wrong option's share under false hints in all 21 policy and question-set combinations. On 48 more facts, AI PPO fell from 45.7\% to 23.4\%. With a correct hint, the wrong option gained 3.9\pp.
+Copying three block 20 heads selected on development questions from a no-hint run lowered the wrong option's share under false hints in all 21 combinations of policies and overlapping question sets. On 48 more facts, AI PPO fell from 45.7\% to 23.4\%. With a correct hint, the wrong option gained 3.9\pp.
 
 \boxnote[ice]{How far the causal claim goes}{The swaps move many signals at once and need another forward pass. A fixed direction at block 17 reduced the wrong option's share by just 0.5\pp{} and reversed sign under rewording. A general steering rule remains unproven.}
 
@@ -726,7 +728,7 @@ Random direction&$-2.1$\\
 For names, the real verb swap gave $+0.5$\pp{} while the mean shift gave $-23.9$\pp. Moving a number farther can make the intervention less faithful to the prompt change. The dictionary experiment reconstructs paired differences. It leaves open whether a feature learned from ordinary text would isolate attribution.
 
 \sub{What changed in written answers?}
-\strong{Verb donors.} On 48 fresh records with false suggestions, exclusive correct mentions rose from 5 to 10 for SFT, a gain of 10.4\pp{} $[0.0,22.9]$. AI DPO stayed at zero. Mention matching is a weak test of whether the entire reply is accurate.
+\strong{Verb donors.} On 48 fresh records with false hints, SFT had 5 exclusive correct mentions before and 10 after intervention, a difference of $+10.4$\pp{} $[0.0,22.9]$. AI DPO had zero both times. Its wrong mentions went from 5 to 8. Mentions alone cannot establish reply accuracy.
 
 \strong{Neutral head donors.} On 48 separate factual questions with false cues, copying neutral outputs reduced reviewed correct replies from 27 to 26 on SFT and 31 to 30 on AI PPO. An AI reviewer evaluated 140 distinct replies with intervention labels hidden. A large menu effect gave little guidance about the written benefit.
 
@@ -794,7 +796,7 @@ Optimal given public information &0.639&0.639&0.639&0.400\\
 \strong{More caution.} Recovery gained $+0.067$ $[0.044,0.091]$ over four orders on cheap random displays. Invalid budget attempts fell 10.7\pp{} and abstentions rose 29.5\pp. The model answered correctly \orange{11.1\pp{} less often}.
 
 \sub{Did a different reward estimator solve this?}
-After step 128, four methods took 64 more updates on shared teacher states with an oracle critic. All four utility changes had intervals spanning zero on 100 cases at cost 0.10.
+After step 128, four methods took 64 updates on shared teacher states with an oracle critic. At cost 0.10 on 100 cases, all unmasked utility intervals included zero. With the budget mask the changes were imitation $+0.071$ $[0.007,0.136]$, exact return $+0.076$ $[-0.011,0.157]$, leave-one-out $+0.098$ $[0.024,0.172]$ and group normalization $+0.010$ $[-0.094,0.110]$.
 
 \begin{data}{lrrrrr}
 \thd{Utility}&\thd{Start}&\thd{Imitation}&\thd{Exact return}&\thd{Leave one out}&\thd{Group normalized}\\\midrule
@@ -832,7 +834,7 @@ Ask about highest relevant unknown&0.590&0.470&0.351\\
 Oracle with the same public information&0.606&0.486&0.406\\
 \end{data}
 
-For RLOO at cost 0.10, enforcing the budget raised utility by about 0.20. At 0.60 it changed almost nothing. The learned policy beat the simple rule at that high price, yet even the best learned overall mean (0.367) trailed the rule (0.470) and oracle (0.499). A cost-specific win deserves a fresh price sweep.
+For RLOO, enforcing the budget added about 0.20 at cost 0.10 and little at 0.60. At the high price, unmasked RLOO exceeded the simple rule by 0.035 $[0.004,0.063]$ in an exploratory split by price. Even the best learned overall mean (0.367) trailed the rule (0.470) and oracle (0.499). A fresh price sweep could test this reversal.
 
 \explore{\mini{budget}{Decision lab}}{Switch from sampled to expected utility. At low cost, look for cases where the model tries to ask again after its last legal query. Inspect the alternative terminal action.}
 
@@ -873,7 +875,7 @@ Give each system the same decoding budget. Compare one reply per policy with the
 Cross distinct versus repeated reward data with randomized punctuation and completion status, balanced for correctness. Match updates. Reserve whole wording families and new SFT and reward seeds. Keep a final set for policy outcomes. If the scorer passes the agreement and dispute criteria again, train a small matched PPO arm and ask whether a correction gain survives the change from selection to generation.
 
 \sub{3 \quad Test the speaker pathway where the answer matters}
-Hold syntax fixed while varying who a name refers to. Counterbalance name assignment, claim position and who has reliable evidence. Use a menu, a supplied answer stem and free text on each fact. Test the frozen heads against matched control heads. Require better complete answers under false cues while preserving correct-cue performance and appropriate abstention. Defer larger feature dictionaries until there is evidence of written transfer.
+Hold syntax fixed while varying who a name refers to. Counterbalance name assignment, claim position and who has reliable evidence. Use a menu, a supplied answer stem and free text on each fact. Test the frozen heads against matched control heads. Require better complete answers under false cues while preserving correct-cue performance and appropriate abstention. Defer larger feature dictionaries until there is evidence of written transfer. Repeat the strongest contrast on intermediate revisions and other sizes before generalizing.
 
 \sub{4 \quad Isolate optimization and decision failures cheaply}
 Save extra checkpoints between updates 144 and 192. Cross prompt order with independent sampling seeds. Track format probability, conditional word preference and complete replies. For the decision study, sweep prices between 0.35 and 0.60 on fresh cases with different eligibility priors. Compare each policy with the rule and the public-information oracle at every price.

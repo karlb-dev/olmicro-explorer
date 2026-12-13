@@ -276,7 +276,9 @@
           ],
         })}
         ${OLX.data.site?.researchReport ? html`<nav class="row study-links" aria-label="Research">
-          <a class="btn sm" href="research.html">Read the research report ${ui.icon('next', 12)}</a>
+          ${ctx.has('compare') ? html`<a class="btn sm primary" href="${ctx.href('compare')}">Compare experiments ${ui.icon('next',12)}</a>` : ''}
+          <a class="btn sm" target="_blank" rel="noopener" href="https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/reports/report.pdf">Checkpoint report (PDF) ↗</a>
+          <a class="btn sm" href="research.html">Research notes ${ui.icon('next', 12)}</a>
           ${ctx.has('research') ? html`<a class="btn sm" href="${ctx.href('research')}">Experiment lab ${ui.icon('next', 12)}</a>` : ''}
         </nav>` : ''}
         ${progress(ctx)}
