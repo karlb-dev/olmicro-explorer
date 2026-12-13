@@ -132,12 +132,24 @@ def main():
     p.add_argument("run", type=Path)
     p.add_argument("--against", type=Path)
     p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--studies",
+        action="store_true",
+        help="Report additional study differences separately",
+    )
     args = p.parse_args()
+    if args.studies and not args.against:
+        p.error("--studies requires --against")
     result = validate(args.run)
     print(f"Verified {result['updates']} updates and {result['replies']} replies")
     if args.against:
         result["differences"] = compare(result, validate(args.against))
         print("Changed checks", result["differences"])
+    if args.studies:
+        from .study_comparison import compare_studies
+
+        result["studies"] = compare_studies(args.run, args.against)
+        print(json.dumps(result["studies"], indent=2))
     if args.out:
         write(args.out, result)
     if result.get("differences"):

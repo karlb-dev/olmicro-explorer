@@ -75,10 +75,10 @@ cd /content/olmicro-explorer
 rel=alignment/runs/colab-3b/seed-1337
 PYTHONPATH=src .venv-colab/bin/python -m olmicro_explorer.runtime.validation \
   "/content/run-1337/$rel" --against "/content/reference/$rel" \
-  --out /content/comparison.json
+  --studies --out /content/comparison.json
 ```
 
-This strict check covers the training manifest, stage metrics and prompt order, adapters and heads, held-out measurements, first-token scores, generated text and reward and cue scores. Timing varies. Blind review IDs are randomly shuffled, so the validator reconstructs the policy, prompt and sample join. Any changed check is listed and returns a nonzero exit status. Results can change across GPU types, package versions or seeds. This check is for the core comparison. Each additional study has its own inputs and provenance checks.
+This strict check covers the training manifest, stage metrics and prompt order, adapters and heads, held-out measurements, first-token scores, generated text and reward and cue scores. Timing varies. Blind review IDs are randomly shuffled, so the validator reconstructs the policy, prompt and sample join. Any changed check is listed and returns a nonzero exit status. Results can change across GPU types, package versions or seeds. The exit code checks the core comparison. The optional `--studies` section separately reports exact equality of layer measurements, saved arrays and extended reward scores. It compares the card and answerability tasks by policy and presentation, keeping a transition into or out of a tie separate from a reversal between unique winners. These checks use probabilities conditional on the listed options. They do not test which token would win over the full vocabulary. Cross-device study differences are reported in the JSON and do not change the core exit code.
 
 ## Reconstruct private inputs
 

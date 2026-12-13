@@ -165,6 +165,21 @@ class Replay(unittest.TestCase):
             )
             self.assertTrue((root / "campaign").is_dir())
 
+    def test_reading_comparison_separates_ties(self):
+        import numpy as np
+
+        from olmicro_explorer.runtime.study_comparison import choices
+
+        a = np.array([[0.4, 0.6], [0.3, 0.7], [0.5, 0.5], [0.5, 0.5], [0.6, 0.4]])
+        b = np.array([[0.7, 0.3], [0.4, 0.6], [0.5, 0.5], [0.6, 0.4], [0.5, 0.5]])
+        result = choices(a, b)
+        self.assertEqual(result["untied"], 2)
+        self.assertEqual(result["reversals"], 1)
+        self.assertEqual(result["tie_transitions"], 2)
+        self.assertEqual(result["tied_both"], 1)
+        with self.assertRaises(ValueError):
+            choices(a, b[:2])
+
     def test_update_inventory_and_differences(self):
         from dataclasses import asdict
 
