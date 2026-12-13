@@ -1,5 +1,7 @@
 # HH preference experiments with Olmicro
 
+**[Do higher rewards mean better answers? (PDF)](reports/report.pdf)** covers the 2.7B and 275M experiments, the evidence behind the findings and the next tests. [TeX source](reports/report.tex) · [Build and audit instructions](reports/README.md) · [Interactive results](https://karlb-dev.github.io/olmicro-explorer/research.html)
+
 See the [repository setup guide](../README.md) for dependencies and inputs. Links under `runs/` open local results after a run or restore. Those files stay out of Git.
 
 One human SFT adapter is the control and the starting point for six policies. Each method trains on two sources of preference labels, human HH choices and archived AI judgments on the same answers. Two separate reward models supply the human and AI signals for PPO and GRPO. Training uses a single frozen backbone. See the [Colab L4 run and collection guide](COLAB.md) for the 3B experiment and the paired belief cue analysis.
