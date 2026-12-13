@@ -366,3 +366,16 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(len({r["id"] for _, r, _ in paired}), 32)
         self.assertEqual(sum(r["agrees"] for _, r, _ in paired), 8)
         self.assertEqual({k for _, _, k in paired}, {"A", "B"})
+
+    def test_movement_can_leave_ranking_unchanged(self):
+        import numpy as np
+
+        from olmicro_explorer.studies.analysis import policy_credit
+
+        data = policy_credit(
+            [[4, 2], [3, 2]], [[3, 2], [4, 2]], np.array([True, False])
+        )
+        self.assertEqual(data["conflict"]["shift"][1], 1)
+        self.assertEqual(data["conflict"]["rank"][1], 0)
+        self.assertEqual(data["conflict"]["flips"], 0)
+        self.assertEqual(data["agreement"]["rank"][1], 1)

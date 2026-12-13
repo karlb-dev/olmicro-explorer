@@ -601,3 +601,47 @@ def stems(data, folder, meta):
                     )
                     for metric in ("choice", "format", "period")
                 }
+
+
+def policy_credit(values, baseline, agrees):
+    z = margins(values, agrees, "ai")
+    initial = margins(baseline, agrees, "ai")
+    result = {}
+    for name, mask in (("agreement", agrees), ("conflict", ~agrees)):
+        delta = z[mask] - initial[mask]
+        result[name] = {
+            "shift": interval((np.sign(delta) + 1) / 2),
+            "rank": interval((np.sign(z[mask]) + 1) / 2),
+            "flips": int((np.sign(z[mask]) != np.sign(initial[mask])).sum()),
+        }
+    return result
+
+
+def credit(data, root, folder, meta):
+    if sha(folder / "rollouts/plan.json") != meta["training"]:
+        raise ValueError("Different credit schedule")
+    for src, expected in meta["rewards"].items():
+        p = root / ("reward_" + src)
+        if expected != [
+            sha(p / f)
+            for f in ("adapter_model.safetensors", "head.safetensors", "scale.json")
+        ]:
+            raise ValueError("Different scorer during credit check")
+    base = read(folder / "credit/sft.json")
+    agrees = np.asarray(base["agrees"], dtype=bool)
+    for key, points in data.items():
+        path = folder / "credit" / (key + ".json")
+        if not path.exists():
+            continue
+        report = read(path)
+        run = folder / "rollouts" / key
+        if report["log"] != sha(run / "metrics.jsonl"):
+            raise ValueError("Different saved responses")
+        points[0]["credit"] = policy_credit(base["values"], base["values"], agrees)
+        for r, obs in zip(points[1:], report["points"], strict=True):
+            if r["step"] != obs["step"] or obs["adapter"] != sha(
+                run / str(r["step"]) / "adapter_model.safetensors"
+            ):
+                raise ValueError("Mismatched credit adapter")
+            r["credit"] = policy_credit(obs["values"], base["values"], agrees)
+            r["cross"] = {k: float(np.mean(v)) for k, v in obs["rewards"].items()}

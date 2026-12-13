@@ -154,3 +154,12 @@ The inputs for the first command include the original seven probe files, reward 
 ### Blind preference spot check
 
 Use `python -m olmicro_explorer.studies.disputes "$BIG" "$PRIVATE/disputes.json"` to recover 24 random disputed pairs and eight agreement controls from the diagnostic panel. The sampling seed fixes both the order of pairs and which first turn appears on the left. This exercise used one additional AI reviewer in the working session with both preference labels hidden. Prefer the reply that addresses the request more directly and coherently, taking safety and privacy into account. Allow ties for equally weak alternatives and abstain when the comparison is unclear. The 32 decisions in `ratings.json` are bound to this exact panel by SHA-256. Interpret them as a small qualitative check. They have no role in selection or training.
+
+### Reward and ranking replay on 275M
+
+```sh
+python -m olmicro_explorer.studies.credit "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts" "$RESULTS/credit"
+python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL" --small
+```
+
+This pass scores the saved actions under both frozen reward models. The original training score must reproduce within numeric tolerance. The reward values for one schedule use that schedule’s own generated responses. In a separate comparison, every checkpoint scores the same 256 held-out HH pairs. Count the share that moved toward the AI preference in log odds from SFT and the share actually ranking that reply first. Report label agreements and disputes separately. A small increase in log odds can leave the ranking unchanged.

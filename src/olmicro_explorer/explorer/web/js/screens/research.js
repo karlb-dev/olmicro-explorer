@@ -310,6 +310,26 @@
   }
 
 
+  function credit(ctx,d,keys,point,selected,armName) {
+    const usable=keys.filter(k=>d.rollouts[k].every(p=>p.credit));
+    if (!usable.length) return '';
+    const stratum=pick(['conflict','agreement'],ctx.state.creditSet);
+    const steps=d.rollouts[usable[0]].map(p=>String(p.step));
+    const step=String(point.step);
+    const n=d.rollouts[usable[0]][0].credit[stratum].rank[0];
+    return ui.card({title:'Does training change the ranking of unseen answers?',
+      sub:n+' held-out pairs · choose a checkpoint to compare the same prompts across policies. On disputed labels the AI and human targets are opposite.',
+      actions:tabs('creditSet',['conflict','agreement'],stratum),
+      body:html`<div class="stack"><div class="lab-line"><span>Updates · 0 is SFT</span>${tabs('update',steps,step)}</div>
+        ${table(['Schedule','Human RM','AI RM','Toward AI','95% interval','AI ranks first','Rank changes'],usable.map(k=>{
+          const r=d.rollouts[k].find(p=>p.step===point.step), c=r.credit[stratum], ci=c.shift;
+          return [keyButton('runArm',k,armName(k),selected),num(r.cross?.human),num(r.cross?.ai),
+            r.step?bar(ci[1]):'—',r.step?pct(ci[2])+' to '+pct(ci[3]):'—',bar(c.rank[1],'better'),c.flips+' / '+n];
+        }))}</div>`,
+      note:'Both scorers see the exact sampled training answers in the preceding block, in their own training standard deviations. “Toward AI” counts held-out sequence log odds that moved toward the AI preference relative to SFT. “AI ranks first” counts actual wins. Ties receive half credit and changes to or from a tie count as rank changes.'});
+  }
+
+
   function rollouts(ctx,d) {
     const st=ctx.state, keys=Object.keys(d.rollouts), selected=pick(keys,st.runArm);
     const data=d.rollouts[selected], point=data.find(r=>String(r.step)===st.update)||data.at(-1);
@@ -331,6 +351,7 @@
          const a=d.rollouts[k].at(-1);
          return [keyButton('runArm',k,armName(k),selected),a.distinct,num(a.reward),a.kl.toFixed(3),pct(a.end),...metrics(a).map(pct)];
        })),note:'The repeated schedule uses new samples from the same prompts. The unique schedule draws disjoint prompts in the later blocks. Reward and KL are training diagnostics on different batches. Compare behavior on the common probe panel.'})}
+      ${credit(ctx,d,keys,point,selected,armName)}
       ${replications(ctx,d)}
       ${ui.card({title:armName(selected)+' over time',sub:'Each row is one block of training followed by the same greedy probes. Select a checkpoint to inspect its replies.',
        body:table(['Updates','Reward','KL','Tokens','Ended','Clipped',...cols],data.map(r=>[keyButton('update',String(r.step),name(r),String(point.step)),num(r.reward),r.kl?.toFixed(3)||'—',num(r.length),pct(r.end),pct(r.clipped),...metrics(r).map(pct)])),
@@ -679,7 +700,7 @@
 
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts,written};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
-    repMetric:'',wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
+    creditSet:'',repMetric:'',wordBank:'',repSeed:'',repStep:'',repCase:'',runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     rater:'',candidates:'',probeId:'',stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};

@@ -222,6 +222,9 @@ def collect(root, folder, small=False):
                 root, folder / "rollouts", out["plans"]["rollouts"]
             )
             if data:
+                if (folder / "credit/sft.json").exists():
+                    plan("credit")
+                    analysis.credit(data, root, folder, out["plans"]["credit"])
                 out["rollouts"] = data
         if (folder / "seeds/plan.json").is_file():
             plan("seeds")
