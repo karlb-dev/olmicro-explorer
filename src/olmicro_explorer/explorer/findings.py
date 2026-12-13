@@ -105,7 +105,9 @@ def evaluate(check, modules):
 
 
 def tolerance(unit):
-    return 0.06 if unit in ("auc", "cos", "sd") else 0.11
+    # Half of the last digit displayed in core.js, plus floating-point noise.
+    places = {"auc": 3, "cos": 3, "sd": 2}.get(unit, 1)
+    return 0.5 * 10**(-places) + 1e-12
 
 
 def validate(finding):

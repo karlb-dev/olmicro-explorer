@@ -2,12 +2,13 @@
 
 A run is a directory with manifest.json. Its state comes from files the training loop and
 the study scripts already write: <stage>/metrics.jsonl while a stage trains,
-<stage>/complete.json when it finishes, summary.json after evaluation, and one folder per
+<stage>/trained.json when training finishes, <stage>/complete.json after scoring, summary.json after evaluation, and one folder per
 study. Colab jobs started by the runtime scripts leave <job>.log, <job>.pid and <job>.exit
 beside the run folder; a local collector refreshes them, so their state shows here too.
 Nothing in this module writes to a run.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -36,25 +37,35 @@ STALLED = 900  # a running stage quiet for this long without a live job is stall
 def slug(rel):
     """'colab-3b/seed-1337' -> 'colab-3b--seed-1337' (URL- and file-name-safe)."""
     text = re.sub(r"[^A-Za-z0-9._-]+", "-", str(rel).replace(os.sep, "/").replace("/", "--")).strip("-")
-    return text or "run"
+    return text if text and text not in (".", "..") else "run"
+
+
+def discriminator(path):
+    """Distinguish equal relative paths without exporting absolute directories."""
+    return hashlib.sha256(os.fsencode(Path(path).resolve())).hexdigest()[:10]
 
 
 def discover(roots, depth=4):
     """Run directories under each root: [{id, path, root, rel}], sorted by relative path."""
     found = {}
+    roots = sorted({Path(p).expanduser().resolve() for p in roots})
     for root in roots:
-        root = Path(root).expanduser().resolve()
         if not root.is_dir():
             continue
-        prefix = "" if len(roots) == 1 else root.name + "--"
+        name = root.name
+        if sum(r.name == name for r in roots) > 1:
+            name += "-" + discriminator(root)
+        prefix = "" if len(roots) == 1 else name + "--"
         stack = [(root, 0)]
         while stack:
             folder, level = stack.pop()
             if (folder / "manifest.json").is_file() and folder != root:
                 rel = folder.relative_to(root).as_posix()
                 rid = slug(prefix + rel)
-                if rid not in found:
-                    found[rid] = {"id": rid, "path": folder, "root": root, "rel": rel}
+                if rid in found and found[rid]["path"] != folder:
+                    rid += "--" + discriminator(folder)
+                display = f"{name}/{rel}" if prefix else rel
+                found[rid] = {"id": rid, "path": folder, "root": root, "rel": display}
                 continue  # a run is a leaf; its stage folders are not runs
             if level >= depth:
                 continue
@@ -185,13 +196,15 @@ def fingerprint(path):
                     newest = max(newest, st.st_mtime_ns)
             except OSError:
                 continue
-    for p in Path(path).parent.glob("*.log"):
-        try:
-            newest = max(newest, p.stat().st_mtime_ns)
-            size += p.stat().st_size
-        except OSError:
-            pass
-    return f"{count}-{size}-{newest}"
+    markers = []
+    for p in sorted(Path(path).parent.glob("*")):
+        if p.suffix in {".log", ".pid", ".exit"}:
+            try:
+                st = p.stat()
+                markers.append((p.name, st.st_size, st.st_mtime_ns))
+            except OSError:
+                pass
+    return f"{count}-{size}-{newest}-{hash(tuple(markers))}"
 
 
 def status(path, rid=None, rel=None, include_jobs=True):
@@ -207,10 +220,13 @@ def status(path, rid=None, rel=None, include_jobs=True):
         folder = path / stage
         metrics, done = folder / "metrics.jsonl", folder / "complete.json"
         row = {"id": stage, "label": label(stage), "state": "pending", "steps": 0, "total": plan.get(stage)}
+        if not done.is_file():
+            done = folder / "trained.json"
         if done.is_file():
             info = json.loads(done.read_text(encoding="utf-8"))
             row.update(state="done", steps=info.get("updates") or _count_lines(metrics), seconds=info.get("train_seconds"))
-            newest = max(newest, done.stat().st_mtime)
+            row["updated"] = done.stat().st_mtime
+            newest = max(newest, row["updated"])
         elif metrics.is_file():
             last = _tail_json(metrics) or {}
             mtime = metrics.stat().st_mtime

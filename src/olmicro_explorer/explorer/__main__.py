@@ -72,21 +72,34 @@ def cmd_findings(args):
     s = ws.get(args.set)
     if s is None:
         sys.exit(f"No run set {args.set!r}")
+    if not s["runs"] or s.get("missing"):
+        sys.exit("Cannot recheck findings with missing runs. Check the workspace and run set paths.")
     bad = 0
+    for claim in s["findings"]:
+        if set(claim.get("runs") or []) - set(s["runs"]):
+            print(f"  {claim.get('id')}: unknown target run")
+            bad += 1
     for rid in s["runs"]:
         claims = ws.claims_for(args.set, rid)
         if not claims:
             continue
         ref = ws.runs()[rid]
-        if ref["kind"] != "run":
-            continue
-        core = build.build_core(ref["path"], rid, ref["rel"], claims)
-        rows = core.get("findings", {}).get("claims", [])
+        if ref["kind"] == "snapshot":
+            from .findings import build as check_claims
+
+            modules = {f.stem: json.loads(f.read_text()) for f in ref["path"].glob("*.json")}
+            rows = check_claims(claims, modules)["claims"]
+        else:
+            core = build.build_core(ref["path"], rid, ref["rel"], claims)
+            rows = core.get("findings", {}).get("claims", [])
+        if len(rows) != len(claims):
+            print(f"  {rid}: failed to build all findings")
+            bad += 1
         counts = {}
         for c in rows:
             st = c["checkResult"]["status"]
             counts[st] = counts.get(st, 0) + 1
-            if st in ("mismatch", "error"):
+            if st not in ("match", "unchecked"):
                 bad += 1
                 print(f"  {rid} {c['id']}: {st} stated {c['estimate']} data {c['checkResult'].get('data') or c['checkResult'].get('error')}")
         print(f"{rid}: " + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
@@ -129,31 +142,37 @@ def cmd_build(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="olexp", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--workspace", type=Path, default=WORKSPACE, help="repository root holding alignment/ and runsets/")
-    parser.add_argument("--root", type=Path, action="append", help="folder to search for runs (repeatable; default alignment/runs)")
-    parser.add_argument("--site", type=Path, action="append", help="exported site to load as saved runs (repeatable)")
-    parser.add_argument("--sets", type=Path, help="run set folder (default WORKSPACE/runsets)")
+    # Keep options on both sides of the subcommand. Merge repeatable paths.
+    shared = argparse.ArgumentParser(add_help=False, argument_default=argparse.SUPPRESS)
+    shared.add_argument("--workspace", type=Path, help="workspace holding alignment/ and runsets/")
+    shared.add_argument("--root", type=Path, action="append", help="search root for runs (repeatable)")
+    shared.add_argument("--site", type=Path, action="append", help="exported site to load (repeatable)")
+    shared.add_argument("--sets", type=Path, help="run set folder")
+    parser.add_argument("--workspace", type=Path, default=WORKSPACE)
+    parser.add_argument("--sets", type=Path)
+    parser.add_argument("--root", dest="roots_before", type=Path, action="append")
+    parser.add_argument("--site", dest="sites_before", type=Path, action="append")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("serve", help="live explorer on this machine")
+    p = sub.add_parser("serve", parents=[shared], help="live explorer on this machine")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--set", help="run set to open first")
     p.add_argument("--open", action="store_true", help="open a browser tab")
     p.set_defaults(fn=cmd_serve)
 
-    p = sub.add_parser("status", help="state of every run")
+    p = sub.add_parser("status", parents=[shared], help="state of every run")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_status)
 
-    p = sub.add_parser("sets", help="list run sets")
+    p = sub.add_parser("sets", parents=[shared], help="list run sets")
     p.set_defaults(fn=cmd_sets)
 
-    p = sub.add_parser("findings", help="recheck a run set's findings; exit 1 on a mismatch")
+    p = sub.add_parser("findings", parents=[shared], help="recheck a run set's findings; exit 1 on a mismatch")
     p.add_argument("set")
     p.set_defaults(fn=cmd_findings)
 
-    p = sub.add_parser("export", help="static site for one run set")
+    p = sub.add_parser("export", parents=[shared], help="static site for one run set")
     p.add_argument("set")
     p.add_argument("out", type=Path)
     p.add_argument("--run", action="append", help="export only these run ids (repeatable)")
@@ -163,13 +182,15 @@ def main(argv=None):
     p.add_argument("site", type=Path)
     p.set_defaults(fn=cmd_check)
 
-    p = sub.add_parser("build", help="write one run's data folder")
+    p = sub.add_parser("build", parents=[shared], help="write one run's data folder")
     p.add_argument("run", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--set", help="include this set's findings")
     p.set_defaults(fn=cmd_build)
 
     args = parser.parse_args(argv)
+    args.root = (args.roots_before or []) + getattr(args, "root", [])
+    args.site = (args.sites_before or []) + getattr(args, "site", [])
     args.fn(args)
 
 

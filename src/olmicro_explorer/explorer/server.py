@@ -43,6 +43,8 @@ class Explorer:
         self.cache = {}
         self.locks = defaultdict(threading.Lock)
         self.fps = {}
+        self.deadlines = {}
+        self.set_files = None
         self.subscribers = set()
         self.sub_lock = threading.Lock()
         self.started = time.time()
@@ -94,9 +96,10 @@ class Explorer:
             return f.read_bytes()
         e = self.entry(rid)
         core = e["core"]
-        key = (name, set_id if name in ("findings", "catalog") else None)
-        if key in e["files"]:
-            return e["files"][key]
+        # Set labels and claims change independently of the run fingerprint.
+        scoped = name in ("findings", "catalog")
+        if not scoped and name in e["files"]:
+            return e["files"][name]
         if name == "findings":
             claims = self.ws.claims_for(set_id, rid)
             if not claims:
@@ -122,7 +125,8 @@ class Explorer:
         if obj is None:
             return None
         data = dumps(obj).encode()
-        e["files"][key] = data
+        if not scoped:
+            e["files"][name] = data
         return data
 
     # ------------------------------------------------------------ events
@@ -150,27 +154,37 @@ class Explorer:
         """One watcher pass: fingerprint every run, publish what changed."""
         known = self.ws.runs(refresh=True)
         live = {rid: ref for rid, ref in known.items() if ref["kind"] == "run"}
-        first = not self.fps
-        if set(live) != set(self.fps) and not first:
+        if set(live) != set(self.fps):
             self.publish({"type": "runs", "ids": sorted(live)})
-        changed = []
-        for rid, ref in live.items():
-            try:
-                fp = runs.fingerprint(ref["path"])
-            except OSError:
-                continue
-            if self.fps.get(rid) not in (None, fp):
-                changed.append(rid)
-            self.fps[rid] = fp
-        for rid in set(self.fps) - set(live):
+        sets = [(p.name, p.stat().st_mtime_ns) for p in self.ws.set_files()]
+        if self.set_files is not None and self.set_files != sets:
+            self.publish({"type": "sets"})
+        self.set_files = sets
+        for rid in self.fps.keys() - live.keys():
             del self.fps[rid]
-            self.cache.pop(rid, None)
-        for rid in changed:
+            self.deadlines.pop(rid, None)
+            with self.locks[rid]:
+                self.cache.pop(rid, None)
+        for rid, ref in live.items():
+            now = time.time()
+            fp = runs.fingerprint(ref["path"])
+            previous = self.fps.get(rid)
+            if previous == fp and now < self.deadlines.get(rid, float("inf")):
+                continue
+            self.fps[rid] = fp
+            with self.locks[rid]:
+                self.cache.pop(rid, None)
             try:
                 st = self.status(rid)
+                deadlines = [s["updated"] + delay for s in st["stages"] if s["state"] == "running"
+                             for delay in (runs.ACTIVE, runs.STALLED)]
+                deadlines.extend(j["updated"] + runs.STALLED for j in st["jobs"] if j["state"] == "running")
+                self.deadlines[rid] = min((t for t in deadlines if t > now), default=float("inf"))
             except Exception as e:
                 st = {"id": rid, "phase": "error", "error": str(e)}
-            self.publish({"type": "run", "id": rid, "status": st, "at": time.time()})
+                self.deadlines[rid] = now + self.interval
+            if previous is not None:
+                self.publish({"type": "run", "id": rid, "status": st, "at": now})
 
     def watch(self):
         while not self._stop.wait(self.interval):

@@ -1,0 +1,123 @@
+"""Regression tests for live runs, portable run sets and public exports."""
+
+import json
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+from olmicro_explorer.explorer import build, findings, runs, server
+from olmicro_explorer.explorer.__main__ import main
+from olmicro_explorer.explorer.export import export
+from olmicro_explorer.explorer.workspace import Workspace
+from tests.test_explorer import FINDING, make_run, write_json
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.root = self.base / "alignment/runs"
+        self.ws = Workspace(self.base)
+
+    def test_same_basename_preserves_both_runs_and_cli_option_order(self):
+        other = self.base / "fresh/runs"
+        for root in (self.root, other):
+            make_run(root / "seed-1")
+        found = runs.discover([other, self.root])
+        self.assertEqual(found, runs.discover([self.root, other]))
+        self.assertEqual(len({r["id"] for r in found}), 2)
+        self.assertEqual(len({r["rel"] for r in found}), 2)
+        with patch("olmicro_explorer.explorer.server.serve") as start:
+            main(["--root", str(other), "serve", "--root", str(self.root), "--open"])
+            self.assertEqual(len(start.call_args.args[0].runs()), 2)
+
+    def test_training_markers_precede_evaluation(self):
+        path = make_run(self.root / "r", done=(), running=("sft", "dpo_human"))
+        write_json(path / "sft/trained.json", {"updates": 12})
+        self.assertEqual(
+            [s["state"] for s in runs.status(path)["stages"]], ["done", "running"]
+        )
+        write_json(path / "dpo_human/trained.json", {"updates": 12})
+        self.assertEqual(runs.status(path)["phase"], "evaluating")
+        fp = runs.fingerprint(path)
+        for marker in ("job.pid", "job.exit"):
+            (self.root / marker).write_text("1")
+            new = runs.fingerprint(path)
+            self.assertNotEqual(fp, new)
+            fp = new
+
+    def test_first_run_cache_invalidation_and_clock_transition(self):
+        ex = server.Explorer(self.ws)
+        ex.poll()
+        events = ex.subscribe()
+        path = make_run(self.root / "r", done=(), running=("sft",))
+        ex.poll()
+        self.assertEqual(events.get_nowait()["type"], "runs")
+        self.assertEqual(json.loads(ex.file("r", "status"))["phase"], "training")
+        mtime = (path / "sft/metrics.jsonl").stat().st_mtime
+        with patch.object(time, "time", return_value=mtime + runs.STALLED + 1):
+            ex.poll()
+            self.assertEqual(events.get_nowait()["status"]["phase"], "stalled")
+        write_json(path / "sft/trained.json", {"updates": 12})
+        ex.poll()
+        self.assertEqual(json.loads(ex.file("r", "status"))["phase"], "interrupted")
+
+    def test_snapshot_selection_and_colliding_site_names(self):
+        for rid in ("one", "two"):
+            make_run(self.root / rid)
+        sites = [self.base / x / "site" for x in ("a", "b")]
+        for site in sites:
+            export(self.ws, "local", site, log=lambda *_: None)
+        ws = Workspace(self.base, sites=sites)
+        saved = [rid for rid, ref in ws.runs().items() if ref["kind"] == "snapshot"]
+        self.assertEqual(len(saved), 4)
+        picked = [saved[3], saved[0]]
+        self.assertEqual(ws.save("sample", "Sample", "", picked)["runs"], picked)
+        self.assertEqual(
+            Workspace(self.base, sites=sites).get("sample")["runs"], picked
+        )
+        ws.save("sample", "Sample", "", picked[:1])
+        self.assertEqual(ws.get("sample")["runs"], picked[:1])
+
+    def test_concurrent_save_and_set_scoped_cache(self):
+        make_run(self.root / "r")
+        with ThreadPoolExecutor(4) as pool:
+            list(
+                pool.map(lambda n: self.ws.save("sample", str(n), "", ["r"]), range(8))
+            )
+        path = self.base / "runsets/sample.json"
+        ex = server.Explorer(self.ws)
+        self.assertIsNone(json.loads(ex.file("r", "catalog", "sample"))["run"]["label"])
+        obj = json.loads(path.read_text())
+        obj["runs"][0]["label"] = "Changed"
+        write_json(path, obj)
+        self.assertEqual(
+            json.loads(ex.file("r", "catalog", "sample"))["run"]["label"], "Changed"
+        )
+
+    def test_finding_precision_module_parity_and_missing_data(self):
+        claim = {
+            **FINDING,
+            "check": {"module": "status", "path": "seed"},
+            "estimate": [7],
+        }
+        path = make_run(self.root / "r")
+        core = build.build_core(path, claims=[claim])
+        self.assertEqual(
+            core["findings"]["claims"][0]["checkResult"]["status"], "match"
+        )
+        claim.update(unit="auc", estimate=[-0.005])
+        checked = findings.build([claim], {"status": {"seed": 0.050}})
+        self.assertEqual(checked["claims"][0]["checkResult"]["status"], "mismatch")
+        claim["check"]["module"] = "absent"
+        write_json(
+            self.base / "runsets/demo.json",
+            {"runs": [{"path": "alignment/runs/r"}], "findings": [claim]},
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            main(["findings", "demo", "--workspace", str(self.base)])
+        self.assertEqual(ctx.exception.code, 1)

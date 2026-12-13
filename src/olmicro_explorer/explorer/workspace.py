@@ -17,8 +17,8 @@ under the run roots and changes as runs appear.
 """
 
 import json
-import os
 import re
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -42,6 +42,7 @@ class Workspace:
         self._runs = None
         self._at = 0
         self._lock = threading.Lock()
+        self._save_lock = threading.Lock()
 
     # ------------------------------------------------------------ runs
 
@@ -52,18 +53,27 @@ class Workspace:
                 found = {}
                 for ref in runs_mod.discover(self.roots):
                     found[ref["id"]] = {**ref, "kind": "run"}
-                for site in self.sites:
-                    found.update(snapshot_runs(site))
-                for entry in self._set_entries():
+                entries = list(self._set_entries())
+                sites = set(self.sites)
+                for entry in entries:
+                    if "site" in entry:
+                        sites.add((self.base / entry["site"]).resolve())
+                        continue
                     ref = self._resolve(entry, found)
-                    if ref and ref["id"] not in found:
+                    if ref:
                         found[ref["id"]] = ref
+                for site in sorted(sites):
+                    suffix = "-" + runs_mod.discriminator(site) if sum(s.name == site.name for s in sites) > 1 else ""
+                    for rid, ref in snapshot_runs(site, suffix).items():
+                        if rid in found:
+                            rid += "--" + runs_mod.discriminator(ref["path"])
+                        found[rid] = {**ref, "id": rid}
                 self._runs = found
                 self._at = time.time()
             return dict(self._runs)
 
     def _set_entries(self):
-        for f in self._set_files():
+        for f in self.set_files():
             try:
                 yield from json.loads(f.read_text(encoding="utf-8")).get("runs", [])
             except (OSError, ValueError):
@@ -71,11 +81,6 @@ class Workspace:
 
     def _resolve(self, entry, known):
         """A run set entry -> ref; runs outside the roots get an id from their path."""
-        if "site" in entry:
-            site = (self.base / entry["site"]).resolve()
-            snaps = snapshot_runs(site)
-            known.update(snaps)
-            return None
         path = (self.base / entry["path"]).resolve()
         for ref in known.values():
             if ref["kind"] == "run" and ref["path"] == path:
@@ -86,7 +91,10 @@ class Workspace:
             rel = path.relative_to(self.base).as_posix()
         except ValueError:
             rel = path.name
-        return {"id": runs_mod.slug(rel), "kind": "run", "path": path, "root": path.parent, "rel": rel}
+        rid = runs_mod.slug(rel)
+        if rid in known:
+            rid += "--" + runs_mod.discriminator(path)
+        return {"id": rid, "kind": "run", "path": path, "root": path.parent, "rel": rel}
 
     def ids_for(self, entries):
         """Run ids for a set's entries, in order, skipping entries that are not present."""
@@ -95,7 +103,8 @@ class Workspace:
         for entry in entries:
             if "site" in entry:
                 site = (self.base / entry["site"]).resolve()
-                out += [rid for rid in snapshot_runs(site) if rid not in out]
+                out.extend(rid for rid, ref in known.items() if ref.get("site") == site
+                           and ("run" not in entry or ref["source_id"] == entry["run"]) and rid not in out)
                 continue
             ref = self._resolve(entry, known)
             if ref and ref["id"] not in out:
@@ -104,7 +113,7 @@ class Workspace:
 
     # ------------------------------------------------------------ sets
 
-    def _set_files(self):
+    def set_files(self):
         if not self.sets_dir.is_dir():
             return []
         return sorted(p for p in self.sets_dir.glob("*.json") if SET_ID.fullmatch(p.stem))
@@ -126,7 +135,7 @@ class Workspace:
                 "findings": 0,
             }
         ]
-        for f in self._set_files():
+        for f in self.set_files():
             try:
                 data = json.loads(f.read_text(encoding="utf-8"))
             except (OSError, ValueError) as e:
@@ -180,6 +189,10 @@ class Workspace:
 
     def save(self, set_id, title, description, run_ids):
         """Create or update a set's title, description and runs; findings are kept."""
+        with self._save_lock:
+            return self._save(set_id, title, description, run_ids)
+
+    def _save(self, set_id, title, description, run_ids):
         if set_id == LOCAL or not SET_ID.fullmatch(set_id or ""):
             raise ValueError("Set ids use lower-case letters, digits, '.', '_' and '-' and cannot be 'local'")
         known = self.runs(refresh=True)
@@ -195,19 +208,21 @@ class Workspace:
                 old[rid] = entry
         entries = []
         for rid in run_ids:
-            if rid in old:
-                entries.append(old[rid])
-                continue
             ref = known[rid]
             if ref["kind"] == "snapshot":
-                entries.append({"site": self._show(ref["site"])})
+                entries.append({**old.get(rid, {}), "site": self._show(ref["site"]), "run": ref["source_id"]})
             else:
-                entries.append({"path": self._show(ref["path"])})
+                entries.append(old.get(rid) or {"path": self._show(ref["path"])})
         data.update(title=title or set_id, description=description or "", runs=entries)
         data.setdefault("schema", SCHEMA)
-        tmp = f.with_name(f".{f.name}.{os.getpid()}.part")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(f)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=f.parent,
+                                         suffix=".part", delete=False) as stream:
+            tmp = Path(stream.name)
+            stream.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        try:
+            tmp.replace(f)
+        finally:
+            tmp.unlink(missing_ok=True)
         self.runs(refresh=True)
         return self.get(set_id)
 
@@ -219,7 +234,7 @@ class Workspace:
             return str(path)
 
 
-def snapshot_runs(site):
+def snapshot_runs(site, suffix=""):
     """Runs inside an exported site, as read-only refs whose data is already built."""
     site = Path(site)
     index = site / "explorer.json"
@@ -232,15 +247,18 @@ def snapshot_runs(site):
     out = {}
     for run in meta.get("runs", []):
         rid = run["id"]
+        if not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9._-]+", rid) or rid in (".", ".."):
+            continue
         data = site / "data" / rid
-        if data.is_dir():
-            sid = runs_mod.slug("saved-" + site.name + "--" + rid)
+        if data.is_dir() and data.resolve().is_relative_to(site.resolve()):
+            sid = runs_mod.slug("saved-" + site.name + suffix + "--" + rid)
             out[sid] = {
                 "id": sid,
                 "kind": "snapshot",
                 "path": data,
                 "site": site,
-                "rel": f"{site.name}/{rid}",
+                "source_id": rid,
+                "rel": f"{site.name}{suffix}/{rid}",
                 "label": f"{run.get('label') or rid} (saved {meta.get('built', '')[:10]})",
             }
     return out

@@ -65,7 +65,7 @@ def build_core(root, rid=None, rel=None, claims=None):
     out["status"] = _guard(errors, "status", lambda: runs.status(run.root, rid, rel))
     found = None
     if claims:
-        found = _guard(errors, "findings", lambda: findings_mod.build(claims, built))
+        found = _guard(errors, "findings", lambda: findings_mod.build(claims, out))
         if found:
             out["findings"] = found
     out = {k: v for k, v in out.items() if v is not None}
