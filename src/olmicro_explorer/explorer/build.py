@@ -32,6 +32,27 @@ MODULES = {
 STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context", "research")
 
 
+def research_tabs(data):
+    """Small catalog for search and navigation without loading the trial arrays."""
+    sections = {
+        "reward": ("prefix", "endings"),
+        "fits": ("fits",),
+        "replay": ("completion",),
+        "answers": ("records",),
+        "challenge": ("challenge",),
+        "order": ("recency",),
+        "development": ("development",),
+        "heads": ("patches",),
+        "paths": ("paths",),
+        "directions": ("directions",),
+        "written": ("written",),
+        "edits": ("edits",),
+        "budget": ("budget",),
+        "rollouts": ("rollouts",),
+    }
+    return [tab for tab, keys in sections.items() if any(data.get(k) for k in keys)]
+
+
 def _guard(errors, name, fn):
     try:
         return fn()
@@ -88,8 +109,9 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "examples": bool(sets),
     }
     meta = (out.get("overview") or {}).get("modules", {})
+    tabs = research_tabs(out.get("research", {}))
     if "research" in out:
-        meta["research"] = {"count": str(len(out["research"]["plans"])), "text": "Matched trials"}
+        meta["research"] = {"count": str(len(tabs)), "text": "Interactive experiments"}
     if sets:
         meta["examples"] = {"count": f"{sum(s['count'] for s in sets):,}", "text": "Individual prompts and responses"}
     files = {
@@ -108,6 +130,7 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "schema": SCHEMA,
         "examples": sets,
         "studies": details.library(details.available(run.root)),
+        "experiments": tabs,
         "run": {
             "id": rid,
             "rel": rel,

@@ -271,7 +271,7 @@
           facts: [
             { label: 'Policies', value: fmt.int(ctx.policies.length) },
             { label: 'Measures', value: fmt.int(atlasRows.length) },
-            { label: 'Studies', value: html`<a href="${ctx.href('studies')}">${fmt.int((ctx.catalog.studies || []).length)}</a>` },
+            { label: 'Studies', value: html`<a href="${ctx.href('studies')}">${fmt.int((ctx.catalog.studies || []).length + (ctx.catalog.experiments || []).length)}</a>` },
             ...(claims ? [{ label: 'Findings', value: fmt.int((claims.claims || []).length) }] : []),
           ],
         })}

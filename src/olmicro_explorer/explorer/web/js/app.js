@@ -505,7 +505,7 @@
             const active = S.runs.filter((r) => r.active && (!s || s.runs.includes(r.id))).length;
             meta = active ? html`${phaseDot('training', true)} ${active}` : String(n);
           } else if (cat && x.id === 'studies') {
-            const n = (cat.studies || []).length;
+            const n = (cat.studies || []).length + (cat.experiments || []).length;
             meta = n ? String(n) : 'none';
             if (!n) cls = 'off';
           } else if (m) {

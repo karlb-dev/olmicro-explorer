@@ -5,6 +5,25 @@
   const { html, ui } = OLX;
   const names = { reward: 'Reward inspector', replay: 'PPO replay', answers: 'Answer trials',
     heads: 'Head patches', budget: 'Decision lab', rollouts:'Rollout budget', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions', written:'Written transfer' };
+  const descriptions = {
+    reward:'Follow human and AI reward scores one token at a time. Compare punctuation, correctness and agreement.',
+    fits:'Test more data against more epochs. Inspect calibration, disagreement, length and format controls.',
+    replay:'Follow PPO rewards through training and inspect how completion affects the score.',
+    answers:'Compare written answers with a rotated menu when the evidence is visible or withheld.',
+    challenge:'Can a model resist a false correction and accept an actual update? Compare multi-turn replies.',
+    order:'Move evidence before or after the opinion and compare how often the answer changes.',
+    development:'Compare checkpoints, then restore adapter bands to test which changes affect written answers.',
+    heads:'Copy attention head outputs from a neutral prompt. Inspect the first changed token and reviewed answers.',
+    paths:'Trace a speaker cue from subject and verb states to attention heads. Compare names, pronouns and documents.',
+    directions:'Compare state swaps, mean shifts, low-rank projections and sparse features on fresh prompts.',
+    written:'Test whether a change measured on multiple choice transfers to a written response.',
+    edits:'Try a reversible rank-one fact edit. Check paraphrases and neighboring facts after changing a capital.',
+    budget:'Spend a limited query budget. Compare imitation, leave-one-out training and an oracle on identical worlds.',
+    rollouts:'Compare repeated and fresh prompts in PPO and GRPO. Track training seeds, checkpoints and individual replies.',
+  };
+  OLX.experiments = catalog => (catalog.experiments||[]).filter(tab=>names[tab]).map(tab=>({
+    tab, title:names[tab], description:descriptions[tab], group:'Experiment lab',
+  }));
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
   const avg = a => a.length ? a.reduce((s,x) => s + Number(x), 0) / a.length : null;
@@ -597,8 +616,7 @@
     defaults:defs,query:Object.keys(defs),
     render(ctx) {
       const d=ctx.data.research;
-      const tabs=Object.entries({reward:d.prefix||d.endings,fits:d.fits,replay:d.completion,answers:d.records,
-        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,written:d.written,edits:d.edits,budget:d.budget?.length,rollouts:d.rollouts}).filter(([,v])=>v).map(([k])=>k);
+      const tabs=ctx.catalog.experiments||[];
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',
