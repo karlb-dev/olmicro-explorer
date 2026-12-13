@@ -139,6 +139,14 @@
     if (ev.target.closest('a[href]') && !ev.target.closest('[data-click]')) return;
     route('data-click', ev);
   });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    // Let nested links, inputs and native buttons handle their own key events.
+    if (!ev.target.matches?.('tr[data-click][tabindex], [role="button"][data-click]:not(button):not(a)')) return;
+    ev.preventDefault();
+    route('data-click', ev);
+  });
   // Inputs pass their value, unless the spec names an argument ("pick:run-3"): then the
   // argument is passed and the handler reads the value from the element.
   const valueOf = (el, arg) => (arg !== undefined ? arg : el.type === 'checkbox' ? el.checked : el.value);

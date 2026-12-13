@@ -122,6 +122,7 @@
     const key = runId + '/' + name + (name === 'findings' || name === 'catalog' ? '@' + (setId || '') : '');
     return cache.get(key);
   };
+  D.clear = () => cache.clear();
   D.forget = function (runId) {
     for (const k of Array.from(cache.keys())) if (k.startsWith(runId + '/')) cache.delete(k);
     if (D.mode === 'file' && window.__olx) {

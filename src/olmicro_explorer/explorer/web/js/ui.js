@@ -231,7 +231,7 @@
       }
       const key = rowKey ? rowKey(r) : r.id !== undefined ? r.id : i;
       const isSel = selected !== undefined && String(selected) === String(key);
-      body.push(html`<tr data-key="${key}" class="${onRow ? 'click' : ''} ${isSel ? 'sel' : ''} ${rowCls ? rowCls(r) : ''}" ${onRow ? raw(`data-click="${OLX.esc(onRow)}:${OLX.esc(key)}"`) : ''}>
+      body.push(html`<tr data-key="${key}" class="${onRow ? 'click' : ''} ${isSel ? 'sel' : ''} ${rowCls ? rowCls(r) : ''}" ${onRow ? raw(`tabindex="0" aria-selected="${isSel}" data-click="${OLX.esc(onRow)}:${OLX.esc(key)}"`) : ''}>
         ${columns.map((c) => {
           const v = c.value ? c.value(r) : r[c.key];
           const out = c.fmt ? c.fmt(v, r) : v === null || v === undefined ? '—' : v;

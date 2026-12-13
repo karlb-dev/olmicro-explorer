@@ -117,10 +117,10 @@
     if (!runId || !name) return null;
     const f = S.files[name];
     if (f && (f.loading || !f.stale)) return f;
-    S.files[name] = { ...(f || {}), loading: true, stale: false };
+    const pending = S.files[name] = { ...(f || {}), loading: true, stale: false };
     D.file(runId, name, S.setId).then(
-      (data) => { if (S.runId === runId) { S.files[name] = { data }; schedule(); } },
-      (err) => { if (S.runId === runId) { S.files[name] = { error: err.message, code: err.status }; schedule(); } },
+      (data) => { if (S.files[name] === pending) { S.files[name] = { data }; schedule(); } },
+      (err) => { if (S.files[name] === pending) { S.files[name] = { error: err.message, code: err.status }; schedule(); } },
     );
     return S.files[name];
   }
@@ -305,23 +305,25 @@
     S.screen = scr.id;
     const d = scr.defaults || {};
     const st = (S.view[scr.id] = S.view[scr.id] || { ...d });
-    const keys = Object.keys(query);
-    keys.forEach((k) => { st[k] = coerce(query[k], d[k]); });
-    if (!keys.length && scr.query && Object.keys(urlQuery(scr)).length) {
-      history.replaceState(null, '', hrefFor(scr.id, urlQuery(scr)));
+    // A URL represents the full linkable state, including omitted defaults.
+    for (const key of scr.query || []) {
+      st[key] = Object.hasOwn(query, key) ? coerce(query[key], d[key]) : d[key];
     }
     if (changed) window.scrollTo(0, 0);
   }
+  let requestId = 0;
   async function openRun(runId) {
+    const request = ++requestId;
+    S.live.refreshing = false;
     render();
     try {
       const [cat, st] = await Promise.all([D.file(runId, 'catalog', S.setId), D.status(runId).catch(() => null)]);
-      if (S.runId !== runId) return;
+      if (S.runId !== runId || request !== requestId) return;
       S.catalog = cat;
       if (st) S.status = st;
       S.runError = null;
     } catch (e) {
-      if (S.runId === runId) S.runError = e.message;
+      if (S.runId === runId && request === requestId) S.runError = e.message;
     }
   }
 
@@ -373,11 +375,16 @@
   function queueRefresh() {
     if (refreshTimer) return;
     const wait = Math.max(600, 5000 - (Date.now() - lastRefresh));
-    refreshTimer = setTimeout(() => { refreshTimer = null; refreshRun(); }, wait);
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      if (S.live.auto) refreshRun();
+      else { S.live.pending = true; schedule(); }
+    }, wait);
   }
   async function refreshRun() {
     const runId = S.runId;
     if (!runId) return;
+    const request = ++requestId;
     lastRefresh = Date.now();
     S.live.pending = false;
     S.live.refreshing = true;
@@ -385,13 +392,14 @@
     D.forget(runId);
     try {
       const [cat, st] = await Promise.all([D.file(runId, 'catalog', S.setId), D.status(runId).catch(() => S.status)]);
-      if (S.runId !== runId) return;
+      if (S.runId !== runId || request !== requestId) return;
       S.catalog = cat;
       S.status = st;
       S.runError = null;
       Object.keys(S.files).forEach((k) => { S.files[k] = { ...S.files[k], stale: true, loading: false }; });
       ensureFiles();
     } catch (e) {
+      if (request !== requestId) return;
       if (S.runId === runId) toast('Could not refresh ' + runLabel(runId) + ': ' + e.message);
     }
     S.live.refreshing = false;
@@ -400,6 +408,7 @@
   }
   function onEvent(ev) {
     if (ev.type === 'run' && ev.status) {
+      D.forget(ev.id);
       const old = runStatus(ev.id);
       const i = S.runs.findIndex((r) => r.id === ev.id);
       if (i >= 0) S.runs[i] = { ...S.runs[i], ...ev.status };
@@ -414,10 +423,18 @@
         else S.live.pending = true;
       }
       schedule();
-    } else if (ev.type === 'runs') {
-      reloadLists().then(() => toast('The run folders changed.'));
-    } else if (ev.type === 'sets') {
-      reloadLists();
+    } else if (ev.type === 'runs' || ev.type === 'sets') {
+      D.clear();
+      reloadLists().then(() => {
+        if (ev.type === 'runs') toast('The run folders changed.');
+        if (!S.runId) return;
+        if (!runStatus(S.runId)) {
+          S.runId = S.catalog = S.status = null;
+          S.files = {};
+          location.hash = '#/runs';
+        } else if (S.live.auto) queueRefresh();
+        else { S.live.pending = true; schedule(); }
+      });
     }
   }
   function onLiveState(connected) {

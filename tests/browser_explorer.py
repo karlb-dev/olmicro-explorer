@@ -1,0 +1,103 @@
+"""Optional browser regression checks. Run with python -m tests.browser_explorer."""
+
+import os
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from olmicro_explorer.explorer import server
+from olmicro_explorer.explorer.export import export
+from olmicro_explorer.explorer.workspace import Workspace
+from tests.test_explorer import FINDING, make_run, write_json
+
+
+def wait(page, expression):
+    # Keep the site's CSP enabled, including its ban on eval().
+    deadline = time.monotonic() + 10
+    while not page.evaluate(expression):
+        if time.monotonic() > deadline:
+            raise AssertionError((expression, page.url, page.locator("main").inner_text()[:150]))
+        time.sleep(0.05)
+
+
+def check(browser, url, root=None):
+    page = browser.new_page()
+    page.set_default_timeout(9000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.goto(url + "#/r1/overview")
+    wait(page, "window.OLX?.state.catalog?.run.id === 'r1'")
+    page.evaluate("location.hash = '#/r1/overview?metric=other'")
+    wait(page, "OLX.state.view.overview.metric === 'other'")
+    page.go_back()
+    wait(page, "OLX.state.view.overview.metric === ''")
+    page.evaluate("location.hash = '#/runs'")
+    row = page.locator('tr[data-click="sel:r2"]')
+    row.press("Space")
+    expect(row).to_have_attribute("aria-selected", "true")
+    row.press("Enter")
+    expect(row).to_have_attribute("aria-selected", "false")
+    if root:
+        wait(page, "OLX.state.live.connected")
+        page.evaluate("location.hash = '#/r2/overview'")
+        wait(page, "OLX.state.catalog?.run.id === 'r2'")
+        make_run(root / "alignment/runs/r1", seed=19)
+        wait(page, "!OLX.data.peek('r1','catalog',OLX.state.setId)")
+        page.evaluate("location.hash = '#/r1/overview'")
+        wait(page, "OLX.state.catalog?.run.seed === 19")
+        page.evaluate("location.hash = '#/set/demo'")
+    page.evaluate("location.hash = '#/r1/findings'")
+    page.locator("#find-q").fill("matching")
+    expect(page.locator(".finding")).to_have_count(2)
+    page.locator("#find-q").blur()
+    page.keyboard.press("j")
+    expect(page.locator(".finding.on")).to_have_attribute("data-key", "last")
+    page.keyboard.press("k")
+    expect(page.locator(".finding.on")).to_have_attribute("data-key", "first")
+    if root:
+        save_set(root, "Updated matching finding")
+        expect(page.locator(".finding.on")).to_contain_text("Updated matching finding", timeout=12000)
+    page.close()
+    assert not errors, errors
+
+
+def save_set(root, title):
+    write_json(root / "runsets/demo.json", {
+        "title": "Demo",
+        "runs": [{"path": "alignment/runs/r1"}, {"path": "alignment/runs/r2"}],
+        "findings": [
+            {**FINDING, "id": "first", "title": title},
+            {**FINDING, "id": "hidden"},
+            {**FINDING, "id": "last", "title": "Another matching finding"},
+        ],
+    })
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        root = Path(tmp)
+        for run in ("r1", "r2"):
+            make_run(root / "alignment/runs" / run)
+        save_set(root, "First matching finding")
+        ws = Workspace(root)
+        export(ws, "demo", root / "site")
+        browser = pw.chromium.launch(channel=os.getenv("CHROME_CHANNEL"))
+        check(browser, (root / "site/index.html").as_uri())
+        httpd, explorer = server.make_server(ws, port=0, quiet=True, interval=0.2)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            check(browser, f"http://127.0.0.1:{httpd.server_address[1]}/", root)
+        finally:
+            explorer.stop()
+            httpd.shutdown()
+            httpd.server_close()
+            browser.close()
+        print("Offline and live browser checks passed.")
+
+
+if __name__ == "__main__":
+    main()

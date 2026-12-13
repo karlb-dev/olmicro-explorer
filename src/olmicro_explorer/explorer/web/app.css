@@ -30,7 +30,7 @@
   --font: "IBM Plex Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --radius: 12px;
-  --nav-w: 236px;
+  --nav-w: 264px;
   font: 14px/1.5 var(--font);
   background: var(--ground);
   color: var(--ink);

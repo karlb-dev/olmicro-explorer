@@ -114,3 +114,24 @@ The compared pair (A and B, in lavender) and the judge apply on every screen and
 - **New measure for an existing screen:** add it to the module's builder in `src/olmicro_explorer/explorer/studies.py`. Add it to the Overview atlas in `_behavior_rows`, `_pressure_rows` or `_context_rows`. Counts and labels come from the data.
 - **New module:** write `studies.<name>(run)`, returning `None` when the run lacks its inputs. Register it in `build.MODULES` and `STUDY_MODULES`, then add a screen file under `web/js/screens/`, its stylesheet under `web/css/`, and both tags in `web/index.html`. A screen registers itself with `OLX.screen({...})`; the header of `web/js/app.js` documents the fields.
 - **Tests:** `python -m unittest tests.test_explorer -v` covers the path language, findings, discovery and status, module isolation, run sets, export, the site check and the server.
+
+## Checking a change
+
+The PR workflow uses small synthetic runs. To run the same checks from the repository
+root with Python 3.13 and Node installed, use an isolated environment.
+
+```sh
+python3 -m venv .venv-check
+. .venv-check/bin/activate
+python -m pip install 'numpy>=2,<3' 'playwright>=1.50,<2'
+export PYTHONPATH=src
+find src/olmicro_explorer/explorer/web/js -name '*.js' -print0 | xargs -0 -n1 node --check
+python -m unittest tests.test_explorer tests.test_explorer_review
+python -m playwright install --only-shell chromium
+python -m tests.browser_explorer
+```
+
+With Google Chrome installed, skip the browser download and use
+`CHROME_CHANNEL=chrome python -m tests.browser_explorer`. The browser checks open
+a saved site directly from disk and start a temporary loopback server to test live
+updates. The full experiment suite needs the project dependencies in the root README.

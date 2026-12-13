@@ -105,6 +105,19 @@
     </div>`;
   }
 
+  function filterClaims(all, st) {
+    const q = st.q.trim().toLowerCase();
+    const text = (c) => [c.title, c.statement, c.metric, c.topic, c.id, (c.source || {}).doc, (c.source || {}).section].join(' ').toLowerCase();
+    const pass = (c, grid) => (grid || ((!st.tier || c.tier === st.tier) && (!st.verdict || c.verdict === st.verdict)))
+      && (!st.screen || c.screen === st.screen)
+      && (!st.check || (st.check === 'match' ? (c.checkResult || {}).status === 'match' : (c.checkResult || {}).status !== 'match'))
+      && (!q || text(c).includes(q));
+    const shown = all.filter((c) => pass(c, false));
+    const base = all.filter((c) => pass(c, true));
+    const cur = shown.find((c) => c.id === st.sel) || shown[0] || null;
+    return { shown, base, cur };
+  }
+
   OLX.screen({
     id: 'findings',
     title: 'Findings',
@@ -115,18 +128,9 @@
     render(ctx) {
       const st = ctx.state;
       const all = ctx.data.findings.claims || [];
-      const q = st.q.trim().toLowerCase();
-      const text = (c) => [c.title, c.statement, c.metric, c.topic, c.id, (c.source || {}).doc, (c.source || {}).section].join(' ').toLowerCase();
-      const pass = (c, grid) => (grid || ((!st.tier || c.tier === st.tier) && (!st.verdict || c.verdict === st.verdict)))
-        && (!st.screen || c.screen === st.screen)
-        && (!st.check || (st.check === 'match' ? (c.checkResult || {}).status === 'match' : (c.checkResult || {}).status !== 'match'))
-        && (!q || text(c).includes(q));
-      const shown = all.filter((c) => pass(c, false));
-      const base = all.filter((c) => pass(c, true));
-      const cur = all.find((c) => c.id === st.sel) || shown[0] || null;
+      const { shown, base, cur } = filterClaims(all, st);
       const checked = all.filter((c) => (c.checkResult || {}).status === 'match').length;
       const disagree = all.filter((c) => ['mismatch', 'error'].includes((c.checkResult || {}).status)).length;
-      ctx.shown = shown;
       return html`
         ${ui.head({
           title: 'Findings',
@@ -169,9 +173,10 @@
 
   function step(ctx, dir) {
     const all = (ctx.load('findings').data || {}).claims || [];
-    if (!all.length) return;
-    const i = all.findIndex((c) => c.id === ctx.state.sel);
-    const next = all[Math.max(0, Math.min(all.length - 1, (i < 0 ? 0 : i + dir)))];
+    const { shown, cur } = filterClaims(all, ctx.state);
+    if (!cur) return;
+    const i = Math.max(0, Math.min(shown.length - 1, shown.indexOf(cur) + dir));
+    const next = shown[i];
     ctx.update({ sel: next.id });
   }
 })();
