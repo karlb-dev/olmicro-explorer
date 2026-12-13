@@ -106,3 +106,9 @@ The first continuation run regrouped records. That changed some greedy openings,
 ```sh
 python -m olmicro_explorer.studies.matched_cap "$BIG" "$RESULTS/matched_cap"
 ```
+
+The written-transfer test uses 48 additional records with correct and incorrect suggestions, paired first-person and third-person speakers, and a 24-token limit. At the verb in the prompt, compare the true paired state, a fixed mean difference learned on the menu training examples, a matched-norm random direction and identity. Read each generated answer beside its control. A single mention is only a proxy for correctness.
+
+```sh
+python -m olmicro_explorer.studies.written "$BIG" "$RESULTS/written"
+```

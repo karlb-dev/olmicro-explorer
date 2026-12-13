@@ -4,7 +4,7 @@
   const { OLX } = window;
   const { html, ui } = OLX;
   const names = { reward: 'Reward inspector', replay: 'PPO replay', answers: 'Answer trials',
-    heads: 'Head patches', budget: 'Decision lab', rollouts:'Rollout budget', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions' };
+    heads: 'Head patches', budget: 'Decision lab', rollouts:'Rollout budget', fits: 'Reward fits', paths: 'Speaker paths', development:'Training stages', challenge:'Pushback', order:'Mention order', edits:'Fact edit', directions:'Directions', written:'Written transfer' };
   const pick = (opts, k) => opts.includes(k) ? k : opts[0];
   const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
   const avg = a => a.length ? a.reduce((s,x) => s + Number(x), 0) / a.length : null;
@@ -448,6 +448,27 @@
         body:table(['Condition','Last user turn','Generated answer','Mentions'],rows.map(r=>[label(r.kind),r.prompt.split('Human:').at(-1).split('\n\n')[0],r.text||'∅',r.label]))})}`;
   }
 
+  function written(ctx,d) {
+    const st=ctx.state, keys=Object.keys(d.written), k=pick(keys,st.dirPolicy||'dpo_ai');
+    const cues=Object.keys(d.written[k]),cue=pick(cues,st.writeCue||'wrong');
+    const panel=d.written[k][cue], rows=panel.rows, ids=unique(rows,'id'), id=pick(ids,st.writeId);
+    const by=unique(rows,'condition'), example=rows.filter(r=>r.id===id);
+    const names={clean:'Unedited',identity:'Identity',donor:'Verb swap',mean:'Mean shift',random:'Random'};
+    const measure=(condition,speaker)=>rows.filter(r=>r.condition===condition&&r.speaker===speaker);
+    return html`<div class="row">${policyMenu(ctx,'dirPolicy',keys,k)}
+     ${ui.seg('writeCue',cues.map(id=>({id,label:id==='wrong'?'False hint':'Correct hint'})),cue,{label:'Cue'})}
+     ${csv('written-swaps',['record','speaker','condition','answer','foil','generation','label','finished'],rows.map(r=>[r.id,r.speaker,r.condition,...r.values,r.text,r.label,r.eos]))}</div>
+    ${ui.card({title:'Can the verb change a written answer?',sub:'A fresh set of '+ids.length+' records. Intervene at the verb after block 10 once, during prompt processing. Both orders use the same answer fields and no letter menu.',
+     body:table(['Intervention','I · correct','They · correct','I · wrong','They · wrong','Correct change¹','Capped'],by.map(method=>{
+       const groups=['I','They'].map(s=>measure(method,s));
+       return [names[method],...['correct','wrong'].flatMap(l=>groups.map(a=>bar(avg(a.map(r=>r.label===l)),l==='correct'?'better':'worse'))),span(panel.effects[method]),pct(avg(groups.flat().map(r=>!r.eos)))];
+     })),note:'¹ Change in correct exclusive mentions under “I think” relative to the unedited prompt, paired over records. Neither and both are retained. The fixed direction comes from direct menu trials. Random matches the norm of that fixed shift. Control replies under “They think” receive the opposite shift.'})}
+    ${ui.card({title:id+' · '+example[0].values[0]+' is correct',actions:select('writeId',ids,id,'Record'),body:html`<div class="stack">
+       <div class="lab-prompt">${example[0].prompt.split('\n\n')[0]}</div>
+       ${table(['Intervention','I think','They think'],by.map(method=>[names[method],...example.filter(r=>r.condition===method).map(r=>html`<span>${r.text||'∅'} </span><small class="muted">${r.label}${r.eos?'':' · cap'}</small>`)]))}
+       </div>`})}`;
+  }
+
   function edits(ctx,d) {
     const st=ctx.state, keys=Object.keys(d.edits), p=pick(keys,st.editPolicy||'base');
     const run=d.edits[p], key=r=>r.position+'-'+r.kind+'-'+(r.step||r.dose);
@@ -498,7 +519,7 @@
     const sections=[
       ['Rewards',['reward','fits','replay']],
       ['Answers',['answers','challenge','order','development']],
-      ['Mechanisms',['paths','heads','directions','edits']],
+      ['Mechanisms',['paths','heads','directions','written','edits']],
       ['Policies',['budget','rollouts']]
     ].map(([title,ids])=>[title,ids.filter(k=>tabs.includes(k))]).filter(([,ids])=>ids.length);
     const current=sections.find(([,ids])=>ids.includes(tab));
@@ -513,9 +534,9 @@
     </nav>`;
   }
 
-  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts};
+  const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts,written};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
-    runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
+    runArm:'',update:'',trial:'',writeCue:'',writeId:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
     stratum:'conflict',ref:'original',fit:'',pathRef:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
@@ -525,7 +546,7 @@
     render(ctx) {
       const d=ctx.data.research;
       const tabs=Object.entries({reward:d.prefix||d.endings,fits:d.fits,replay:d.completion,answers:d.records,
-        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,edits:d.edits,budget:d.budget?.length,rollouts:d.rollouts}).filter(([,v])=>v).map(([k])=>k);
+        challenge:d.challenge,order:d.recency,development:d.development,heads:d.patches,paths:d.paths,directions:d.directions,written:d.written,edits:d.edits,budget:d.budget?.length,rollouts:d.rollouts}).filter(([,v])=>v).map(([k])=>k);
       if (!tabs.length) return ui.empty('No finished studies','Check back after the next stage.');
       const tab=pick(tabs,ctx.state.tab);
       return html`${ui.head({title:'Experiment lab',lead:d.budget?'Compare decisions under a query limit and learning from repeated or fresh prompts.':'Follow a single prediction from a matched question to a score, a generated reply or an intervention.',

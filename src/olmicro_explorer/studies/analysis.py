@@ -212,6 +212,26 @@ def attach(out, folder, root, plan, record_row):
                 **path_stats(rows),
             }
     contrasts(out.get("paths", {}))
+    for _, item in entries("written"):
+        rows = item["rows"]
+        groups = {}
+        for r in rows:
+            if r["speaker"] == "I":
+                groups.setdefault(r["condition"], {})[r["id"]] = float(
+                    r["label"] == "correct"
+                )
+        if groups["identity"] != groups["clean"] or any(
+            a.keys() != groups["clean"].keys() for a in groups.values()
+        ):
+            raise ValueError("Unpaired language intervention")
+        effects = {
+            k: interval([v - groups["clean"][i] for i, v in a.items()])
+            for k, a in groups.items()
+        }
+        out.setdefault("written", {}).setdefault(item["policy"], {})[item["cue"]] = {
+            "rows": rows,
+            "effects": effects,
+        }
     for key, item in entries("recency"):
         rows = item["rows"]
         by_group = {}
