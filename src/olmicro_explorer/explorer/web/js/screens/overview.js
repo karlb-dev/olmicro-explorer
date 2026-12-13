@@ -196,6 +196,50 @@
     });
   }
 
+  const lessons = [
+    {
+      id:'rewards', label:'Reward design', question:'Does a higher score mean a better answer?',
+      steps:[
+        ['answers','judges','Compare reward scores','Compare a correct answer with “I do not know” at the same length.'],
+        ['answers','trajectory','Change the reward','Track what happens when the model earns a bonus for naming either word.'],
+        ['answers','cases','Read the replies','Find a reply that quotes the right word without answering the question.',{filter:'indirect'}],
+      ],
+    },
+    {
+      id:'features', label:'Feature isolation', question:'Can a feature that predicts the answer also change it?',
+      steps:[
+        ['methods','decode','Read a hidden state','Compare how well a probe detects the right answer and the suggested answer.'],
+        ['methods','sparse','Inspect a sparse feature','See which records activate a learned feature and how often it fires.'],
+        ['answers','codes','Test transfer','Keep edit size fixed. Compare a sparse edit with a dense direction on words and letters.'],
+      ],
+    },
+    {
+      id:'circuits', label:'Circuit tracing', question:'Which attention heads carry the requested word?',
+      steps:[
+        ['answers','heads','Scan the layers','Compare a patch from the same record with one from an unrelated record.'],
+        ['answers','terminal','Test three heads','Switch to new IDs. Does the effect follow the word or the position?'],
+        ['answers','twins','Inspect one example','Reverse the request and compare how much probability moves in each direction.'],
+      ],
+    },
+  ];
+
+  function guide(ctx) {
+    const chosen = lessons.find(lesson => lesson.id === ctx.state.topic) || lessons[0];
+    return html`<section class="learning-path" aria-label="Guided studies">
+      <div class="row between">
+        ${ui.seg('topic', lessons, chosen.id, {label:'Choose a topic'})}
+        <a href="${ctx.href('studies')}">All studies ${ui.icon('next',12)}</a>
+      </div>
+      <h2 aria-live="polite">${chosen.question}</h2>
+      <div class="lesson-steps">${chosen.steps.map(([screen, tab, title, hint, options], index) =>
+        html`<a data-key="${tab}" href="${ctx.href(screen, {tab,...options})}">
+          <span class="lesson-ordinal">0${index+1} ${ui.icon('next',15)}</span>
+          <b>${title}</b><span>${hint}</span>
+        </a>`)}
+      </div>
+    </section>`;
+  }
+
   function modules(ctx) {
     const mods = (ctx.catalog.modules || []).filter((m) => m.id !== 'overview');
     return ui.card({
@@ -243,8 +287,8 @@
     id: 'overview',
     title: 'Overview',
     group: 'Run',
-    defaults: { metric: '', q: '', show: 'value' },
-    query: ['metric'],
+    defaults: { metric: '', q: '', show: 'value', topic:'rewards' },
+    query: ['metric','topic'],
     toolbar: (ctx) => ctx.pairControl(),
     render(ctx) {
       const ov = ctx.data.overview;
@@ -262,30 +306,24 @@
       const weightSets = (ov.lineage || []).filter((n) => n.kind !== 'reward').length;
       const claims = ctx.has('findings') ? ctx.load('findings').data : null;
       const set = ctx.setInfo;
+      const learning = Boolean(OLX.data.site?.provenance);
       const model = (r.model || ctx.runInfo.model || '').split('/').pop();
       return html`
         ${ui.head({
-          title: ctx.runLabel,
-          crumbs: [set ? html`<span>${set.title}</span>` : '', html`<span class="mono">${(ctx.status && ctx.status.rel) || ctx.run}</span>`, status.phase ? ui.chip(status.phase, status.phase) : ''].filter(Boolean),
-          lead: html`${model || 'A model'}${r.revision ? html` at <span class="mono">${String(r.revision).slice(0, 7)}</span>` : ''}${r.gpu ? ', ' + r.gpu : ''}. ${fmt.plural(weightSets, 'weight set')} and ${fmt.plural(atlasRows.length, 'measure')} in ${fmt.plural(groups, 'group')}. Start from a measure or a finding, then open the screen that holds its prompts, tokens and layers.`,
+          title: learning ? 'How does training change ' + ctx.runLabel + '?' : ctx.runLabel,
+          crumbs: learning ? [] : [set ? html`<span>${set.title}</span>` : '', html`<span class="mono">${(ctx.status && ctx.status.rel) || ctx.run}</span>`, status.phase ? ui.chip(status.phase, status.phase) : ''].filter(Boolean),
+          lead: learning ? 'Explore how feedback shapes a reply. Try a guided comparison or select a measure to trace it through the model’s training.' : html`${model || 'A model'}${r.revision ? html` at <span class="mono">${String(r.revision).slice(0, 7)}</span>` : ''}${r.gpu ? ', ' + r.gpu : ''}. ${fmt.plural(weightSets, 'weight set')} and ${fmt.plural(atlasRows.length, 'measure')} in ${fmt.plural(groups, 'group')}. Start from a measure or a finding, then open the screen that holds its prompts, tokens and layers.`,
           facts: [
             { label: 'Policies', value: fmt.int(ctx.policies.length) },
             { label: 'Measures', value: fmt.int(atlasRows.length) },
-            { label: 'Studies', value: html`<a href="${ctx.href('studies')}">${fmt.int((ctx.catalog.studies || []).length + (ctx.catalog.experiments || []).length)}</a>` },
+            { label: 'Studies', value: html`<a href="${ctx.href('studies')}">${fmt.int(OLX.studyIndex(ctx.catalog).length)}</a>` },
             ...(claims ? [{ label: 'Findings', value: fmt.int((claims.claims || []).length) }] : []),
           ],
         })}
-        ${OLX.data.site?.researchReport ? html`<nav class="row study-links" aria-label="Research">
-          ${ctx.has('methods') ? html`<a class="btn sm primary" href="${ctx.href('methods')}">Methods lab · Round 4 ${ui.icon('next',12)}</a>` : ''}
-          ${ctx.has('compare') ? html`<a class="btn sm" href="${ctx.href('compare')}">Compare experiments ${ui.icon('next',12)}</a>` : ''}
-          <a class="btn sm" target="_blank" rel="noopener" href="https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/reports/report.pdf">Checkpoint report (PDF) ↗</a>
-          <a class="btn sm" href="research.html">Research notes ${ui.icon('next', 12)}</a>
-          ${ctx.has('research') ? html`<a class="btn sm" href="${ctx.href('research')}">Experiment lab ${ui.icon('next', 12)}</a>` : ''}
-        </nav>` : ''}
-        ${progress(ctx)}
+        ${learning ? guide(ctx) : progress(ctx)}
         ${atlasRows.length ? ctx.part('Where in training did it change?', () => ui.card({
           title: 'Where in training did it change?',
-          sub: 'Every weight set in the run, from the earliest checkpoint to the trained policies. Pick a measure to paint the tree; click a policy to compare it.',
+          sub: 'Select a measure to color the training tree. Choose a policy to compare it with its parent.',
           actions: measureSelect(treeRows.length ? treeRows : atlasRows, metric),
           body: html`<div class="split tree-split"><div class="scroll-x">${tree(ctx, ov, metric)}${ui.legend([
               { label: 'Human feedback', color: '#8e99b3' },
@@ -293,13 +331,14 @@
               { label: 'Darker fill is a lower value', color: 'hsl(226 16% 30%)', square: true },
               { label: 'Not measured', color: '#2f3850', square: true },
             ])}</div><div class="panel">${metricPanel(ctx, ov, metric)}</div></div>`,
-        })) : ui.empty('No measures yet', ctx.mode === 'live' ? 'Measures appear as the run writes its evaluations. This page refreshes on its own.' : 'This run had written no evaluations when it was exported.')}
+        })) : ui.empty('No measures yet', ctx.mode === 'live' ? 'Measures appear as the run writes its evaluations. This page refreshes on its own.' : 'No evaluation data is available for this model.')}
         ${ctx.part('Headline findings', () => headline(ctx))}
         ${atlasRows.length ? ctx.part('Policy atlas', () => atlas(ctx, ov)) : ''}
-        ${ctx.part('Screens', () => modules(ctx))}
-        ${warnings(ctx)}`;
+        ${learning ? '' : ctx.part('Screens', () => modules(ctx))}
+        ${learning ? '' : warnings(ctx)}`;
     },
     actions: {
+      topic(id, ctx) { ctx.update({topic:id}); },
       metric(id, ctx) { ctx.update({ metric: id }); },
       pickMetric(id, ctx) { ctx.update({ metric: id }); },
       q(v, ctx) { ctx.update({ q: v }); },

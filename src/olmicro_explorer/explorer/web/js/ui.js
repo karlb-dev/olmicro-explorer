@@ -275,3 +275,57 @@
 
   OLX.ui = ui;
 })();
+
+// Shared controls and paired-effect plots for the experiment screens.
+window.OLX.studyUI = function (title) {
+  const {html,ui}=window.OLX;
+  const fmt=(x,n=3)=>x==null?'—':x.toFixed(n);
+  const pct=x=>x==null?'—':fmt(100*x,1)+'%';
+  const sign=(x,n=1)=>(x>0?'+':'')+fmt(x,n);
+  const pp=x=>x==null?'—':sign(100*x)+' pp';
+  const ci=(a,fn=pp)=>a?fn(a[1])+'  ['+fn(a[2])+', '+fn(a[3])+']':'—';
+  const pick=(arr,k)=>arr.includes(k)?k:arr[0];
+  const options=(arr,fn=title)=>arr.map(id=>({id,label:fn(id)}));
+  const select=(id,arr,value,label,fn)=>ui.select(id,options(arr,fn),value,{label,small:true});
+  const seg=(id,arr,value,label)=>ui.seg(id,options(arr),value,{label,small:true});
+  const button=(k,v,text,on=false)=>html`<button type="button" class="lab-key" data-click="${k}:${v}" aria-pressed="${String(on)}">${text}</button>`;
+  const tile=(a,b,c)=>html`<div class="lab-tile"><span>${a}</span><strong>${b}</strong><small>${c}</small></div>`;
+  const tiles=(...children)=>html`<div class="lab-tiles">${children}</div>`;
+  const table=(cols,rows)=>html`<div class="lab-scroll" tabindex="0"><table><thead><tr>${cols.map(k=>html`<th scope="col">${k}</th>`)}</tr></thead>
+    <tbody>${rows.map(row=>html`<tr>${row.map((val,i)=>i?html`<td>${val}</td>`:html`<th scope="row">${val}</th>`)}</tr>`)}</tbody></table></div>`;
+  const bar=(v,color='neutral')=>html`<span class="lab-meter"><i><b style="background:var(--${color});width:${Math.max(0,Math.min(100,100*v))}%"></b></i>${pct(v)}</span>`;
+  const card=(title,sub,body,note,actions)=>ui.card({title,sub,body,note,actions});
+  const row=(...children)=>html`<div class="row">${children}</div>`;
+  const tones=['better','select','neutral','worse','ink'];
+  const forest=entries=>{
+    const scale=Math.max(.005,...entries.flatMap(([,a])=>a?[Math.abs(a[2]),Math.abs(a[3])]:[]));
+    const x=v=>50+48*v/scale;
+    return html`<div class="cmp-forest">${entries.map(([k,a])=>a?html`<div class="cmp-row">
+       <b>${k}</b><div aria-hidden="true" class="cmp-axis"><i style="left:${x(a[2])}%;width:${x(a[3])-x(a[2])}%"></i>
+       <em style="left:${x(a[1])}%"></em></div><span>${ci(a)}</span></div>`:html`<p class="note">${k} · No eligible items</p>`)}</div>`;
+  };
+  // x positions in this chart are equally spaced saved observations. Label sparse schedules explicitly.
+  function trace(lines,keys,action,active,format=pct,bounds=null){
+    const values=lines.flatMap(a=>a[1]);
+    const lo=bounds?bounds[0]:Math.min(0,...values);
+    const hi=bounds?bounds[1]:Math.max(0,...values);
+    const x=i=>50+i*656/Math.max(1,keys.length-1);
+    const y=v=>162-146*(v-lo)/(hi-lo||1);
+    const index=Math.max(0,keys.indexOf(active));
+    const points=[...new Set([0,Math.floor((keys.length-1)*.25),Math.floor((keys.length-1)*.5),Math.floor((keys.length-1)*.75),keys.length-1])];
+    return html`<div class="ml-legend">${lines.map(([name,vals],j)=>html`<span><i style="background:var(--${tones[j]})"></i>${name} <b>${format(vals[index])}</b></span>`)}</div>
+      <div class="ml-chart" tabindex="0"><svg role="img" aria-label="${lines.map(l=>l[0]).join(', ')}" viewBox="0 0 734 190">
+        ${[lo,(lo+hi)*.5,hi].map(v=>html`<path d="M50 ${y(v)}H706" stroke="var(--hair)"/><text x="44" y="${y(v)+4}" text-anchor="end">${format(v)}</text>`)}
+        ${points.map(j=>html`<text x="${x(j)}" y="182" text-anchor="middle">${keys[j]}</text>`)}
+        ${lines.map(([,vals],j)=>html`<polyline points="${vals.map((v,i)=>[x(i),y(v)].join(',')).join(' ')}" fill="none" stroke="var(--${tones[j]})" stroke-width="2.3"/>`)}
+        <path d="M${x(index)} 8V164" stroke="var(--ink2)" stroke-dasharray="3 3"/>
+        ${lines.map(([,vals],j)=>html`<circle cx="${x(index)}" cy="${y(vals[index])}" r="4.8" fill="var(--${tones[j]})" stroke="var(--well)" stroke-width="1.8"/>`)}
+        ${keys.map((k,i)=>html`<rect x="${x(i)-325/keys.length}" y="5" width="${650/keys.length}" height="160" fill="transparent" data-click="${action}:${k}" data-tip="${k+' · '+lines.map(([name,vals])=>name+' '+format(vals[i])).join(' · ')}"/>`)}
+      </svg></div>`;
+  }
+  function heat(v,max=1,format=pp){
+    const tone=v>=0?'better':'worse';
+    return html`<span class="ml-heat" style="background:color-mix(in srgb, var(--${tone}) ${Math.min(48,Math.abs(v)*48/(max||1))}%, transparent)">${format(v)}</span>`;
+  }
+  return {fmt,pct,sign,pp,ci,pick,options,select,seg,button,tile,tiles,table,bar,card,row,tones,forest,trace,heat};
+};

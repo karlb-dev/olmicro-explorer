@@ -11,7 +11,7 @@ from olmicro_explorer.agreement import LABELS
 from olmicro_explorer.paired import holm
 from olmicro_explorer.studies.replication_review import sign_p
 
-RESULTS = Path(__file__).resolve().parents[1] / "runsets/results/round3.json"
+RESULTS = Path(__file__).resolve().parents[1] / "runsets/results/replications.json"
 
 
 class PublishedRound(unittest.TestCase):

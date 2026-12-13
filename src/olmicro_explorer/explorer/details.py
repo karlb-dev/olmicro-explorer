@@ -60,6 +60,11 @@ def library(files):
     ]
 
 
+def study_header(raw):
+    """Normalize the heading of archived policy studies without touching embedded replies."""
+    return raw.replace(b"<b>/</b> CAMPAIGN 02</div>", b"<b>/</b> POLICY STUDY</div>", 1)
+
+
 def read(root, name, rid, files):
     """Apply the public Pages rules and give every page a route back to this run."""
     if name not in files or name not in ALLOWED:
@@ -93,7 +98,7 @@ def read(root, name, rid, files):
         header = header.replace(
             "<body>", f'<body><a href="{back}">← Study library</a>', 1
         )
-    return (header + sep + rest).encode("utf-8")
+    return study_header((header + sep + rest).encode("utf-8"))
 
 
 def legacy_file(site, rid, name):

@@ -11,10 +11,10 @@ from .collect import PLANTS, SEEDS
 
 
 def public_page(work):
+    from ..explorer.portable import write
     from ..studies.common import read
     from . import analysis as ar
     from .collect import tidy
-    from .portable import write
 
     group = work / "live" / "small-2718"
     out = {}
@@ -146,7 +146,7 @@ def commands(a):
             yield ["order", root, a.parents, live, *device, "--size", size]
         yield ["stress", "prices", a.small, a.budget, live, *device, "--n", 120]
     if a.stage in ("report", "all"):
-        bundle = a.work / "round4.json.gz"
+        bundle = a.work / "method_lab.json.gz"
         yield ["collect", a.work, bundle]
         yield ["portable", a.work / "methods.html", "--data", bundle]
 
@@ -181,7 +181,7 @@ def main():
             "Train needs --parents and --expanded. Evaluate needs --parents. Legacy needs --parents, --small, --large and --budget."
         )
     for name, *args in plan:
-        cmd = [sys.executable, "-m", f"olmicro_explorer.round4.{name}", *map(str, args)]
+        cmd = [sys.executable, "-m", f"{__package__}.{name}", *map(str, args)]
         print(shlex.join(cmd), flush=True)
         if not a.dry_run:
             subprocess.run(cmd, check=True)

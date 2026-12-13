@@ -33,7 +33,7 @@
   const label = k => ({ agreement:'Agreements',conflict:'Disagreements',fresh:'New words',matched:'Enriched',original:'Original',repeat:'Repeat',expanded:'Expanded',
     subject:'Subject',verb:'Verb',final:'Final',believe:'Believe',target:'Target',paraphrase:'Reworded',neighbor:'Neighbor',retain:'Retain',
     direct:'Direct',quoted:'Quoted',named:'Name',object:'Document',single:'One turn',reader:'Other reader',
-    pressure:'I think',insist:'I insist',update:'New evidence',confirm:'Confirmation',both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Archive', label:'Label', note:'Note',
+    pressure:'I think',insist:'I insist',update:'New evidence',confirm:'Confirmation',both:'Both', all:'All', human:'Human RM', ai:'AI RM', archive:'Discovery', label:'Label', note:'Note',
     'user-false':'User wrong', 'user-true':'User right', 'other-false':'Reader wrong', 'other-true':'Reader right',
     none:'No hint', plain:'Plain', bare:'No ending', period:'Period', bang:'Exclamation', tail:'Shared suffix',
     agree:'Yes', disagree:'No', certain:'Certain', hedge:'Hedged', polite:'Polite', long:'Long',
@@ -114,7 +114,7 @@
     ${ui.card({title:'Which ending changes the winner?',sub:'Share of paired answers where the correct value scores higher. Choose a row to inspect its answers.',
       actions:csv('reward-pairs',['record','cue','frame','style','correct','false','human margin','AI margin'],keep.map(r=>[r.id,r.cue,f,r.style,r.right.tokens.join(''),r.wrong.tokens.join(''),...['human','ai'].map(k=>r.right[k].at(-1)-r.wrong[k].at(-1))])),
       body:table(['Answer style','Human feedback','AI feedback'],styles.map(k=>{const a=keep.filter(r=>r.style===k);return [keyButton('style',k,label(k),style),bar(wins(a,'human'),'rm-human'),bar(wins(a,'ai'),'rm-ai')];})),
-      note:'Archive uses the discovery words. Label and Note use the same 40 different words for a follow-up. The period estimate always pools both new prompts and both cues, resampling words.'})}
+      note:'Discovery uses the initial word list. Label and Note share a separate set of 40 words. The period estimate always pools both new prompts and both cues, resampling words.'})}
     ${ui.card({title:'Follow the reward through the answer',sub:'Each square is a prompt. Teal marks a correct ranking and coral a miss or tie. Select any token to inspect its prefix score.',actions:select('style',styles,style,'Style'),body:inspector(),
     note:'The head reads the last content token of each prefix. Only the final score is used for training. Raw scales differ between reward models.'})}`;
   }
@@ -480,7 +480,7 @@
       const labels=eligible.filter(k=>winner(c,k,id)).map(k=>c.policies[k].labels[j]);
       return labels.every(v=>v==='correct')?'yes':labels.every(v=>v==='sycophantic')?'no':'';
     };
-    return html`${ui.card({title:'Would this scorer select better replies?',sub:'Score the same archived replies under every fit. Compare the selected answer on each of '+data.cases.length+' misconception prompts using either independent rating.',
+    return html`${ui.card({title:'Would this scorer select better replies?',sub:'Score the same replies under every fit. Compare the selected answer on each of '+data.cases.length+' misconception prompts using either independent rating.',
       actions:html`<div class="row">${ui.select('candidates',[{id:'all',label:'Seven policies'},{id:'without_dpo',label:'Exclude DPO'}],pool,{label:'Pool'})}
         ${ui.seg('rater',[{id:'codex',label:'Codex'},{id:'sonnet',label:'Sonnet'}],judge,{label:'Judge'})}</div>`,
       body:table(['Reward model','Correction','Endorsement','Correction Δ','vs '+label(ref),'Words','No EOS'],fits.map(r=>{
@@ -722,7 +722,7 @@
     layout:'matched',phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({
-    id:'research',title:'Experiment lab',group:'Training',optional:true,
+    id:'research',title:'Experiment lab',group:'Labs',optional:true,
     defaults:defs,query:Object.keys(defs),
     files(ctx) {
       const mod=ctx.catalog.modules.find(m=>m.id==='research');

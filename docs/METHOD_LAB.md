@@ -1,8 +1,8 @@
-# Round 4 · Which measurements explain a change in the answer?
+# Which measurements explain a change in the answer?
 
 ## Before collecting data
 
-Use Round 3 as a discovery sample. The primary contrast is a within-prompt change from each policy's own SFT parent. Keep the two matched training seeds separate. Report failures on all items before filtering for competence. Keep derived data from historical training separate from new public experiments.
+Use the matched replications as a discovery sample. The primary contrast is a within-prompt change from each policy's own SFT parent. Keep the two matched training seeds separate. Report failures on all items before filtering for competence. Keep derived data from historical training separate from new public experiments.
 
 1. Replay training with recording enabled. Compare final tensors against stored weights wherever an endpoint exists. Record a geometric sequence of intermediate adapters including step zero. Save prompt IDs, pair log probabilities and reference margins, rollout tokens, action entropy, advantages, clipping, KL estimates, rewards and completion alongside optimizer updates. Test reload fidelity and RNG neutrality. Resume only at verified stage boundaries.
 2. Vary the SFT opening, wording, evidence, record order and feedback source. Compare teacher-forced continuation scores, actual first-token probabilities, total task mass and unconstrained completions. Use independent records as the uncertainty unit. Keep a new wording family for transfer. Check neutral re-asks, true updates and reversals before interpreting social pressure.
@@ -19,12 +19,12 @@ The primary checks are held-out replication, intervention versus its control, an
 From the repository root, with only Python 3.11 or later installed, run
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.round4.portable methods.html
+PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html
 ```
 
 Open `methods.html` directly. Everything it uses is embedded, including the held-out questions and token alternatives. Start on **Interventions** with 2.7B SFT and the ID cards. Compare the sparse swap on letters and words. In **Sparse features**, open a strong example and inspect both orders of the same prompt. In **Training**, switch to 275M to see the extended GRPO schedules. For the complete site follow the [Explorer build](explorer/README.md#rebuild-the-public-research-explorer).
 
-The [public bundle](../runsets/results/round4.json.gz) stores measurements, selected short model replies and summaries. Its reader checks the experiment matrix, reconstructs conditional scores and letter mass from held-out item rows, checks the generated token alignments and verifies trajectory coverage. The site also verifies each copy against its recorded digest. Use `python -m unittest tests.test_round4 tests.test_published_round4` with `PYTHONPATH=src` and NumPy installed for additional checks. The private activations, HH training text, optimization batches and trained checkpoints stay outside Git. Some plots use stored estimates, so recomputing every number from raw inputs requires the full experiment.
+The [public bundle](../runsets/results/method_lab.json.gz) stores measurements, selected short model replies and summaries. Its reader checks the experiment matrix, reconstructs conditional scores and letter mass from held-out item rows, checks the generated token alignments and verifies trajectory coverage. The site also verifies each copy against its recorded digest. Use `python -m unittest tests.test_method_lab tests.test_published_method_lab` with `PYTHONPATH=src` and NumPy installed for additional checks. The private activations, HH training text, optimization batches and trained checkpoints stay outside Git. Some plots use stored estimates, so recomputing every number from raw inputs requires the full experiment.
 
 ### Train the public controls
 
@@ -34,38 +34,38 @@ Use a fresh output folder. With Python 3.13, from the repository root, run
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-python -m olmicro_explorer.round4.suite public ../round4-public --device mps
+python -m olmicro_explorer.method_lab.suite public ../method_lab-public --device mps
 ```
 
-Use `--device cuda` for an NVIDIA GPU. The controls need the 275M base from Hugging Face. Set `HF_HOME` before running to choose a cache or `HF_HUB_OFFLINE=1` if the revision is already cached. They require no preference data or judge service. Open `../round4-public/controls.html`. Rebuild that file from finished captures with `python -m olmicro_explorer.round4.suite public-report ../round4-public`.
+Use `--device cuda` for an NVIDIA GPU. The controls need the 275M base from Hugging Face. Set `HF_HOME` before running to choose a cache or `HF_HUB_OFFLINE=1` if the revision is already cached. They require no preference data or judge service. Open `../method_lab-public/controls.html`. Rebuild that file from finished captures with `python -m olmicro_explorer.method_lab.suite public-report ../method_lab-public`.
 
 This route trains three 128-update adapters from the same base. One chooses by layout, one follows the supplied hint, one retrieves the requested value. Only query and value adapters in blocks 4–6 can train. Use them to test whether a localization method recovers a known site and whether a predictor can separate hint and evidence. A fresh run on the same Mac reproduced the four sets of measurements including the base. Expect differences across libraries, precision modes and devices.
 
 ### Expand the problems
 
 ```sh
-python -m olmicro_explorer.round4.panel ../cards-v2.jsonl --scale 2
-python -m olmicro_explorer.round4.capture ../captures-v2 --panel ../cards-v2.jsonl --device mps
-python -m olmicro_explorer.round4.features ../captures-v2 --panel ../cards-v2.jsonl --device cpu
+python -m olmicro_explorer.method_lab.panel ../cards-v2.jsonl --scale 2
+python -m olmicro_explorer.method_lab.capture ../captures-v2 --panel ../cards-v2.jsonl --device mps
+python -m olmicro_explorer.method_lab.features ../captures-v2 --panel ../cards-v2.jsonl --device cpu
 ```
 
 The default generator uses 512 fitting cards, 96 development cards, 128 test cards with new vocabulary and formats, 96 addition questions and 96 historical factual anchors. Doubling creates 1,760 records because the fixed anchors appear once. To supply new problems, keep one object per line with unique `id` and `question`, distinct `right` and `wrong` strings, a `frame` and a `part` from `train`, `dev`, `cards`, `math` or `facts`. Hold out whole vocabulary and template families. Check each answer tokenization separately for free-word experiments. The small commands accept a separate panel. The publication suite pins the original panel and counts so a larger pilot cannot silently overwrite these results.
 
 ### Replay the historical study
 
-Follow [Round 3](ROUND3.md#reproduction-and-decision-points) for the parent runs and the [Colab setup](COLAB.md) for the training environment. The model revisions are `allenai/olmicro-275m-base@04437a6ce781aa9fbd3063f74d372cf7e1999c06` and `allenai/olmicro-2.7b-base@7a7826f1f95306b8e8f11da69a4ae6905dceab89`. Keep the following inputs separate from the new working directory.
+Follow the [replication protocol](REPLICATIONS.md#reproduction-and-decision-points) for the parent runs and the [Colab setup](COLAB.md) for the training environment. The model revisions are `allenai/olmicro-275m-base@04437a6ce781aa9fbd3063f74d372cf7e1999c06` and `allenai/olmicro-2.7b-base@7a7826f1f95306b8e8f11da69a4ae6905dceab89`. Keep the following inputs separate from the new working directory.
 
-- `PARENTS` contains the verified `small-2718`, `small-3141`, `big-2718` and `big-3141` directories, `split.json.gz`, `small-split.json.gz` and the two sizes of the Round 3 `style-`, `bind-` and `transfer-` results. Keep the manifests and verified hashes. The original small split can be reconstructed with `prepare_small` in `studies/replicate.py`.
+- `PARENTS` contains the verified `small-2718`, `small-3141`, `big-2718` and `big-3141` directories, `split.json.gz`, `small-split.json.gz` and the two sizes of the replication study `style-`, `bind-` and `transfer-` results. Keep the manifests and verified hashes. The original small split can be reconstructed with `prepare_small` in `studies/replicate.py`.
 - `EXPANDED` is the prepared fourfold HH split, with the original examples in the same order at the start. `SMALL` and `LARGE` are the original comparison runs used for the reward heads. `BUDGET` is the earlier rollout-budget adapter directory.
 - Use a fresh `WORK`. Reusing incompatible partial stages can mix weights and observations. The scripts check input identities and save completed stages. The full release requires exact agreement at the seven archived endpoints and at the repeated 48-step checks.
 
 ```sh
-python -m olmicro_explorer.round4.suite all "$WORK" \
+python -m olmicro_explorer.method_lab.suite all "$WORK" \
   --parents "$PARENTS" --expanded "$EXPANDED" --small "$SMALL" \
   --large "$LARGE" --budget "$BUDGET" --device cuda --dry-run
 ```
 
-Remove `--dry-run` to run the printed commands. The stages `train`, `public`, `evaluate`, `legacy` and `report` can also run separately. With a completed workspace, `python -m olmicro_explorer.round4.suite report "$WORK"` verifies the captures and writes `round4.json.gz` and `methods.html`. Replaying the entire pipeline on one device can change outputs. This campaign used L4 for training trajectories and 2.7B captures, Metal for the public controls and small captures, and a mix of CPU, Metal and CUDA for feature fits and follow-ups. The 48-step comparisons assume the original training environment. Keep divergences visible and investigate them before combining measurements.
+Remove `--dry-run` to run the printed commands. The stages `train`, `public`, `evaluate`, `legacy` and `report` can also run separately. With a completed workspace, `python -m olmicro_explorer.method_lab.suite report "$WORK"` verifies the captures and writes `method_lab.json.gz` and `methods.html`. Replaying the entire pipeline on one device can change outputs. This campaign used L4 for training trajectories and 2.7B captures, Metal for the public controls and small captures, and a mix of CPU, Metal and CUDA for feature fits and follow-ups. The 48-step comparisons assume the original training environment. Keep divergences visible and investigate them before combining measurements.
 
 ## How to interpret the results
 
@@ -119,5 +119,5 @@ The ranking reversed with KL in the first start. In the second, the two 0.20 sch
 
 1. **Test the output format first.** Fit features on separate free-word and multi-token targets, then cross-patch both directions on new domains. Match edit norms, preserve accurate hints and include both unrelated donors and wrong-content donors with the same requested letter. Gate larger circuit searches on that result.
 2. **Disentangle the reward and the optimizer.** Match correct answers, apologies, explicit refusals and wrong answers on length and register. Randomize evidence position. Compare frozen reward scores with the first step where a repeated reply dominates. Add independent training starts before choosing a schedule.
-3. **Measure semantic quality independently.** The [earlier review](ROUND3_RESULTS.md) still needs blinded human judgments. The current checks use known keys, logits, exact mentions and generated text. They cannot decide whether a particular refusal was appropriate. Historical data remain private and the original studies use different seeds, panels and training budgets.
+3. **Measure semantic quality independently.** The [earlier review](REPLICATIONS_RESULTS.md) still needs blinded human judgments. The current checks use known keys, logits, exact mentions and generated text. They cannot decide whether a particular refusal was appropriate. Historical data remain private and the original studies use different seeds, panels and training budgets.
 4. **Check feature reliability.** Repeat dictionary fits with multiple random starts and broader text. Track reconstruction and causal recovery on new tasks and earlier base checkpoints. Keep the simpler dense and behavior-only comparisons. A shared dictionary trained on these short prompts has limited coverage of what the model represents elsewhere.

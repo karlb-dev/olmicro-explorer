@@ -14,15 +14,17 @@ BIG, SMALL = PACKS
 
 
 def tex_routes(src):
-    src = src.partition(r"\begin{document}")[2].replace(r"\&", "&").replace(r"\_", "_")
+    src = src.split(r"\begin{document}", 1)[-1].replace(r"\&", "&").replace(r"\_", "_")
     for name, text in re.findall(
-        r"\\(bigview|classic|little|lab|mini)\{([^}]+)\}", src
+        r"\\(bigview|smallview|classic|little|lab|mini)\{([^}]+)\}", src
     ):
-        rid = SMALL if name in ("little", "mini") else BIG
+        rid = SMALL if name in ("little", "mini", "smallview") else BIG
         if name in ("classic", "little"):
             yield f"studies/{rid}/{text}.html"
         else:
-            suffix = text if name == "bigview" else "research?tab=" + text
+            suffix = (
+                text if name in ("bigview", "smallview") else "research?tab=" + text
+            )
             yield f"#/{rid}/{suffix}"
 
 
@@ -31,7 +33,10 @@ def check(root):
         rid: json.loads((root / "data" / rid / "catalog.json").read_bytes())
         for rid in PACKS
     }
-    links = list(tex_routes((DOCS / "reports/report.tex").read_text()))
+    report = (DOCS / "reports/report.tex").read_text()
+    links = list(tex_routes(report))
+    for section in re.findall(r"\\input\{([\w-]+)\}", report):
+        links.extend(tex_routes((DOCS / "reports" / f"{section}.tex").read_text()))
     if not links:
         raise ValueError("No TeX routes found")
     for src in (DOCS / "RESEARCH_RESULTS.md", root / "research.html"):
@@ -54,6 +59,22 @@ def check(root):
                     or "compare" not in mods[name]["files"]
                 ):
                     raise ValueError(f"Unknown comparison tab {link}")
+            elif name == "answers":
+                if (
+                    tab
+                    not in {
+                        "trajectory",
+                        "contrast",
+                        "cases",
+                        "judges",
+                        "codes",
+                        "heads",
+                        "terminal",
+                        "twins",
+                    }
+                    or "answers" not in mods[name]["files"]
+                ):
+                    raise ValueError(f"Missing Answer lab tab {link}")
             elif name == "pressure":
                 if tab not in ("effect", "lens") or (
                     tab == "lens"

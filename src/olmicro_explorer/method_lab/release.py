@@ -7,7 +7,7 @@ import math
 
 def require(ok, where):
     if not ok:
-        raise ValueError(f"Invalid Round 4 release at {where}")
+        raise ValueError(f"Invalid Methods lab release at {where}")
 
 
 def verify(data):

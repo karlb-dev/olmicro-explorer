@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The HF cache and both releases must already be present. See docs/ROUND3.md.
+# The HF cache and both releases must already be present. See docs/REPLICATIONS.md.
 set -euo pipefail
 split=${1:?Supply the private split.json.gz}
 out=${2:?Supply a new campaign directory}

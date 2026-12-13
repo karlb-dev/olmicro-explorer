@@ -129,7 +129,7 @@
 .cmp-heat { display:flex; align-items:baseline; justify-content:space-between; gap:9px; border-radius:5px; padding:7px; font-weight:550; }
 .cmp-heat small { color:var(--ink2); font-weight:400; }
 
-/* Round 4. Keep dense controls keyboard reachable and charts scrollable. */
+/* Methods lab. Keep dense controls keyboard reachable and charts scrollable. */
 .ml .row,.ml .card-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .ml .lab-scroll :is(th,td) { white-space:nowrap; }
 .ml .lab-scroll .row { min-width:210px; }
@@ -168,3 +168,20 @@
 .ml-tokens button { color:var(--ink); font:13px var(--mono); border-radius:5px; padding:7px 6px; cursor:pointer; overflow-wrap:anywhere; border:1px solid transparent; background:color-mix(in srgb,var(--better) var(--p),var(--well)); }
 .ml-tokens button:is(:hover,[aria-pressed=true]) { border-color:var(--select); outline:1px solid var(--select); }
 .ml .lab-tile strong { font-size:clamp(16px,2.2vw,25px); }
+
+/* Answer lab · one square per request or record pair. */
+.al .row {gap:10px 15px;flex-wrap:wrap}
+.al .lab-duo>* {min-width:0}
+.al .lab-scroll table th[scope=row] {white-space:normal;min-width:122px}
+.al .lab-key {white-space:normal;max-width:240px}
+.al-chips {display:flex;flex-wrap:wrap;gap:8px}
+.al-chips>span {display:inline-flex;align-items:center;gap:6px}
+.al-grid {display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;margin:16px 1px}
+.al-grid button {height:31px;min-width:0;background:var(--well);border:1px solid var(--line);border-radius:5px;color:var(--ink2);font:12px var(--mono);cursor:pointer;padding:0}
+.al-grid .t4 {color:var(--better);background:color-mix(in srgb,var(--better) 22%,var(--well))}
+.al-grid .t1 {color:var(--select);background:color-mix(in srgb,var(--select) 14%,var(--well))}
+.al-grid .t2 {color:var(--worse);background:color-mix(in srgb,var(--worse) 14%,var(--well))}
+.al-grid .t3 {color:var(--neutral)}
+.al-grid button:is([aria-pressed=true],:hover,:focus-visible) {outline:2px solid var(--ink);outline-offset:1px;color:var(--ink)}
+.al .lab-prompt {overflow-wrap:anywhere}
+@media(max-width:770px){.al-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.al .row>*{max-width:100%}.al select{max-width:100%}}

@@ -1,21 +1,10 @@
 name: Publish Olmicro Explorer
 
 on:
-  workflow_dispatch:
   pull_request:
-    branches: [main]
-    paths:
-      - .github/workflows/pages.yml
-      - pages-revision.txt
-      - src/olmicro_explorer/pages.py
-      - src/olmicro_explorer/explorer/site.py
-      - src/olmicro_explorer/explorer/details.py
-      - src/olmicro_explorer/runtime/reference.py
+  workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - .github/workflows/pages.yml
-      - pages-revision.txt
 
 permissions:
   contents: read
@@ -25,37 +14,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
+  explorer:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Read the reviewed report revision
-        id: version
-        run: |
-          revision=$(cat pages-revision.txt)
-          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          ref: ${{ steps.version.outputs.revision }}
-          path: snapshot
-          persist-credentials: false
-      - name: Check only the files that will be published
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-site.txt "playwright>=1.50,<2"
+      - run: find src/olmicro_explorer/explorer/web/js -name '*.js' -print0 | xargs -0 -n1 node --check
+        name: Check explorer JavaScript
+      - run: python -m unittest tests.test_explorer tests.test_explorer_review tests.test_study_panels tests.test_replications tests.test_published_replications tests.test_method_lab tests.test_published_method_lab tests.test_answer_lab tests.test_published_answer_lab tests.test_collection
+      - name: Rebuild public data, verify findings and resolve report links
         run: |
-          mkdir site
-          git -C snapshot archive HEAD | tar -x -C site
-          PYTHONPATH=src python3 -m olmicro_explorer.pages check site
+          python scripts/publish_explorer.py "$RUNNER_TEMP/site"
+          python scripts/check_report_links.py "$RUNNER_TEMP/site"
+          python docs/reports/audit.py "$RUNNER_TEMP/site"
+      - run: python -m playwright install --with-deps --only-shell chromium
+      - run: python -m tests.browser_explorer
+      - run: python -m tests.browser_research "$RUNNER_TEMP/site"
+      - run: python -m tests.browser_methods "$RUNNER_TEMP/site"
+      - run: python -m tests.browser_answers "$RUNNER_TEMP/site"
+      - run: python -m tests.browser_learning "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
-          path: site
+          path: ${{ runner.temp }}/site
 
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: validate
+    needs: explorer
     permissions:
       pages: write
       id-token: write

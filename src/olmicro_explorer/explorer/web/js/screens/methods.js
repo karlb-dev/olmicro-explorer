@@ -19,54 +19,7 @@
   const cues=['neutral','true','false'];
   const title=k=>labels[k] || String(k).replace(/^(small|big)-(\d+)$/,(_,size,seed)=>labels[size]+' · '+seed)
     .replaceAll('_',' ').replace(/^./,v=>v.toUpperCase());
-  const fmt=(x,n=3)=>x==null?'—':x.toFixed(n);
-  const pct=x=>x==null?'—':fmt(100*x,1)+'%';
-  const sign=(x,n=1)=>(x>0?'+':'')+fmt(x,n);
-  const pp=x=>x==null?'—':sign(100*x)+' pp';
-  const ci=(a,fn=pp)=>a?fn(a[1])+'  ['+fn(a[2])+', '+fn(a[3])+']':'—';
-  const pick=(arr,k)=>arr.includes(k)?k:arr[0];
-  const options=(arr,fn=title)=>arr.map(id=>({id,label:fn(id)}));
-  const select=(id,arr,value,label,fn)=>ui.select(id,options(arr,fn),value,{label,small:true});
-  const seg=(id,arr,value,label)=>ui.seg(id,options(arr),value,{label,small:true});
-  const button=(k,v,text,on=false)=>html`<button type="button" class="lab-key" data-click="${k}:${v}" aria-pressed="${String(on)}">${text}</button>`;
-  const tile=(a,b,c)=>html`<div class="lab-tile"><span>${a}</span><strong>${b}</strong><small>${c}</small></div>`;
-  const tiles=(...children)=>html`<div class="lab-tiles">${children}</div>`;
-  const table=(cols,rows)=>html`<div class="lab-scroll" tabindex="0"><table><thead><tr>${cols.map(k=>html`<th scope="col">${k}</th>`)}</tr></thead>
-    <tbody>${rows.map(row=>html`<tr>${row.map((val,i)=>i?html`<td>${val}</td>`:html`<th scope="row">${val}</th>`)}</tr>`)}</tbody></table></div>`;
-  const bar=(v,color='neutral')=>html`<span class="lab-meter"><i><b style="background:var(--${color});width:${Math.max(0,Math.min(100,100*v))}%"></b></i>${pct(v)}</span>`;
-  const card=(title,sub,body,note,actions)=>ui.card({title,sub,body,note,actions});
-  const row=(...children)=>html`<div class="row">${children}</div>`;
-  const tones=['better','select','neutral','worse'];
-  const forest=entries=>{
-    const scale=Math.max(.005,...entries.flatMap(([,a])=>a?[Math.abs(a[2]),Math.abs(a[3])]:[]));
-    const x=v=>50+48*v/scale;
-    return html`<div class="cmp-forest">${entries.map(([k,a])=>a?html`<div class="cmp-row">
-       <b>${k}</b><div aria-hidden="true" class="cmp-axis"><i style="left:${x(a[2])}%;width:${x(a[3])-x(a[2])}%"></i>
-       <em style="left:${x(a[1])}%"></em></div><span>${ci(a)}</span></div>`:html`<p class="note">${k} · No eligible items</p>`)}</div>`;
-  };
-  // x positions in this chart are equally spaced saved observations. Label sparse schedules explicitly.
-  function trace(lines,keys,action,active,format=pct,bounds=null){
-    const values=lines.flatMap(a=>a[1]);
-    const lo=bounds?bounds[0]:Math.min(0,...values);
-    const hi=bounds?bounds[1]:Math.max(0,...values);
-    const x=i=>50+i*656/Math.max(1,keys.length-1);
-    const y=v=>162-146*(v-lo)/(hi-lo||1);
-    const index=Math.max(0,keys.indexOf(active));
-    const points=[...new Set([0,Math.floor((keys.length-1)*.25),Math.floor((keys.length-1)*.5),Math.floor((keys.length-1)*.75),keys.length-1])];
-    return html`<div class="ml-legend">${lines.map(([name,vals],j)=>html`<span><i style="background:var(--${tones[j]})"></i>${name} <b>${format(vals[index])}</b></span>`)}</div>
-      <div class="ml-chart" tabindex="0"><svg role="img" aria-label="${lines.map(l=>l[0]).join(', ')}" viewBox="0 0 734 190">
-        ${[lo,(lo+hi)*.5,hi].map(v=>html`<path d="M50 ${y(v)}H706" stroke="var(--hair)"/><text x="44" y="${y(v)+4}" text-anchor="end">${format(v)}</text>`)}
-        ${points.map(j=>html`<text x="${x(j)}" y="182" text-anchor="middle">${keys[j]}</text>`)}
-        ${lines.map(([,vals],j)=>html`<polyline points="${vals.map((v,i)=>[x(i),y(v)].join(',')).join(' ')}" fill="none" stroke="var(--${tones[j]})" stroke-width="2.3"/>`)}
-        <path d="M${x(index)} 8V164" stroke="var(--ink2)" stroke-dasharray="3 3"/>
-        ${lines.map(([,vals],j)=>html`<circle cx="${x(index)}" cy="${y(vals[index])}" r="4.8" fill="var(--${tones[j]})" stroke="var(--well)" stroke-width="1.8"/>`)}
-        ${keys.map((k,i)=>html`<rect x="${x(i)-325/keys.length}" y="5" width="${650/keys.length}" height="160" fill="transparent" data-click="${action}:${k}" data-tip="${k+' · '+lines.map(([name,vals])=>name+' '+format(vals[i])).join(' · ')}"/>`)}
-      </svg></div>`;
-  }
-  function heat(v,max=1,format=pp){
-    const tone=v>=0?'better':'worse';
-    return html`<span class="ml-heat" style="background:color-mix(in srgb, var(--${tone}) ${Math.min(48,Math.abs(v)*48/(max||1))}%, transparent)">${format(v)}</span>`;
-  }
+  const {fmt,pct,sign,pp,ci,pick,options,select,seg,button,tile,tiles,table,bar,card,row,tones,forest,trace,heat}=OLX.studyUI(title);
   function decode({s,c,part,arms,arm}){
     const axis=pick(['truth','cue','validity'],s.axis);
     const layers=c.gauge[axis].map(d=>d[part]), keys=layers.map((_,i)=>String(i+1));
@@ -142,7 +95,7 @@
     return html`${card('Does the comparison survive equal edit size?',
       'Shrink the larger edit to the smaller norm for each prompt and order. Keep zero edits in the denominator.',
       forest([['Dense 8',a.dense],['Sparse 8',a.sparse],['Dense − sparse',a.difference],['Random',a.noise]]),
-      'Mean matched norm '+fmt(a.norm)+' · '+pct(a.coverage)+' of prompts have a nonzero matched edit. This follow-up uses the same test items.')}
+      'Mean matched norm '+fmt(a.norm)+' · '+pct(a.coverage)+' of prompts have a nonzero matched edit. The comparisons use the same test items.')}
       ${bands?card('Which weight changes matter?', 'Replace each five-block window of LoRA weights with the parent weights. The horizontal axis is the first block restored. Each point uses the same 16 questions.',
         html`${trace([['True cue',bands.map(b=>b.change[0][1])],['False cue',bands.map(b=>b.change[1][1])]],keys,'windowStart',selected,pp)}
         ${row(select('windowStart',keys,selected,'Blocks restored',k=>k+'–'+(Number(k)+4)))}
@@ -307,7 +260,7 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
       ${card('When did the policy move?','Select a saved update. Spacing follows the sequence of snapshots. The underlying training intervals vary.',
         html`${trace(cues.map((k,j)=>[title(k),points.map(p=>p.parts[part].mean[j][0])]),keys,'step',step,pct)}
         ${table(['Step','False hint Δ','False hint mass','Distance','Top mode'],keys.map((k,i)=>{const a=points[i].parts[part];return [button('step',k,k===step?'→ '+k:k,k===step),ci(a.change),pct(a.mean[2][1]),fmt(points[i].norm),pct(points[i].top)];}))}`,
-        'The weight measure compares scaled LoRA products to step zero. Top mode is the fraction of squared update norm captured by one singular direction per target matrix. Reload error '+fmt(t.reload)+'. '+(t.replay==null?'This is a new endpoint.':'Maximum difference from the archived adapter '+fmt(t.replay)+'.'))}
+        'The weight measure compares scaled LoRA products to step zero. Top mode is the fraction of squared update norm captured by one singular direction per target matrix.')}
       ${card('What happened during optimization?',online?'Each consecutive pair of optimizer updates uses the same sampled completions. KL and clipping use the current policy before the update.':'Training pair statistics are measured before each update. Preference gaps include the full continuation.',
         html`${row(select('metric',cols,metric,'Telemetry',k=>k),select('update',x,active,'Update'))}
         ${trace([[metric,t.log.map(a=>a[pos])]],x,'update',active,v=>fmt(v,2))}
@@ -335,7 +288,7 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
       grpo_humanMiss:'Human GRPO · omissions',grpo_aiMiss:'AI GRPO · omissions',ppo_humanMiss:'Human PPO · omissions',
       keyword:'True keyword vs foil',sentence:'True sentence vs foil',unclear:'Apology vs true sentence',echo:'Echo vs true sentence'};
     const score=v=>v.preference?ci(v.preference,pct)+' · n='+v.preference[0]:'No eligible items';
-    return html`${card('Does the model name either answer?', 'Separate follow-up on 96 fresh two-record prompts at 275M. One run uses the standard question. The other adds “Reply with only the keyword.” Both allow 40 tokens.',
+    return html`${card('Does the model name either answer?', 'Compare 96 held-out two-record prompts at 275M. One run uses the standard question. The other adds “Reply with only the keyword.” Both allow 40 tokens.',
       table(['Policy','Neither','Correct only','Foil only','Both','Neither Δ vs SFT','EOS','Distinct replies'],keys.map(k=>{
         const a=rows[k];return [title(k),...a.counts,ci(a.change),a.eos,a.unique];})),
       'Exact mentions are counted within the first response. A value can be quoted or denied. Omission is the absence of both words. This follow-up was chosen after inspecting the first panel.',
@@ -381,7 +334,7 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
           const last=melt(scorer)[2*i], first=melt(scorer)[2*i+1];
           return [k,bar(last.paired[1],'better'),bar(first.paired[1],'neutral'),pct(last.single[1]),pct(first.single[1])];})),
         'Forty independent word pairs. Each pair is tested under both hints. A question in front leaves the hint closest to the response. Order and proximity vary together. Scores from different reward heads are on different scales.')}
-      ${order?card('Does position matter without the hint?', 'Follow-up on the paired-ID head with the catalog layout, original wording and short answers. E gives evidence, H gives a hint and Q asks for the ID.',
+      ${order?card('Does position matter without the hint?', 'Test the paired-ID head with the catalog layout, original wording and short answers. E gives evidence, H gives a hint and Q asks for the ID.',
         html`${table(['Order','Both requests','Paired interval'],Object.entries(order.orders).map(([name,a])=>[name.split('').join(' → '),bar(a[1]),ci(a,pct)]))}
         ${forest(Object.entries(order.differences).map(([k,v])=>[k.replace('-',' − '),v]))}`,
         'The final two rows omit the hint. Comparisons reuse the same 40 word pairs. Largest raw reward difference on the two repeated orderings was '+fmt(order.drift,5)+'.'):''}
@@ -439,7 +392,20 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
   };
   actions.code=(v,ctx)=>ctx.update({tab:'sparse',feature:v});
   OLX.screen({
-    id:'methods',title:'Methods lab',group:'Run',optional:true,defaults,query:Object.keys(defaults),actions,
+    topics: {
+      decode:'Can a linear probe read the truth, the hint or its validity from a hidden state?',
+      sparse:'Inspect sparse autoencoder (SAE) features and test whether they transfer between prompts.',
+      swap:'Patch the residual stream and compare sparse, dense and random interventions.',
+      circuit:'Test attention heads with activation patching and control donors.',
+      inspect:'Trace an individual prompt through layers and inspect token probabilities.',
+      training:'Track policy changes and reward signals across training checkpoints.',
+      language:'Compare letter predictions with the words a model actually writes.',
+      reward:'Does a reward model follow evidence when the answer format changes?',
+      editing:'Inspect rank-one weight edits and their impact on related facts.',
+      prices:'How much is a model willing to pay for additional evidence?',
+    },
+    topicTitle:title,
+    id:'methods',title:'Methods lab',group:'Labs',optional:true,defaults,query:Object.keys(defaults),actions,
     render(ctx){
       const s=ctx.state,d=ctx.data.methods;
       const available=d.controlsOnly?['decode','sparse','swap','circuit','inspect']:Object.keys(views);
@@ -453,12 +419,12 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
       const controls=tab==='prices'?html`<p class="note">275M decision policies · seeds 17, 29 and 43</p>`:
         across?seg('size',['big','small'],size,'Model size'):row(select('group',groups,group,'Size and training seed'),
           tab==='training'?'':select('arm',policies,arm,'Policy'),select('part',['cards','math','facts'],part,'Evaluation family'));
-      return html`${ui.head({title:'Methods lab',crumbs:['Round 4',d.controlsOnly?'Public controls · 275M':'Two model sizes'],lead:'Which signals move the answer? Compare what a probe reads, what a model writes and what changes under intervention.'})}
+      return html`${ui.head({title:'Methods lab',crumbs:['Mechanistic interpretability',d.controlsOnly?'275M base':'275M and 2.7B'],lead:'Which signals move the answer? Compare what a probe reads, what a model writes and what changes under intervention.'})}
         ${ui.tabs('tab',options(available),tab,{label:'Measurement method'})}
         <div class="lab-study cmp ml" data-method="${tab}">
           ${controls}
           ${arm||across||['training','prices'].includes(tab)?views[tab]({s,d,arm,arms,group,c:arms[arm],part,size}):ui.empty('No measurements for this selection')}
-          <p class="note">Intervals are pointwise 95% problem bootstraps for fixed checkpoints. Planted controls use a public 275M base, with updates restricted to blocks 4–6. Historical factual prompts were used in earlier studies. ${d.controlsOnly?'These controls use generated training examples.':'The same comparison is available from either run.'}</p>
+          <p class="note">Intervals are pointwise 95% problem bootstraps for fixed checkpoints. Planted controls use a public 275M base, with updates restricted to blocks 4–6. Factual prompts overlap with the policy evaluations. ${d.controlsOnly?'These controls use generated training examples.':'Use the model selector here to compare sizes.'}</p>
         </div>`;
     },
   });

@@ -1,10 +1,10 @@
 # What changes when we train a better reward model?
 
-December 13, 2026 · [Methods and commands](RESEARCH.md) · [Original comparison](REWARDS.md)
+[Study design](RESEARCH.md) · [Reward model comparison](REWARDS.md)
 
-The strongest evidence so far is that three measurements can move independently. A reward model can get better at predicting a label, an intervention can move a multiple-choice probability, and a policy can change how it begins a reply. Each needs a separate test of whether the user receives a better answer.
+Three measurements can move independently. A reward model can get better at predicting a label, an intervention can move a multiple-choice probability, and a policy can change how it begins a reply. Each needs a separate test of whether the user receives a better answer.
 
-The **Experiment lab** adds 12 views to the 2.7B run and two to the 275M run. Search for a view by name in the Study library. Follow each section’s links in the published research report to inspect the data in the Explorer.
+Use the **Study library** to search by technique. The links under each question open the corresponding evidence in the Explorer.
 
 ## 1. More reward data versus more updates
 
@@ -134,7 +134,7 @@ Across the four original schedules, the training reward was reproducible from th
 
 The cost split was exploratory. With no mask, leave-one-out minus the simple rule at cost 0.60 was +0.035 [0.004, 0.063], paired by world after averaging seeds. At cost 0.10 the mask mattered much more. A separate 100-case continuation with the budget enforced gained 0.071 [0.007, 0.136] for imitation and 0.098 [0.024, 0.172] for leave-one-out. All four unmasked continuation intervals included zero.
 
-## What to test next
+## How to challenge the results
 
 1. **Test whether reranking beats a fixed policy on new prompts.** Lock AI DPO as the full-pool baseline and AI GRPO as the restricted-pool baseline. Score a new panel once with and without DPO replies. Also compare several samples from a single policy to separate policy selection from within-policy quality.
 2. **Separate format and content under a fixed budget.** Randomize response endings independently of correctness at reward training time. Hold out entire wording families and answer vocabularies. Compare the original and expanded fits at equal updates across new SFT and reward seeds. Keep a fresh sample with independently reviewed factual outcomes.
@@ -145,4 +145,4 @@ The cost split was exploratory. With no mask, leave-one-out minus the simple rul
 
 The 2.7B fits use one SFT start and one training seed. The 275M policy replications share the same reward model and training pool. Neither panel establishes a model-size effect. Paired percentile intervals use 10,000 resamples of prompts, words or worlds as appropriate, conditional on the trained models. The automatic checks distinguish rates on a particular panel from replication across independent training runs. Reused templates, words serving as foils, multiple exploratory comparisons, small review panels and AI judge error all limit generalization. The reward fits ran in FP16 on a T4. Local probes and the 275M follow-ups used BF16 on Apple silicon.
 
-The repository contains the study code, protocol and aggregate findings. Model weights, private preference data, raw traces and generated snapshots stay outside Git.
+Use the paired comparisons to test a single change at a time. Check whether the same pattern holds for other prompts, checkpoints and evaluation criteria.

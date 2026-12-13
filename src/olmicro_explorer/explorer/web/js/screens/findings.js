@@ -13,8 +13,8 @@
 
   function checkNote(c) {
     const r = c.checkResult || { status: 'unchecked' };
-    if (r.status === 'match') return `The build recomputed this number from the run's data: ${fmt.est(r.data, c.unit)}.`;
-    if (r.status === 'mismatch') return `The run's data gives ${fmt.est(r.data, c.unit)}, which differs from the stated estimate by more than rounding. The write-up or the data has moved on.`;
+    if (r.status === 'match') return `The measured value is ${fmt.est(r.data, c.unit)}.`;
+    if (r.status === 'mismatch') return `The run's data gives ${fmt.est(r.data, c.unit)}, which differs from the stated estimate by more than rounding. Check the selected model and evaluation set.`;
     if (r.status === 'error') return 'The recheck could not run: ' + (r.error || 'no detail') + '.';
     if (r.status === 'missing') return 'The screen this recheck reads is not built for this run.';
     return 'Stated in the write-up; the explorer data does not hold this number, so it is not recomputed.';
@@ -142,7 +142,7 @@
       return html`
         ${ui.head({
           title: 'Findings',
-          lead: html`Every claim written about ${ctx.setInfo ? ctx.setInfo.title : 'this run set'}, with its tier, its interval and the screen where you can inspect it. Where the run's data holds the number, the explorer recomputes it and flags any disagreement.`,
+          lead: 'Choose a finding to see the evidence, compare its estimate with the measurements and test where the conclusion might fail.',
           facts: [
             { label: 'Findings', value: fmt.int(all.length) },
             { label: 'Primary', value: fmt.int(all.filter((c) => c.tier === 'primary').length) },
@@ -159,7 +159,7 @@
           </div>
           <div class="sticky">${ui.card({ body: detail(ctx, cur), cls: 'sel-card' })}</div>
         </div>
-        ${ui.note('Primary findings were named before the run; exploratory ones after looking; descriptive ones report a level without a test. Intervals are paired bootstraps over prompts, facts or records with the trained weights fixed, so none covers variation across training seeds.')}`;
+        ${ui.note('Primary findings test planned comparisons. Exploratory findings use patterns in the data. Descriptive findings report a level without a test. Intervals are paired bootstraps over prompts, facts or records with the trained weights fixed, so none covers variation across training seeds.')}`;
     },
     actions: {
       sel(id, ctx) { ctx.update({ sel: id }); },

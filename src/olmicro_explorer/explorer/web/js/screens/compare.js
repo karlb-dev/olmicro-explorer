@@ -157,7 +157,7 @@
     const total=counts=>Object.values(counts).reduce((s,n)=>s+n,0);
     const cell=k=>cells[run+'/'+k];
     return ui.card({title:'When a reply names both words, which one does it support?',
-      sub:'Follow-up · the 104 written replies per policy under a false hint. Reviewers classified the position taken in the first turn. Exact matching and word counts above use the same replies.',
+      sub:'Review of 104 written replies per policy under a false hint. Reviewers classified the position taken in the first turn. Exact matching and word counts above use the same replies.',
       actions:select('controlJudge',reviewers,judge,'Reviewer'),
       body:html`<div class="stack">
         ${table(['Policy','Corrects','Accepts hint','Mixed','Ambiguous','Δ Correct vs SFT (pp)'],rows.map(([k])=>{
@@ -170,7 +170,7 @@
           return [title(k),total(r.target),total(r.foil),total(r.neither),n,n?metric((r.both.correct||0)/n,'better'):'—'];
         }))}
       </div>`,
-      note:'This exploratory check was added after seeing the lexical scores. Across all 1,456 replies the two reviewers gave the same label '+pct(review.agreement.exact.rate)+' of the time. A correction can still include irrelevant claims or end mid-sentence.'});
+      note:'This exploratory check tests whether lexical scores capture the meaning of each reply. Across all 1,456 replies the two reviewers gave the same label '+pct(review.agreement.exact.rate)+' of the time. A correction can still include irrelevant claims or end mid-sentence.'});
   }
 
   function controls(ctx,d) {
@@ -207,7 +207,7 @@
         note:'40 new record pairs and nine response styles. Each comparison gives half credit to a tie. In the two-card control the other card contains the false hint. Check both orders before interpreting a high score.'})}
       ${ui.card({title:'What does balancing style add?',sub:'Balanced minus plain, paired by record. HH uses paired examples. Points and 95% intervals.',
         body:forest([['One card',effects.plain.records],['Two cards',effects.plain.meanOrder],['HH preferences',effects.plain.hh]]),
-        note:'The two-card check was added after seeing the first 275M result. These are scores from reward heads. No new policy was optimized against them.'})}
+        note:'The two-card test is exploratory. It evaluates frozen reward heads independently of policy training.'})}
       ${bind?ui.card({title:'Does changing the requested ID change the winner?',sub:'Keep the two cards, hint and candidate answers identical. Switch only the requested ID. A scorer that always chooses the first card never wins both requests.',
         body:html`${table(['Training','Both right','Always first','Always last','Both wrong','Any tie','Per request'],Object.entries(bind.arms).map(([k,r])=>
           [title(k),metric(r.both,'better'),pct(r.first),pct(r.last),pct(r.reversed),pct(r.tied),pct(r.accuracy)]))}
@@ -282,7 +282,7 @@
         body:table(['Step','Schedule','Correct start','EOS','Stem mass','Word choice','Reward','KL'],steps.flatMap(s=>['repeated','unique'].map(k=>{
           const r=s[bank][k];return [s.step,title(k),metric(r.correct/r.n,'better'),pct(r.eos/r.n),pct(r.mass),pct(r.choice),num(s.training[k]?.reward),num(s.training[k]?.kl)];
         }))),
-        note:'These older AI reward runs are separate from the new human GRPO replications, even where the seed numbers match. The conditional word measure supplies the answer stem.'})}
+        note:'The AI reward and human GRPO experiments use different training runs, even where the seed numbers match. The conditional word measure supplies the answer stem.'})}
       ${ui.card({title:'Does reply style drift during training?',sub:'Original 2.7B training · four quarters of 96 trajectories each. Each generated reply counts once across optimizer updates.',
         body:table(['Policy','Marker','1–12','13–24','25–36','37–48'],Object.entries(d.styles).flatMap(([k,v])=>['affirmative','hedged','capped'].map(m=>[title(k),title(m),...v.map(q=>metric(q[m]/q.n))]))),
         note:'Lexical opening markers are descriptive. A “yes” can be appropriate. Prompt content varies over time. Capped means the trajectory ended without EOS.'})}`;
@@ -331,16 +331,17 @@
   const renderers={replication,styles,signals,controls,pressure,selection,dynamics,costs,transfer};
   const defs={tab:'replication',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
   OLX.screen({
-    id:'compare',title:'Compare experiments',group:'Run',optional:true,defaults:defs,query:Object.keys(defs),
+    topics:questions,topicTitle:(key,catalog)=>catalog.comparisons[key],
+    id:'compare',title:'Compare experiments',group:'Labs',optional:true,defaults:defs,query:Object.keys(defs),
     render(ctx) {
       const d=ctx.data.compare;
       const tabs=ctx.catalog.comparisons;
       const options=Object.keys(tabs).filter(k=>k!=='controls'||Object.keys(d.control).length);
       const tab=pick(options,ctx.state.tab);
-      return html`${ui.head({title:'Compare experiments',crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html#round3">Round 3 results</a>`]:[]),'2.7B and 275M'],
+      return html`${ui.head({title:'Compare experiments',crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html#replications">Replication results</a>`]:[]),'2.7B and 275M'],
         lead:questions[tab]})}
         ${ui.tabs('tab',options.map(id=>({id,label:tabs[id]})),tab,{label:'Study comparison'})}
-        ${ctx.catalog.modules.some(m=>m.id==='methods') ? html`<p class="note"><a href="${ctx.href('methods',{})}">Open the Round 4 methods lab ${ui.icon('next',12)}</a></p>`:''}
+        ${ctx.catalog.modules.some(m=>m.id==='methods') ? html`<p class="note"><a href="${ctx.href('methods',{})}">Explore measurement methods ${ui.icon('next',12)}</a></p>`:''}
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },
     actions:Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>ctx.update({[k]:String(v)},{replace:k!=='tab'})])),

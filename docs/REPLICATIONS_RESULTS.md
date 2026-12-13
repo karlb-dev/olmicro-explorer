@@ -1,6 +1,6 @@
 # What changes when we repeat preference training?
 
-[Protocol](ROUND3.md) · [Public measurements](../runsets/results/round3.json) · [Earlier checkpoint](reports/report.pdf) · [Open questions](LAB_ROADMAP.md)
+[Study design](REPLICATIONS.md) · [Measurements](../runsets/results/replications.json) · [Research report](reports/report.pdf)
 
 **DPO moved the two model sizes in opposite directions.** Across both new training seeds, both feedback sources and both reviewers, 2.7B endorsed fewer misconceptions and 275M endorsed more. The 2.7B models also gave more corrections. The apparent 275M GRPO gain was weaker on the second seed. Most lost endorsements became ambiguous replies.
 
@@ -129,8 +129,6 @@ These seven markers leave predictive signal. Other stylistic or nonlinear shortc
 
 The same view decomposes the difference between each learned LoRA update and SFT. At 2.7B both DPO value projections have their largest change at block 26. At 275M both peak at block 2. In **Suggestion pressure → Adapter changes**, compare the effect of restoring those blocks' group against the effect on neutral questions. Norms alone cannot identify a circuit.
 
-## Where to look next
+## How to inspect a reversal
 
 Start with the prompts where the larger model changed from endorsement to correction while the smaller model went the other way. Compare the first token, probability assigned to plausible replies and the effect of forcing the SFT opening. Keep the full sample alongside that selected subset. Next, hold the requested item and answer fixed while varying the position and wording of the request. Test mismatched donors and cross-template transfer before attributing the behavior to a particular internal component.
-
-See the [lab roadmap](LAB_ROADMAP.md) for controls, pass criteria and the viewer backlog. The [protocol](ROUND3.md) lists commands and private input requirements. The [public build](explorer/README.md#rebuild-the-public-research-explorer) uses only the archived export and committed aggregates.

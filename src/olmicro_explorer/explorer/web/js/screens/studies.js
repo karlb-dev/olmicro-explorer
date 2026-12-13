@@ -12,6 +12,20 @@
     context: ['speakers', 'conflict', 'qualities', 'answerability-audit/explorer', 'transfer', 'evidence'],
   };
 
+  // A single index supplies library cards, navigation counts and keyboard search.
+  OLX.studyIndex = (catalog) => {
+    if (!catalog) return [];
+    const available = new Set(catalog.modules.filter(m => m.state === 'built').map(m => m.id));
+    const topics = OLX.screens.flatMap(screen => {
+      if (!screen.topics || !available.has(screen.id)) return [];
+      return Object.entries(screen.topics).flatMap(([tab, description]) => {
+        const title = screen.topicTitle(tab, catalog);
+        return title ? [{screen:screen.id, group:screen.title, title, tab, description}] : [];
+      });
+    });
+    return [...topics, ...OLX.experiments(catalog).map(s => ({...s, screen:'research'})), ...(catalog.studies || [])];
+  };
+
   OLX.studyLinks = function (ctx) {
     const names = related[ctx.screen.id] || [];
     const pages = (ctx.catalog.studies || []).filter((s) => names.some((n) => s.path === n + '.html'));
@@ -30,7 +44,7 @@
     id: 'studies', title: 'Study library', group: 'Run', module: null,
     defaults: { q: '', group: '' }, query: ['group', 'q'],
     render(ctx) {
-      const all = [...OLX.experiments(ctx.catalog), ...(ctx.catalog.studies || [])];
+      const all = OLX.studyIndex(ctx.catalog);
       const { q, group } = ctx.state;
       const groups = [...new Set(all.map((s) => s.group))];
       const selected = groups.includes(group) ? group : '';
@@ -39,7 +53,7 @@
       const head = ui.head({
         title: 'Study library',
         crumbs: [html`<a href="${ctx.href('overview')}">${ctx.runLabel}</a>`],
-        lead: 'Explore the results for this run. Search by question, method or measurement.',
+        lead: 'Choose a question or search for a technique. Each study opens with its measurements and controls.',
       });
       if (!all.length) return html`${head}${ui.empty('No study pages in this run', 'The explorer can still show measurements saved during training. Study pages appear when reports are generated.')}`;
       const tabs = ['', ...groups].map((id) => ({
@@ -51,10 +65,10 @@
           ${ui.search('q', q, 'Search studies', { id: 'studies-q' })}
         </div>
         ${shown.length ? html`<div class="study-grid">
-          ${shown.map((s) => html`<a data-key="${s.path || s.tab}" class="panel link-panel" target="${s.tab?'_self':'_blank'}" rel="noopener" href="${s.tab ? ctx.href('research', {tab:s.tab}) : ctx.classic(s.path)}">
+          ${shown.map((s) => html`<a data-key="${s.path || (s.screen === 'research' ? s.tab : s.screen + '-' + s.tab)}" class="panel link-panel" target="${s.tab?'_self':'_blank'}" rel="noopener" href="${s.tab ? ctx.href(s.screen, {tab:s.tab}) : ctx.classic(s.path)}">
             <span class="row" style="justify-content:space-between">${ui.chip(s.group)} ${ui.icon('next', 16)}</span>
             <h2>${s.title}</h2><span>${s.description}</span>
-            ${s.tab?'':html`<small class="faint">Classic report${ctx.catalog.studyBytes?.[s.path]?' · '+(ctx.catalog.studyBytes[s.path]/1e6).toFixed(1)+' MB':''} ↗</small>`}
+            ${s.tab?'':html`<small class="faint">Detailed study${ctx.catalog.studyBytes?.[s.path]?' · '+(ctx.catalog.studyBytes[s.path]/1e6).toFixed(1)+' MB':''} ↗</small>`}
           </a>`)}
         </div>` : ui.empty('No matching studies', ui.button('clear', 'Clear filters'))}`;
     },

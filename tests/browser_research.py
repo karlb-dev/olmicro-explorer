@@ -21,9 +21,9 @@ def run(site):
         )
         for width in (1340, 390):
             page.set_viewport_size({"width": width, "height": 920})
-            page.goto((site / "research.html").as_uri() + "#round3")
-            expect(page.locator("#round3 nav a")).to_have_count(9)
-            expect(page.locator("#round3")).to_contain_text("preference training")
+            page.goto((site / "research.html").as_uri() + "#replications")
+            expect(page.locator("#replications nav a")).to_have_count(9)
+            expect(page.locator("#replications")).to_contain_text("preference training")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             for r in meta["runs"]:
                 cat = json.loads(
@@ -60,7 +60,7 @@ def run(site):
                     for tab in cat["comparisons"]:
                         page.goto(base + "compare?tab=" + tab)
                         expect(page.locator(".lab-study.cmp")).to_be_visible()
-                        expect(page.locator(".page")).to_contain_text("Round 3 results")
+                        expect(page.locator(".page")).to_contain_text("Replication results")
                         if tab == "styles":
                             page.goto(base + "compare?tab=styles&size=3b")
                             expect(page.locator(".lab-study.cmp")).to_contain_text(
@@ -107,7 +107,7 @@ def run(site):
                 page.goto(base + "studies")
                 expect(
                     page.locator(".study-grid a[target=_blank]").first
-                ).to_contain_text("Classic report")
+                ).to_contain_text("Detailed study")
                 page.goto(base + "findings")
                 expect(page.locator(".page")).to_contain_text("Inspect in")
                 evidence = page.locator('select[data-change="evidence"]')

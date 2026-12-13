@@ -19,7 +19,7 @@ from olmicro_explorer.studies import (
     replicate,
     replication_review,
     request_binding,
-    round3,
+    replications,
     signal_audit,
     style_transfer,
     wording_check,
@@ -51,10 +51,10 @@ class RoundThree(unittest.TestCase):
         base = {key: (-left[:, 2:], right[2:])}
         current = {key: (left[:, :2], right[:2])}
         (result,) = signal_audit.spectrum(base, current)
-        data = json.loads(round3.serialize(result))
+        data = json.loads(replications.serialize(result))
         self.assertEqual(data["norm"], result["norm"])
         np.testing.assert_allclose(data["energy"], s[:4] ** 2 / sum(s**2), rtol=1e-7)
-        self.assertEqual(round3.serialize(result).count("\n"), 6)
+        self.assertEqual(replications.serialize(result).count("\n"), 6)
 
     def test_fresh_word_transfer(self):
         rows = list(binding_transfer.panel())

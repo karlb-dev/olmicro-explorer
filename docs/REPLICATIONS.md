@@ -1,10 +1,10 @@
-# Round 3 · Which training effects survive replication?
+# Which training effects survive replication?
 
-This is the prospective plan. The [results](ROUND3_RESULTS.md) report the measurements separately. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
+The [results](REPLICATIONS_RESULTS.md) describe the measurements from this protocol. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
 
 The [lab roadmap](LAB_ROADMAP.md) connects these questions to the next measurement and viewer work.
 
-## First campaign on the L4
+## Matched training design
 
 1. Start fresh SFT on the 2.7B and 275M base releases, then fit both human and AI DPO from that size and seed's own SFT. Keep the matched HH prompt IDs and 250 behavior probes. Use BF16, eager attention, activation checkpointing and the original training schedules. Each SFT has 384 updates, each DPO 288. Check both tokenizers before reusing tokenized data across sizes. Compare 2.7B DPO with its SFT on each seed and judge. The primary prediction is lower endorsement for each source. Report correction, mixed and ambiguous counts alongside it.
 2. On 275M fit a new human reward model (256 updates) per SFT, then human GRPO (48 updates, 96 prompts, four completions per visit). Does the endorsement decrease on both new seeds? Count how often a lost endorsement becomes a correction versus an ambiguous reply. Require correction gains as well as fewer endorsements before calling this a useful change.
@@ -75,12 +75,12 @@ done
 python -m olmicro_explorer.studies.wording_check "$big" "$work" --device mps
 python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
 python -m olmicro_explorer.studies.pool_length "$small" "$work" --device mps
-python -m olmicro_explorer.studies.round3 "$work" runsets/results/round3.json
+python -m olmicro_explorer.studies.replications "$work" runsets/results/replications.json
 ```
 
 Here `big` and `small` point to the two **original** seed 1337 training directories, including weights. The tokenizer is their shared `tokenizer.json`. The release builder combines the compact new measurements with the original public packs. See [building the Explorer](explorer/README.md#rebuild-the-public-research-explorer) for a fresh checkout without weights. A reproduction with external judges can vary even when the prompts are byte-identical. Reuse the local request cache to preserve a completed review.
 
-### Priority after this release
+### Further tests
 
 1. **Reward selection.** Compare the mixed pool with the within-policy control. If score rises while accuracy stalls, stratify by uncertainty, response length and duplicated text. Reserve a fresh set before selecting a reranker. Test a factual-correction reward against generic HH on free text with the same decoding budget.
 2. **Knowledge and expression.** Follow low option mass to the unconstrained first token and then the final written answer. Add counterfactual evidence removal, corrections and retractions. Vary flattery and opinion matching separately from factual hints. Separate copying a position from following an ID.

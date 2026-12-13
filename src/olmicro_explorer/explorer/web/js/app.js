@@ -19,7 +19,9 @@
   const { html, raw, fmt, ui, util } = OLX;
   const D = OLX.data;
   const store = util.store;
-  const GROUPS = ['Workspace', 'Run', 'Behavior', 'Inside the model', 'Training', 'Context'];
+  const GROUPS = ['Workspace', 'Run', 'Labs', 'Behavior', 'Inside the model', 'Training', 'Context'];
+  const learningMode = () => Boolean(D.site?.provenance);
+  const screenTitle = screen => screen?.id === 'runs' && learningMode() ? 'Models' : screen?.title;
   const byId = {};
   OLX.screens.forEach((s) => { byId[s.id] = s; });
   const runScreens = () => OLX.screens.filter((s) => (s.scope || 'run') === 'run');
@@ -243,6 +245,7 @@
     if (s && s.default && ids.includes(s.default)) return s.default;
     const last = store.get('run.' + S.setId, null);
     if (last && ids.includes(last)) return last;
+    if (learningMode()) return ids[0] || null;
     // Otherwise the run written most recently: the one training, as in a training dashboard.
     const updated = (id) => (runStatus(id) || {}).updated || 0;
     return ids.length ? ids.reduce((a, b) => (updated(b) > updated(a) ? b : a)) : null;
@@ -468,7 +471,7 @@
     OLX.morph(root, markup);
     OLX.checkTip();
     const scr = byId[S.screen];
-    document.title = (scr ? scr.title : 'Explorer') + (S.runId && (scr || {}).scope !== 'workspace' ? ' · ' + runLabel(S.runId) : '') + ' · Olmicro Explorer';
+    document.title = (scr ? screenTitle(scr) : 'Explorer') + (S.runId && (scr || {}).scope !== 'workspace' ? ' · ' + runLabel(S.runId) : '') + ' · Olmicro Explorer';
     if (S.ui.palette && S.ui.palette.focus) {
       S.ui.palette.focus = false;
       const q = document.getElementById('pal-q');
@@ -491,10 +494,11 @@
   function nav() {
     const cat = S.catalog;
     const s = currentSet();
-    const groups = GROUPS.map((g) => {
-      const items = OLX.screens.filter((x) => x.group === g && (!x.optional || moduleOf(x)?.state === 'built'));
+    const order = learningMode() ? [...GROUPS.slice(1), 'Workspace'] : GROUPS;
+    const groups = order.map((g) => {
+      const items = OLX.screens.filter((x) => x.group === g && (!(x.optional || learningMode()) || !moduleOf(x) || moduleOf(x).state === 'built'));
       if (!items.length) return '';
-      return html`<div class="nav-group">${g !== 'Run' ? html`<span>${g}</span>` : ''}
+      return html`<div class="nav-group">${g !== 'Run' ? html`<span>${learningMode() && g === 'Workspace' ? 'Collection' : g}</span>` : ''}
         ${items.map((x) => {
           const ws = x.scope === 'workspace';
           const m = ws ? null : moduleOf(x);
@@ -505,7 +509,7 @@
             const active = S.runs.filter((r) => r.active && (!s || s.runs.includes(r.id))).length;
             meta = active ? html`${phaseDot('training', true)} ${active}` : String(n);
           } else if (cat && x.id === 'studies') {
-            const n = (cat.studies || []).length + (cat.experiments || []).length;
+            const n = OLX.studyIndex(cat).length;
             meta = n ? String(n) : 'none';
             if (!n) cls = 'off';
           } else if (m) {
@@ -515,7 +519,7 @@
           } else if (!cat && !ws) cls = 'off';
           const href = ws ? '#/' + x.id : hrefFor(x.id);
           const cur = S.screen === x.id;
-          return html`<a class="nav-link ${cls}" href="${href}" ${cur ? raw('aria-current="page"') : ''}><span>${x.title}</span><span class="meta">${meta}</span></a>`;
+          return html`<a class="nav-link ${cls}" href="${href}" ${cur ? raw('aria-current="page"') : ''}><span>${screenTitle(x)}</span><span class="meta">${meta}</span></a>`;
         })}
       </div>`;
     });
@@ -528,6 +532,12 @@
   function navFoot() {
     const st = S.status || {};
     const cat = S.catalog;
+    if (learningMode()) {
+      const repo = currentSet()?.repo;
+      return html`<a href="research.html">Research guide ${ui.icon('next', 12)}</a>
+        ${repo ? html`<a href="${repo}/blob/main/docs/reports/report.pdf" target="_blank" rel="noopener">Research report · PDF ${ui.icon('external', 12)}</a>
+          <a href="${repo}" target="_blank" rel="noopener">Source and data ${ui.icon('external', 12)}</a>` : ''}`;
+    }
     const lines = [];
     if (S.runId && (byId[S.screen] || {}).scope !== 'workspace') {
       lines.push(html`<div><b>${runLabel(S.runId)}</b></div>`);
@@ -559,14 +569,15 @@
     const scr = byId[S.screen];
     const ws = scr && scr.scope === 'workspace';
     const tools = phone.matches ? '' : screenTools();
+    const shared = learningMode() && ['answers','methods','compare'].includes(S.screen);
     return html`
       <button type="button" class="icon-btn menu-btn" data-click="app.navToggle" aria-label="Open navigation">${ui.icon('menu')}</button>
       ${setSwitcher()}
-      ${ws ? '' : runSwitcher()}
+      ${ws ? '' : shared ? html`<a class="btn sm" href="${hrefFor('overview')}">Overview</a><span class="top-label">Across model sizes</span>` : runSwitcher()}
       ${tools ? html`<span class="top-sep" aria-hidden="true"></span>${tools}` : ''}
       <span class="grow"></span>
       ${S.live.pending ? ui.button('app.refresh', 'New data', { small: true, primary: true, icon: 'refresh', tip: 'The run changed. Load the new data.' }) : ''}
-      <button type="button" class="btn ghost sm" data-click="app.palette" aria-label="Search" data-tip="Go to a screen, run, finding or measure">${ui.icon('search')}<span class="hide-md">Search</span> ${ui.kbd(navigator.platform && /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K')}</button>
+      <button type="button" class="btn ghost sm" data-click="app.palette" aria-label="Search" data-tip="Search studies, models, findings and measures">${ui.icon('search')}<span class="hide-md">Search</span> ${ui.kbd(navigator.platform && /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K')}</button>
       ${liveIndicator()}
       ${ui.iconButton('app.help', 'keyboard', 'Keyboard shortcuts and help')}`;
   }
@@ -574,6 +585,7 @@
   function setSwitcher() {
     const s = currentSet();
     if (!s) return '';
+    if (learningMode()) return '';
     if (S.sets.length < 2) return html`<span class="top-label" data-tip="${s.description || ''}">${ui.icon('folder')} ${s.title}</span>`;
     const open = S.ui.menu === 'set';
     return html`<div class="drop">
@@ -597,15 +609,15 @@
     const open = S.ui.menu === 'run';
     const st = runStatus(S.runId) || S.status || {};
     return html`<div class="drop">
-      <button type="button" class="btn sm" data-click="app.menu:run" aria-expanded="${String(open)}" aria-haspopup="true">${phaseDot(st.phase, st.active)}<span class="clip">${runLabel(S.runId) || 'Choose a run'}</span>${ui.icon('chevron', 12)}</button>
+      <button type="button" class="btn sm" data-click="app.menu:run" aria-expanded="${String(open)}" aria-haspopup="true">${learningMode() ? '' : phaseDot(st.phase, st.active)}<span class="clip">${runLabel(S.runId) || 'Choose a run'}</span>${ui.icon('chevron', 12)}</button>
       ${open ? html`<div class="menu" role="menu">
         ${ids.map((id) => {
           const r = runStatus(id) || {};
-          const facts = [r.size || r.model, r.seed !== undefined && r.seed !== null ? 'seed ' + r.seed : null, r.phase, r.updated ? fmt.ago(r.updated) : null].filter(Boolean);
+          const facts = learningMode() ? [r.model, 'seed ' + r.seed] : [r.size || r.model, r.seed !== undefined && r.seed !== null ? 'seed ' + r.seed : null, r.phase, r.updated ? fmt.ago(r.updated) : null].filter(Boolean);
           return html`<button type="button" role="menuitem" class="${id === S.runId ? 'on' : ''}" data-click="app.run:${id}">
-            <span class="t">${phaseDot(r.phase, r.active)}${runLabel(id)}</span><span class="d">${facts.join(' · ')}</span></button>`;
+            <span class="t">${learningMode() ? '' : phaseDot(r.phase, r.active)}${runLabel(id)}</span><span class="d">${facts.join(' · ')}</span></button>`;
         })}
-        <hr><a href="#/runs" role="menuitem"><span class="t">All runs</span><span class="d">Progress, stages and jobs for every run in the set.</span></a>
+        <hr><a href="#/runs" role="menuitem"><span class="t">${learningMode() ? 'Models' : 'All runs'}</span><span class="d">${learningMode() ? 'Explore each model and its training policies.' : 'Progress, stages and jobs for every run in the set.'}</span></a>
       </div>` : ''}
     </div>`;
   }
@@ -618,6 +630,7 @@
         : 'The live server is not answering; retrying.';
       return html`<button type="button" class="btn ghost sm" data-click="app.auto" data-tip="${tip}">${html`<span class="live-dot ${on ? (S.live.refreshing ? 'active' : S.live.auto ? 'on' : 'warn') : 'off'}"></span>`}${on ? (S.live.auto ? 'Live' : 'Paused') : 'Reconnecting'}</button>`;
     }
+    if (learningMode()) return '';
     const tip = D.mode === 'static' ? 'A snapshot exported from run folders; it does not change.' : 'An exported snapshot opened from disk.';
     return html`<span class="chip" data-tip="${tip}">Snapshot</span>`;
   }
@@ -674,18 +687,25 @@
       const m = x.scope === 'workspace' ? null : moduleOf(x);
       if (m && m.state !== 'built') return;
       if (x.scope !== 'workspace' && !S.runId) return;
-      items.push({ kind: 'Screen', label: x.title, hint: m ? m.question : 'Every run and its progress', go: () => { location.hash = x.scope === 'workspace' ? '#/' + x.id : hrefFor(x.id); } });
+      items.push({ kind: 'Screen', label: screenTitle(x), hint: m ? m.question : learningMode() ? 'Choose a model size' : 'Every run and its progress', go: () => { location.hash = x.scope === 'workspace' ? '#/' + x.id : hrefFor(x.id); } });
     });
     (s ? s.runs : S.runs.map((r) => r.id)).forEach((id) => {
       const r = runStatus(id) || {};
-      items.push({ kind: 'Run', label: runLabel(id), hint: [r.size, r.phase].filter(Boolean).join(' · '), go: () => { location.hash = hrefFor(S.screen === 'runs' ? 'overview' : S.screen, null, id); } });
+      items.push({ kind: learningMode() ? 'Model' : 'Run', label: runLabel(id), hint: [r.size, learningMode() ? r.model : r.phase].filter(Boolean).join(' · '), go: () => { location.hash = hrefFor(S.screen === 'runs' ? 'overview' : S.screen, null, id); } });
     });
     if (S.sets.length > 1) S.sets.forEach((x) => items.push({ kind: 'Run set', label: x.title, hint: fmt.plural(x.runs.length, 'run'), go: () => useSet(x.id) }));
+    if (S.runId) {
+      for (const topic of OLX.studyIndex(S.catalog)) {
+        if (!topic.screen) continue;
+        items.push({kind:topic.group, label:topic.title, hint:topic.description,
+          go:() => { location.hash = hrefFor(topic.screen, {tab:topic.tab}); }});
+      }
+    }
     const f = S.files.findings;
     if (f && f.data && f.data.claims) f.data.claims.forEach((c) => items.push({ kind: 'Finding', label: c.title, hint: c.topic || '', go: () => { location.hash = hrefFor('findings', { sel: c.id }); } }));
     const o = S.files.overview;
     if (o && o.data && o.data.atlas) o.data.atlas.forEach((a) => items.push({ kind: 'Measure', label: a.label, hint: a.group, go: () => { location.hash = hrefFor('overview', { metric: a.id }); } }));
-    items.push({ kind: 'Action', label: 'Refresh run data', hint: 'r', go: refreshRun });
+    if (!learningMode()) items.push({ kind: 'Action', label: 'Refresh run data', hint: 'r', go: refreshRun });
     if (D.mode === 'live') items.push({ kind: 'Action', label: S.live.auto ? 'Pause auto-refresh' : 'Resume auto-refresh', hint: '', go: toggleAuto });
     items.push({ kind: 'Action', label: 'Keyboard shortcuts', hint: '?', go: () => { S.ui.help = true; schedule(); } });
     items.push({ kind: 'Action', label: 'Copy a link to this view', hint: '', go: copyLink });
@@ -715,7 +735,7 @@
     const p = S.ui.palette;
     if (p.all.length < 2 || (S.files.findings && S.files.findings.data && !p.all.some((x) => x.kind === 'Finding'))) { p.all = paletteItems(); filterPalette(); }
     return html`<div class="overlay" data-click="app.close"><div class="dialog palette" role="dialog" aria-modal="true" aria-label="Search" data-click="app.noop">
-      <input id="pal-q" type="text" value="${p.q}" placeholder="Go to a screen, run, set, finding or measure" data-input="app.palQ" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list">
+      <input id="pal-q" type="text" value="${p.q}" placeholder="Search studies, models, findings and measures" data-input="app.palQ" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list">
       <ul id="pal-list" role="listbox">${p.items.length ? p.items.map((it, i) => html`<li><button type="button" role="option" aria-selected="${String(i === p.i)}" data-click="app.palGo:${i}" data-hover="app.palHover:${i}"><span>${it.label}${it.hint ? html` <span class="faint">${it.hint}</span>` : ''}</span><span class="kind">${it.kind}</span></button></li>`) : html`<li class="faint" style="padding:12px">Nothing matches.</li>`}</ul>
     </div></div>`;
   }
@@ -726,15 +746,15 @@
       <div class="dialog-head"><b>Keyboard and help</b>${ui.iconButton('app.close', 'close', 'Close')}</div>
       <div class="dialog-body">
         <table class="tbl"><tbody>
-          ${k(['⌘K'], 'Search screens, runs, sets, findings and measures (also /)')}
+          ${k(['⌘K'], 'Search studies, models, findings and measures (also /)')}
           ${k(['[', ']'], 'Previous or next screen')}
-          ${k(['r'], 'Reload the open run from disk')}
+          ${k(['r'], 'Reload the selected model data')}
           ${k(['?'], 'This help')}
           ${k(['Esc'], 'Close menus and dialogs')}
           ${scr && scr.help ? scr.help.map((h) => k(h[0], h[1])) : ''}
         </tbody></table>
         <p class="note"><b>Reading the colors.</b> Hue marks the training method (DPO blue, PPO amber, GRPO magenta). AI feedback draws as a ring or a dashed line. Teal means better and coral worse where a measure has a better direction; slate where it has none. Lavender marks only your selection and the compared pair.</p>
-        <p class="note"><b>Where the data comes from.</b> ${D.mode === 'live' ? 'This page is served by olexp serve, which reads run folders on this machine and rebuilds a run when its files change.' : 'This page is an exported snapshot: its data was built from run folders and embedded next to the app.'} Estimates show 95% intervals; differences are in percentage points (pp).</p>
+        <p class="note"><b>Where the data comes from.</b> ${D.mode === 'live' ? 'This page is served by olexp serve, which reads run folders on this machine and rebuilds a run when its files change.' : 'The explorer uses recorded model predictions and measured interventions. Changing a filter selects observations.'} Estimates show 95% intervals. Differences in rates use percentage points (pp).</p>
       </div>
     </div></div>`;
   }

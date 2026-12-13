@@ -1,4 +1,4 @@
-"""Instrumented private replay from the verified Round 3 parents."""
+"""Instrumented private replay from the verified parent checkpoints."""
 
 import argparse
 import json

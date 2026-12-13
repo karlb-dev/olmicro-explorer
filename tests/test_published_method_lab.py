@@ -4,14 +4,14 @@ import unittest
 from pathlib import Path
 from statistics import mean
 
-from olmicro_explorer.round4 import panel, release
+from olmicro_explorer.method_lab import panel, release
 
 
 class PublishedRound4(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = release.load(
-            Path(__file__).resolve().parents[1] / "runsets/results/round4.json.gz"
+            Path(__file__).resolve().parents[1] / "runsets/results/method_lab.json.gz"
         )
 
     def test_capture_and_patch_coverage(self):

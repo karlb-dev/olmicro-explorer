@@ -8,7 +8,7 @@ Download the current `reports/explorer-3b-*.tgz` or `reports/explorer-275m-*.tgz
 
 Both sizes include `answerability-audit/explorer.html`. Open `restoration.html` in the 3B bundle for the Q/V interventions and written replies. Open `evidence.html` in the 275M bundle for the two learned policies and step-by-step replay. See FOLLOWUP.md for findings, limitations and the next study. The relative run links in that guide refer to the restored repository.
 
-Campaign 02 adds `geometry.html` to both bundles, `conflict.html` to 3B and `training.html` and `credit.html` to 275M. See CAMPAIGN.md. The additional manifest `campaign-02.json` covers 197 files, including 48 supervised snapshots and 12 reward experiment adapters in `outputs/campaign-02`. Use the shared HH SFT policy as step zero. Optimizer files are temporary recovery aids for in-progress training. Completed reports and models restore independently.
+The policy studies include `geometry.html` to both bundles, `conflict.html` to 3B and `training.html` and `credit.html` to 275M. See CAMPAIGN.md. The additional manifest `campaign-02.json` covers 197 files, including 48 supervised snapshots and 12 reward experiment adapters in `outputs/campaign-02`. Use the shared HH SFT policy as step zero. Optimizer files are temporary recovery aids for in-progress training. Completed reports and models restore independently.
 
 Open `speakers.html` for speaker and attribution experiments on both sizes. The 3B page includes role-label controls, competing claims, free responses and layer interventions. See SPEAKER.md for methods and interpretation. The checksum manifest `speaker-03.json` covers the eleven captures in `outputs/speaker-03`. These files also ship with the offline reports for download from each tab.
 

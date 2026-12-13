@@ -78,7 +78,7 @@ Port the bundle's `alignment/portal` package into the installed package and hard
 
 - `olexp export <set> <site>` writes the app, `explorer.json`, and `data/<run>/<module>.json` with a `.js` twin for `file://`.
 - `olexp check <site>` validates: no symbolic links, every file referenced, JSON parses, no private paths, keys or e-mail addresses, and no external scripts.
-- `python -m olmicro_explorer.pages check` recognizes the explorer layout, so the existing Pages workflow and `pages-snapshot` branch publish it unchanged.
+- The public Pages workflow uses the same site builder and validation checks as local development. See [Pages](../PAGES.md).
 
 ## App: `src/olmicro_explorer/explorer/web/`
 

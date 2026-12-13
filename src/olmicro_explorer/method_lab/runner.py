@@ -23,7 +23,7 @@ def args(parser):
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--seed", type=int, default=2718)
     parser.add_argument(
-        "--parents", type=Path, help="Root of extracted matched Round 3 runs"
+        "--parents", type=Path, help="Root of extracted matched replication runs"
     )
     parser.add_argument("--trajectory", type=Path)
     parser.add_argument(

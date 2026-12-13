@@ -4,7 +4,7 @@ The public snapshot, the historical measurements and a new training run answer d
 
 | Command | What it tests | Inputs | Output |
 | --- | --- | --- | --- |
-| `snapshot` | Can a reader open the pinned website? | Public Git checkout | `site/index.html` |
+| `snapshot` | Can a reader rebuild the full public Explorer? | Public source tree and site dependencies | `site/index.html` |
 | `reference` | Can this code regenerate the original 37-file comparison? | Frozen private measurements, adapters, splits and reviews for both sizes | Both offline explorers, `site/index.html` and `reference.json` |
 | `train --smoke` | Does every training arm run on this VM? | Base 2.7B checkpoint, short prefixes of the prepared split | 13 updates, 28 responses and a small unrated viewer |
 | `train` | Do the core results hold up from base weights? | Base 2.7B checkpoint, prepared split and Lab 14 questions | 1,664 updates, 1,750 responses, seven policy profiles, adapter geometry, answerability audit and layer interventions |
@@ -14,15 +14,18 @@ The Git repository contains public results, source, model revisions, checksums a
 
 ## From GitHub to an offline site
 
-Use a regular clone so Git has the commit in `pages-revision.txt`. For a shallow or single-branch checkout, fetch it with `git fetch --no-tags --depth=1 origin "$(cat pages-revision.txt)"`.
+Use a source ZIP or shallow clone. The public path needs Python 3.11 or newer with NumPy and markdown-it-py. It reads the verified public collection locally.
 
 ```sh
-git clone --branch main https://github.com/karlb-dev/olmicro-explorer.git
+git clone --branch main --depth 1 https://github.com/karlb-dev/olmicro-explorer.git
 cd olmicro-explorer
-PYTHONPATH=src python3 -m olmicro_explorer.runtime.reproduce snapshot reproductions/public
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-site.txt
+PYTHONPATH=src python -m olmicro_explorer.runtime.reproduce snapshot reproductions/public
 ```
 
-Open `reproductions/public/site/index.html` to use the current Explorer offline. This path uses Python 3.11+ and Git. It validates the file list, content, links and Git blob hashes. No GPU, Python dependencies or Drive mount is needed.
+Open `reproductions/public/site/index.html` in a browser. This uses the [same builder as Pages](PAGES.md). The [Answer](ANSWER_LAB.md) and [Methods](METHOD_LAB.md) labs also have single-file reports that build with only standard Python.
 
 ## Colab from a clean runtime
 

@@ -80,22 +80,11 @@ def archive(destination, mode):
 
 
 def snapshot():
-    from ..pages import check
-    from .reference import compare_site, published
-
-    revision, expected = published(REPO)
-    site = Path("site")
-    site.mkdir()
-    for name in expected:
-        path = site / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(
-            subprocess.check_output(["git", "-C", REPO, "show", f"{revision}:{name}"])
-        )
-    check(site)
-    if compare_site(site, expected):
-        raise ValueError("Snapshot file mismatch")
-    print("Verified archived public files", revision)
+    """Build the same validated app as Pages, including offline data wrappers."""
+    subprocess.run(
+        [sys.executable, str(REPO / "scripts/publish_explorer.py"), "site"],
+        check=True,
+    )
 
 
 def run(module, *args):
@@ -150,7 +139,9 @@ def studies(root, holdout=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(required=True, dest="mode")
-    public = modes.add_parser("snapshot", help="Check the reviewed Git files only")
+    public = modes.add_parser(
+        "snapshot", help="Build the public site from checked-in measurements"
+    )
     replay = modes.add_parser(
         "reference", help="Render from pinned private measurements"
     )
@@ -196,9 +187,13 @@ def main():
             parser.error("Choose a new archive directory outside the workspace")
     if path.is_relative_to(store):
         parser.error("Choose a local workspace outside the reference store")
-    revision = subprocess.check_output(
-        ["git", "-C", REPO, "rev-parse", "HEAD"], text=True
-    ).strip()
+    revision = (
+        "source"
+        if args.mode == "snapshot" and not (REPO / ".git").exists()
+        else subprocess.check_output(
+            ["git", "-C", REPO, "rev-parse", "HEAD"], text=True
+        ).strip()
+    )
     plan = {"mode": args.mode, "code": revision}
     local = args.mode == "train" and args.prepared is not None
     if args.mode != "snapshot" and not local and not (store / "catalog.json").is_file():

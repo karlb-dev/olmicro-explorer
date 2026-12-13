@@ -1,16 +1,16 @@
 {
   "schema": "olmicro-explorer/runset@1",
-  "title": "Olmicro · reward and behavior experiments",
+  "title": "Model behavior and alignment",
   "description": "Matched policy studies, reward models and controlled interventions at two sizes.",
   "repo": "https://github.com/karlb-dev/olmicro-explorer",
   "runs": [
     {
       "path": "alignment/runs/colab-3b/seed-1337",
-      "label": "2.7B · alignment · seed 1337"
+      "label": "Olmicro 2.7B"
     },
     {
       "path": "alignment/runs/comparison-275m",
-      "label": "275M · policies · seed 1337"
+      "label": "Olmicro 275M"
     }
   ],
   "headline": [

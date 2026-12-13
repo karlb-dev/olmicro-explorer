@@ -10,7 +10,7 @@ One human SFT adapter is the control and the starting point for six policies. Ea
 
 The [speaker study](SPEAKER.md) separates pronoun choice, name assignment, the role of a third reader, and quotation. Open the [3B speaker explorer](../alignment/runs/colab-3b/seed-1337/speakers.html) for competing claims, token-level free replies and residual swaps, or the [275M control](../alignment/runs/comparison-275m/speakers.html) for the main comparison and name quiz.
 
-## Campaign 02
+## Decisions, feedback and training dynamics
 
 The [experiment guide](CAMPAIGN.md) covers [3B evidence and user suggestions](../alignment/runs/colab-3b/seed-1337/conflict.html), [275M decision checkpoints](../alignment/runs/comparison-275m/training.html) and [reward training](../alignment/runs/comparison-275m/credit.html). Compare effective adapter updates in the [3B](../alignment/runs/colab-3b/seed-1337/geometry.html) and [275M](../alignment/runs/comparison-275m/geometry.html) explorers.
 

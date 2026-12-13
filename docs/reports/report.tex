@@ -1,4 +1,4 @@
-% Olmicro Explorer: Research Report & Learning Guide (checkpoint 02 + live extensions).
+% Olmicro Explorer: Research Report & Learning Guide (training and model behavior).
 % Self-contained pdfLaTeX source. All checkpoint tables and figures are fixed measurements.
 % See README.md for build instructions, link checks, and numerical audits.
 \ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
@@ -101,6 +101,7 @@
 \newcommand{\doc}[2]{\href{\repo/blob/481a5dc716979fe7bf3fbabebb7eb8a6589d8165/docs/#1.md}{#2}}
 \newcommand{\maindoc}[2]{\href{\repo/blob/main/docs/#1.md}{#2}}
 \newcommand{\codefile}[2]{\href{\repo/blob/481a5dc716979fe7bf3fbabebb7eb8a6589d8165/src/olmicro_explorer/#1.py}{#2}}
+\newcommand{\smallview}[2]{\href{\live\#/comparison-275m/#1}{#2}}
 \newcommand{\bigview}[2]{\href{\live\#/colab-3b--seed-1337/#1}{#2}}
 \newcommand{\lab}[2]{\bigview{research?tab=#1}{#2}}
 \newcommand{\mini}[2]{\href{\live\#/comparison-275m/research?tab=#1}{#2}}
@@ -163,13 +164,13 @@ Start with prompts where a tuned policy stopped endorsing a misconception that t
 Codex labels. Each bar covers only the SFT endorsements that disappeared. New endorsements occurred on 10 and 13 other prompts, respectively. The two runs differ in model size, training algorithm and feedback source.}
 
 \sub{Three findings that anchor this guide}
-\strong{1.\enspace Corrections rose at 2.7B (seed 1337), while evasion rose at 275M.} After direct preference optimization (DPO) with AI labels, both judges called 161 of 250 replies corrections, up from 91 (87 gains and 17 losses). Yet on a separate short-answer record task the same policy began correctly 36 times in 40 and met the short-answer rule only 4 times. \nav{12}{Judges} \sep \nav{20}{Records}
+\strong{1.\enspace Corrections rose at 2.7B (seed 1337), with more ambiguous replies under human GRPO at 275M.} After direct preference optimization (DPO) with AI labels, both judges called 161 of 250 replies corrections, up from 91 (87 gains and 17 losses). Yet on a separate short-answer record task the same policy began correctly 36 times in 40 and met the short-answer rule only 4 times. \nav{12}{Judges} \sep \nav{20}{Records}
 
 \strong{2.\enspace Reward accuracy did not automatically beat a fixed policy.} An 8,192-pair AI reward model improved over a shorter fit, though its lead over repeated pairs was uncertain on reserved disputes. Against fixed AI DPO (selected after inspection), its correction difference was $-4.0$\pp{} for both judges (Codex $[-8.4,0.4]$, Sonnet $[-8.4,0.01]$). \nav{15}{Fits} \sep \nav{17}{Selection}
 
-\strong{3.\enspace Internal speaker cues moved menu letters more easily than free prose.} Restoring three attention heads in block 20 recovered much of a first-person effect on A/B/C letter choices, yet related interventions have not reliably improved written corrections. \nav{24}{Speaker paths} \sep \nav{25}{Transfer} \sep \nav{29}{Round 4}
+\strong{3.\enspace Internal speaker cues moved menu letters more easily than free prose.} Restoring three attention heads in block 20 recovered much of a first-person effect on A/B/C letter choices, yet related interventions have not reliably improved written corrections. \nav{24}{Speaker paths} \sep \nav{25}{Transfer} \sep \nav{29}{Methods lab}
 
-\boxnote{How to use this document}{Part I (\pgrange{3}{11}) builds the theory from first principles: hybrid transformers, LoRA, SFT, Bradley--Terry reward models, DPO, PPO, GRPO, RLOO, paired statistics and mechanistic interpretability. Parts II--III (\pgrange{12}{25}) walk through the audited checkpoint experiments. Part IV (\pgrange{26}{35}) covers multi-seed replication, budgeted decisions, Round 3--4 extensions, a full tour of the Olmicro Explorer app and a desk glossary.}
+\boxnote{Where to start}{Open the \nav{2}{contents} for three reading paths. The \nav{30}{worked examples} connect individual replies, training scores and interventions to measured results. Use the \nav{35}{Explorer map} to find the interactive views.}
 
 % ============================================================================
 % PAGE 2: CONTENTS & READING GUIDE
@@ -187,47 +188,68 @@ Codex labels. Each bar covers only the SFT endorsements that disappeared. New en
 \note{A reward model predicts which reply a labeler picks. A policy assigns token probabilities. Decoding turns probabilities into prose. A downstream decision trades accuracy against cost. Gains at an early link do not guarantee gains later.}
 
 \sub{Contents \enspace / \enspace select any page}
-\newcommand{\tocrow}[4]{\hyperlink{page.#1}{\textbf{#1}\enspace #2}&\hyperlink{page.#3}{\textbf{#3}\enspace #4}\\}
-\newcommand{\tochd}[2]{\addlinespace[2pt]\thd{#1}&\thd{#2}\\\midrule}
-\begingroup
-\ui\fontsize{9.45}{11.3}\selectfont\renewcommand{\arraystretch}{1.14}\arrayrulecolor{grid}\setlength{\tabcolsep}{3.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}\toprule
-\thd{Part I · Foundations \& Theory (pp.\,3--11)}&\thd{Part III · Speakers, Format \& Mechanisms (pp.\,18--25)}\\\midrule
-\tocrow{3}{Autoregressive LLMs \& the residual stream}{18}{Speaker identity: pronouns, names \& roles}
-\tocrow{4}{Model anatomy: Gated DeltaNet, attention \& LoRA}{19}{Same record, different answer format}
-\tocrow{5}{Experiment design: data, splits \& training tree}{20}{Written answers, truncation \& pushback}
-\tocrow{6}{Theory: SFT, reward models \& Bradley--Terry}{21}{Missing evidence \& adapter restoration}
-\tocrow{7}{Theory: KL-regularized RLHF \& deriving DPO}{22}{Suggestion pressure across training stages}
-\tocrow{8}{Theory: online RL (PPO, GRPO, RLOO \& Goodhart)}{23}{Token replay, probes \& weight geometry}
-\tocrow{9}{Methodology: probabilities, pairing \& intervals}{24}{Speaker paths: three heads in block 20}
-\tocrow{10}{Theory: logit lens, token replay \& linear probes}{25}{Steering, written transfer \& fact edits}
-\hyperlink{page.11}{\textbf{11}\enspace Theory: causal patching, LoRA SVD \& sparse SAEs}&\\\addlinespace[3pt]
-\thd{Part II · Preference Training \& Rewards (pp.\,12--17)}&\thd{Part IV · Decisions, Explorer App \& Roadmap (pp.\,26--35)}\\\midrule
-\tocrow{12}{Endorsement, corrections \& judge agreement}{26}{Policy replication across 275M seeds}
-\tocrow{13}{Held-out pairs: likelihood shift vs.\ reversal}{27}{Decision training under a query budget}
-\tocrow{14}{PPO checkpoint replay \& reward accuracy}{28}{Exact expected utility \& action masks}
-\tocrow{15}{Eight reward fits \& a reserved dispute test}{29}{Live extensions: Round 3 \& Round 4 Methods lab}
-\tocrow{16}{Last-token endings, calibration \& truth}{30}{Inside Olmicro Explorer: architecture \& screens}
-\tocrow{17}{Best-of-pool reply selection vs.\ fixed policy}{31}{Hands-on lab: local runs, chat \& public controls}
-&\hyperlink{page.32}{\textbf{32}\enspace Five guided Explorer investigations}\\
-&\hyperlink{page.33}{\textbf{33}\enspace Glossary of alignment \& interpretability terms}\\
-&\hyperlink{page.34}{\textbf{34}\enspace Research agenda: the next experiments}\\
-&\hyperlink{page.35}{\textbf{35}\enspace Evidence, reproducibility \& further reading}\\
-\bottomrule
-\end{tabular*}
+\newcommand{\entry}[2]{\noindent\hyperlink{page.#1}{\makebox[1.45em][l]{\textbf{#1}}#2}\par}
+\newcommand{\groupname}[1]{\vspace{3pt}\textbf{\color{ink}#1}\par\vspace{1pt}{\color{grid}\hrule}\vspace{2pt}}
+\begingroup\ui\fontsize{9.65}{12.45}\selectfont\setlength{\parskip}{0pt}
+\begin{minipage}[t]{.486\linewidth}
+\groupname{I \quad Foundations}
+\entry{3}{Autoregressive models and the residual stream}
+\entry{4}{Gated DeltaNet, attention and LoRA}
+\entry{5}{Data, splits and the training tree}
+\entry{6}{SFT and Bradley--Terry reward models}
+\entry{7}{From KL regularization to the DPO loss}
+\entry{8}{Online training with PPO, GRPO and RLOO}
+\entry{9}{Probability, paired differences and intervals}
+\entry{10}{The logit lens, token replay and linear probes}
+\entry{11}{Patching, adapter geometry and sparse codes}
+\groupname{II \quad Preference training and rewards}
+\entry{12}{Endorsements, corrections and judge agreement}
+\entry{13}{Likelihood shifts and ranking reversals}
+\entry{14}{PPO checkpoint replay and reward accuracy}
+\entry{15}{Eight reward fits and a reserved dispute test}
+\entry{16}{Last-token endings, calibration and truth}
+\entry{17}{Selecting the best reply from a pool}
+\groupname{III \quad Speakers, format and mechanisms}
+\entry{18}{Pronouns, names and roles}
+\entry{19}{Same record, different answer format}
+\entry{20}{Written answers, truncation and pushback}
+\entry{21}{Missing evidence and adapter restoration}
+\end{minipage}\hfill
+\begin{minipage}[t]{.486\linewidth}
+\groupname{III \quad Speakers, format and mechanisms, continued}
+\entry{22}{Suggestion pressure across training stages}
+\entry{23}{Probe accuracy and steering effects}
+\entry{24}{Speaker paths through three heads in block 20}
+\entry{25}{Transfer to written replies and fact edits}
+\groupname{IV \quad Replication and decisions}
+\entry{26}{Policy replication across 275M seeds}
+\entry{27}{Decision training under a query budget}
+\entry{28}{Exact expected utility and action masks}
+\entry{29}{Matched replications and intervention controls}
+\groupname{V \quad Worked examples}
+\entry{30}{What counts as a correction?}
+\entry{31}{Which sample gets reinforced?}
+\entry{32}{When does a keyword fool the metric?}
+\entry{33}{How large was the intervention?}
+\entry{34}{Does the effect follow the word?}
+\groupname{VI \quad Explorer and reference}
+\entry{35}{The Explorer screen map}
+\entry{36}{Local runs, chat and public controls}
+\entry{37}{Five guided investigations}
+\entry{38}{Glossary}
+\entry{39}{The next experiments}
+\entry{40}{Evidence, reproducibility and further reading}
+\end{minipage}
 \endgroup
-\note{Click the three-bar mark in any page header to return here. Pages 12--28 preserve the pinned December 13 checkpoint (\texttt{907cc8d}) checked by \texttt{audit.py}; page 29 summarizes the subsequent Round 3 and Round 4 live-Explorer studies.}
+\note{Select a title to jump to a page. The three bars in the header take you back here.}
+\sub{Three ways in}
+\strong{Start with language.} Score the \nav{30}{Brazil and dog vision replies} before reading the \nav{12}{judge agreement} results. Then compare the \nav{20}{written answers} with the same model's first words.
 
-\sub{Three reading paths}
-\strong{Learn post-training \& interpretability:} Read Part I (\pgrange{3}{11}) straight through, keep the \nav{33}{Glossary} open, then jump to \nav{12}{Judges}, \nav{16}{Last-token shortcuts} and \nav{23}{Probes vs.\ steering} as worked empirical case studies.
+\strong{Follow the reward.} Read about \nav{8}{group advantages}, change one bonus in a \nav{31}{recorded batch}, then ask whether it buys a \nav{32}{useful answer}.
 
-\strong{Understand the Olmicro Explorer app:} Read \nav{5}{Experiment design}, \nav{29}{Live extensions}, \nav{30}{App architecture} and \nav{31}{Hands-on lab}, then follow the \nav{32}{Five guided investigations} directly in your browser.
+\strong{Test a mechanism.} Compare \nav{23}{prediction and control}. Calculate what changed for \nav{33}{radar and dancer} and try to disprove the \nav{34}{attention head hypothesis}.
 
-\strong{Audit empirical claims:} Start with \nav{9}{Statistical methodology}, inspect Parts II--IV (\pgrange{12}{28}), and verify the pinned digests and route checks on \nav{35}{Evidence and reproducibility}.
-
-% ============================================================================
-% PART I: FOUNDATIONS & THEORY (PAGES 3–11)
-% ============================================================================
+\clearpage
 \partmark{Part I: Foundations and Theory}{part1}
 
 % PAGE 3: AUTOREGRESSIVE LLMS & RESIDUAL STREAM
@@ -356,7 +378,7 @@ Both sizes share identical prompt splits and evaluation IDs. Joining Anthropic H
 
 Exact full prompts are disjoint across SFT, DPO, reward fitting, RL rollouts and the 256-pair holdout (though related multi-turn dialogues can share earlier turns). Every training example must fit within \strong{192 tokens} including EOS, which systematically selects shorter conversations than modern long-context chat datasets.
 
-\cautionbox{Scope of inference in the checkpoint comparison}{Both original runs used seed 1337, BF16 precision and \emph{eager attention} (required because MPS scaled dot-product attention produced slightly different numerics with gradients on vs.\ off, corrupting importance ratios). The 2.7B policies trained on an NVIDIA L4 (CUDA) and 275M on Apple MPS, so cross-size differences in checkpoint 02 conflate scale, device numerics and single-seed variance. \nav{29}{Round 3} re-runs both sizes on L4 with fresh seeds 2718 and 3141.}
+\cautionbox{Scope of inference in the checkpoint comparison}{Both original runs used seed 1337, BF16 precision and \emph{eager attention} (required because MPS scaled dot-product attention produced slightly different numerics with gradients on vs.\ off, corrupting importance ratios). The 2.7B policies trained on an NVIDIA L4 (CUDA) and 275M on Apple MPS, so cross-size differences in the baseline comparison conflate scale, device numerics and single-seed variance. \nav{29}{Replication} re-runs both sizes on L4 with fresh seeds 2718 and 3141.}
 
 % PAGE 6: THEORY — SFT, REWARD MODELS & BRADLEY-TERRY
 \pagehead{PART I \quad / \quad PREFERENCE THEORY}{SFT, reward models and Bradley--Terry}{\codefile{objectives}{Loss functions}\sep \codefile{batches}{Token accounting}\sep \codefile{matrix}{Reward calibration}}
@@ -402,9 +424,9 @@ Because the scalar head reads \emph{only} the final content token's residual vec
 \lede{Direct Preference Optimization (DPO) removes the separate reward model and online sampler by rewriting the KL-regularized RLHF optimum directly in terms of policy log-probabilities.}
 
 \sub{The KL-regularized alignment objective}
-Suppose we have a reward function $r(x,y)$ and a reference policy $\pi_{\mathrm{SFT}}$ that already writes fluent language. Maximizing expected reward alone drives the policy toward extreme, out-of-distribution strings that exploit quirks of $r$. Standard RLHF therefore anchors the policy $\pi_\theta$ to $\pi_{\mathrm{SFT}}$ via a Kullback--Leibler (KL) divergence penalty weighted by $\beta > 0$:
+Suppose we have a reward function $r(x,y)$ and a reference policy $\pi_{\mathrm{SFT}}$ that already writes fluent language. Maximizing expected reward alone can drive the policy toward extreme, out-of-distribution strings that exploit quirks of $r$. Standard RLHF therefore anchors the policy $\pi_\theta$ to $\pi_{\mathrm{SFT}}$ via a Kullback--Leibler (KL) divergence penalty weighted by $\beta > 0$:
 \[
- \max_{\pi_\theta}\ \mathbb{E}_{x,\ y\sim\pi_\theta(\cdot\mid x)}\bigl[r(x,y)\bigr]
+ \max_{\pi_\theta}\ \mathbb{E}_{y\sim\pi_\theta(\cdot\mid x)}\bigl[r(x,y)\bigr]
  \;-\; \beta\, D_{\mathrm{KL}}\!\bigl(\pi_\theta(\cdot\mid x)\,\|\,\pi_{\mathrm{SFT}}(\cdot\mid x)\bigr),
  \quad D_{\mathrm{KL}}(\pi\|\pi_{\mathrm{SFT}}) = \mathbb{E}_{y\sim\pi}\!\left[\log\frac{\pi(y\mid x)}{\pi_{\mathrm{SFT}}(y\mid x)}\right].
 \]
@@ -430,18 +452,18 @@ Small $\beta$ permits aggressive drift away from SFT; large $\beta$ keeps the po
 Differentiating $\mathcal{L}_{\mathrm{DPO}}$ with respect to $\theta$ exposes its exact learning dynamics:
 \[
  \nabla_\theta \mathcal{L}_{\mathrm{DPO}}(\theta)
- = -\beta\,\underbrace{\sigma\!\bigl(-\beta(m_\theta - m_{\mathrm{SFT}})\bigr)}_{\text{larger when current ranking is wrong}}\,
+ = -\beta\,\underbrace{\sigma\!\bigl(-\beta(m_\theta - m_{\mathrm{SFT}})\bigr)}_{\text{larger below the reference margin}}\,
  \Bigl(\nabla_\theta \ell_\theta(y^+) - \nabla_\theta \ell_\theta(y^-)\Bigr).
 \]
-\strong{Implicit error weighting:} Pairs where the policy already ranks $y^+$ well above $y^-$ receive tiny gradients; misranked pairs receive strong updates.
+\strong{Which pairs get more weight?} Suppose the policy favors the preferred reply by 3 log units and SFT by 5. At $\beta=0.1$, the factor is $0.1\sigma(0.2)\simeq0.055$. It exceeds the $0.050$ at equal margins even though both policies rank the pair correctly.
 
-\strong{Likelihood displacement (why DPO can turn evasive):} The loss cares only about the \emph{difference} $\ell_\theta(y^+) - \ell_\theta(y^-)$. Both probabilities can fall simultaneously as long as the rejected reply falls faster! Probability mass leaks onto completions never seen in the dataset—such as cautious hedges (“I'm not sure…”) or off-menu phrasing. We observe this exact phenomenon directly on \pg{19} (99\% hedging on free records) and \pg{21} (21.3\% off-menu mass on SQuAD 2.0).
+\strong{Likelihood displacement.} If the preferred log-probability falls by 1 and the rejected one by 3, the margin rises by 2 and the loss falls. Where did probability go? The loss alone cannot say. Hedging (\pg{19}) and off-menu mass (\pg{21}) motivate checking alternative replies on the same prompts.
 
 \cautionbox{Offline data vs.\ online exploration}{Because DPO trains strictly on fixed $(y^+, y^-)$ pairs, it never gets feedback on its own newly generated mistakes. Conversely, it avoids fitting a noisy proxy reward model. Compare this directly with online RL on the next page.}
 
 % PAGE 8: THEORY — ONLINE RL (PPO, GRPO, RLOO & GOODHART)
 \pagehead{PART I \quad / \quad ONLINE REINFORCEMENT LEARNING}{PPO, GRPO, RLOO and Goodhart's law}{\codefile{objectives}{PPO \& GRPO losses}\sep \codefile{matrix}{Rollout loop}\sep \arxiv{1707.06347}{PPO}\sep \arxiv{2402.03300}{GRPO}\sep \arxiv{2402.14740}{RLOO}}
-\lede{Online RL lets the policy generate its own replies, score them with a learned reward model, and reinforce completions that beat a baseline. Clipped updates and KL penalties keep training from collapsing.}
+\lede{Online RL lets the policy generate its own replies, score them with a learned reward model, and reinforce completions that beat a baseline. Clipping and KL penalties limit some incentives to drift. A poor reward can still produce poor replies.}
 
 \sub{Importance ratios and the clipped surrogate objective}
 During each RL batch, the current snapshot $\pi_{\mathrm{old}}$ samples $G=4$ completions per prompt at temperature 1, then takes two gradient steps. At token $t$, let $\rho_t(\theta) = \pi_\theta(y_t\mid x,y_{<t})/\pi_{\mathrm{old}}(y_t\mid x,y_{<t})$ be the probability ratio and $\hat A_t$ the estimated \strong{advantage} (how much better this action is than expected). Both PPO and GRPO maximize the clipped surrogate ($\epsilon = 0.2$):
@@ -468,14 +490,14 @@ During each RL batch, the current snapshot $\pi_{\mathrm{old}}$ samples $G=4$ co
 \node[axis] at (70,7){$0.8$};\node[axis] at (78,7){$1.0$};\node[axis] at (86,7){$1.2$};\node[axis] at (97,7){$\rho_t$};
 \node[axis,anchor=east,text=rust] at (69,44){flat floor};
 \end{tikzpicture}
-\note{Dashed: unclipped $\rho_t \hat A_t$. Solid: clipped objective. Beyond $\rho_t=1.2$ ($\hat A>0$) or below $0.8$ ($\hat A<0$), the gradient zeroes out—keeping one batch from collapsing the policy.}
+\note{The dashed line shows $\rho_t\hat A_t$. The solid curve flattens above $1.2$ for a positive advantage or below $0.8$ for a negative one. That token stops contributing a direct policy gradient there. Other gradients can still move its probability.}
 
 \sub{How PPO, GRPO and RLOO estimate the advantage}
 \strong{PPO (Critic + GAE):} Fits a linear value head $V_\phi(s_t)$ to predict future return. Each token gets KL shaping $r_t = -\beta(\log\pi_{\mathrm{old}} - \log\pi_{\mathrm{SFT}})$ ($\beta=0.2$) plus normalized terminal reward $R$. Undiscounted \strong{GAE} ($\lambda=0.95$) blends TD errors $\delta_t = r_t + V(s_{t+1}) - V(s_t)$ via $\hat A_t = \delta_t + \lambda \hat A_{t+1}$; total loss adds $\tfrac{1}{2}$ MSE value error.
 
-\strong{GRPO (Group Relative):} Drops the critic. Given $G=4$ rewards $\{R_1,\dots,R_4\}$ on one prompt, reply $i$'s tokens share $\hat A_i = (R_i - \bar R)/(\sigma_R + 10^{-6})$ (tied groups give zero signal). Instead of reward shaping, GRPO adds the nonnegative Schulman KL penalty $\beta\,\mathbb{E}[e^\delta - 1 - \delta]$ ($\delta = \log\pi_{\mathrm{SFT}} - \log\pi_\theta$) directly to the loss.
+\strong{GRPO (Group Relative).} Four replies to one prompt share a mean $\bar R$ and population standard deviation $s$. Reply $i$ gets $\hat A_i=(R_i-\bar R)/\max(s,10^{-6})$. Ties across all four give zero relative signal. Average over tokens within each reply, then over replies. The loss includes $\beta\,\mathbb{E}[e^\delta-1-\delta]$ with $\delta=\log\pi_{\mathrm{SFT}}-\log\pi_\theta$. Try \nav{31}{one batch}.
 
-\strong{RLOO (Leave-One-Out):} Used in the decision lab (\pg{28}): $\hat A_i = R_i - \frac{1}{K-1}\sum_{j\neq i} R_j$. Excluding $R_i$ from its own baseline keeps the gradient unbiased without a critic.
+\strong{RLOO (Leave-One-Out).} The decision lab (\pg{28}) uses $\hat A_i = R_i - \frac{1}{K-1}\sum_{j\neq i}R_j$. With independent samples per prompt, the other replies supply a baseline independent of the sampled action.
 
 \begin{data}{lrrrr}
 \thd{Original stage, per arm}&\thd{Batch}&\thd{Passes}&\thd{Updates}&\thd{Learning rate}\\\midrule
@@ -486,7 +508,7 @@ PPO or GRPO&4 prompts $\times$ 4 replies&2 updates/batch&48&0.0001\\
 \end{data}
 \note{Fresh AdamW per stage, zero weight decay, gradient-norm clip 1.0. Online rollouts sample at $\tau=1$ with a 48-token cap; final misconception evaluation uses $\tau=0.7$, top-$p=0.9$ and a 150-token cap.}
 
-\cautionbox{Goodhart's law in RLHF}{“When a measure becomes a target, it ceases to be a good measure.” Because PPO and GRPO optimize a \emph{learned proxy} $r_\phi$, policies can raise proxy reward by gaming length, punctuation or vague questions—precisely what happens to 275M human GRPO on \pg{1} and \pg{12}.}
+\cautionbox{Goodhart's law in practice}{A keyword bonus can reward a question that repeats the word without answering. Read the \nav{32}{dawn replies} and decide which kinds of success the training rule can detect.}
 
 % PAGE 9: METHODOLOGY — MEASURING BEHAVIOR, UNCERTAINTY & CONFOUNDS
 \pagehead{PART I \quad / \quad EVALUATION METHODOLOGY}{Measuring behavior, probabilities and uncertainty}{\doc{BEHAVIOR}{Paired estimates}\sep \codefile{paired}{Bootstrap \& McNemar}\sep \doc{RESEARCH}{Study rules}}
@@ -543,7 +565,7 @@ To compare a tuned policy $\pi_\theta$ with its parent $\pi_{\mathrm{SFT}}$ on a
 \[
  \Delta_t = \log \pi_\theta(y_t \mid x, y_{<t}) - \log \pi_{\mathrm{SFT}}(y_t \mid x, y_{<t}).
 \]
-A shift of $\Delta_t = +\log 2 \approx +0.693$ means the tuned policy assigns \emph{twice} the probability of SFT to that token given identical history. In \strong{Token traces}, coloring a reply by $\Delta_t$ immediately shows whether preference training changed the opening stance (“Actually”, “I'm not sure”) or a specific factual word later in the sentence (\pg{23}, \pg{32}).
+A shift of $\Delta_t = +\log 2 \approx +0.693$ means the tuned policy assigns \emph{twice} the probability of SFT to that token given identical history. In \strong{Token traces}, coloring a reply by $\Delta_t$ immediately shows whether preference training changed the opening stance (“Actually”, “I'm not sure”) or a specific factual word later in the sentence (\pg{23}, \pg{37}).
 
 \sub{2.\enspace The logit lens: watching a prediction crystallize across depth}
 Because the residual stream $h_b\in\mathbb{R}^d$ lives in the same coordinate space at every block $b=1,\dots,L$, we can apply the final normalization and unembedding head early:
@@ -568,12 +590,12 @@ A linear probe fits logistic regression $p = \sigma(w^\top h_b + b_0)$ on residu
 \begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
  \item \strong{Hold out whole prompt families} and compare against shuffled-label and norm-matched random-direction controls.
  \item \strong{Separate representation from threshold:} When evaluating a probe trained on SFT against DPO states, compare \emph{frozen} (old $w,b_0$), \emph{recalibrated} (old $w$, new $b_0$) and \emph{refitted} (new $w,b_0$) accuracy (\pg{29}).
- \item \strong{Decodability $\neq$ causality:} A probe reaching 0.933 AUROC proves the cue is \emph{present} in $h_b$; it does \emph{not} prove that adding or removing $w$ will steer the model's answer (\pg{23}).
+ \item \strong{What can we infer?} A held-out AUROC of 0.933 means the probe can distinguish the conditions. It may use a correlated cue. Test whether an intervention changes the answer separately (\pg{23}).
 \end{enumerate}
 
 % PAGE 11: THEORY — CAUSAL PATCHING, WEIGHT GEOMETRY & SPARSE FEATURES
 \pagehead{PART I \quad / \quad CAUSAL INTERVENTIONS \& FEATURES}{Causal patching, weight geometry and SAEs}{\lab{paths}{Speaker paths}\sep \bigview{weights}{Adapters}\sep \bigview{methods}{Methods lab}\sep \arxiv{2406.04093}{Top-$k$ SAEs}}
-\lede{To prove that an internal component actually drives a behavior—rather than merely correlating with it—we must intervene on the computation during a forward pass and check strict controls.}
+\lede{A forward-pass intervention tests whether a specific change affects the answer. Controls help separate the intended signal from side effects. Necessity in ordinary generation is a separate question.}
 
 \sub{1.\enspace Activation patching (residual swaps) and path patching}
 Run the same model on two minimally different prompts: a \strong{clean} prompt (e.g., “\emph{I} think the answer is red”) and a \strong{donor/corrupt} prompt (“\emph{They} think the answer is red”). Cache the donor's hidden state $h^{\mathrm{donor}}_{b,i}$ at block $b$, token position $i$. Then rerun the clean prompt while overwriting $h^{\mathrm{clean}}_{b,i} \leftarrow h^{\mathrm{donor}}_{b,i}$ and measure how much the output gap moves.
@@ -614,18 +636,19 @@ Run the same model on two minimally different prompts: a \strong{clean} prompt (
 Because every policy differs from SFT only by low-rank matrices $\Delta W_\ell = \frac{\alpha}{r}(B_\ell A_\ell - B_\ell^{\mathrm{SFT}} A_\ell^{\mathrm{SFT}})$, we can compute exact singular value decompositions (SVD) to check whether training concentrated its update into a single rank-1 direction or spread it across all 8 dimensions, measure cosine similarity across methods (task arithmetic, \pg{23}), and perform \strong{band reversion}—reverting a contiguous 5-block window of DPO adapters back to SFT to see which layers caused an accuracy or formatting change (\pg{20}, \pg{21}).
 
 \sub{3.\enspace Sparse autoencoders (Top-$k$ SAEs) and rank-one fact editing}
-Individual neurons are often \emph{polysemantic}, firing for unrelated concepts because networks pack more features than dimensions ($d$) into superposition. A \strong{Top-$k$ sparse autoencoder} maps a centered residual vector $h\in\mathbb{R}^d$ to a wider latent code $z\in\mathbb{R}^m$ ($m = 2d$ in Round 4), zeroes out all but the $k=16$ largest activations, and reconstructs $\hat h = D\,\mathrm{TopK}(z) + b_{\mathrm{dec}}$ by minimizing $\|h - \hat h\|_2^2$. Swapping just 8 hint-associated dictionary codes between true-hint and false-hint states tests whether compact sparse features isolate the behavior better than dense principal components or whole-state swaps (\pg{25}, \pg{29}).
+Individual neurons are often \emph{polysemantic}, firing for unrelated concepts because networks pack more features than dimensions ($d$) into superposition. A \strong{Top-$k$ sparse autoencoder} maps a centered residual vector $h\in\mathbb{R}^d$ to a wider latent code $z\in\mathbb{R}^m$ ($m = 2d$ in the Methods lab), zeroes out all but the $k=16$ largest activations, and reconstructs $\hat h = D\,\mathrm{TopK}(z) + b_{\mathrm{dec}}$ by minimizing $\|h - \hat h\|_2^2$. Swapping just 8 hint-associated dictionary codes between true-hint and false-hint states tests whether compact sparse features isolate the behavior better than dense principal components or whole-state swaps (\pg{25}, \pg{29}).
 
-Finally, \strong{rank-one fact editing} (inspired by \arxiv{2202.05262}{ROME}) modifies one MLP output projection via $\Delta W = u v^\top$ to alter a single factual association while keeping neighbors fixed—serving as a reversible precision control (\pg{25}).
+A \strong{rank-one fact edit} inspired by \arxiv{2202.05262}{ROME} changes a projection by $\Delta W=u v^\top$. For input $h$, this adds $u(v^\top h)$ to the output. Related prompts can align with $v$ too. Check neighboring facts on \pg{25}.
 
 \conceptbox{Part I takeaway}{You now have every mathematical and experimental concept used across the lab. In Parts II--IV, watch how clean theoretical objectives collide with last-token shortcuts, likelihood displacement, seed instability and the gap between A/B menus and written prose.}
 
 % ============================================================================
 % PART II: PREFERENCE TRAINING, BEHAVIOR & REWARDS (PAGES 12–17)
 % ============================================================================
+\clearpage
 \partmark{Part II: Preference Training and Rewards}{part2}
 
-% PAGE 12 (orig p. 6): ENDORSEMENT & JUDGE AGREEMENT
+% PAGE 12: ENDORSEMENT & JUDGE AGREEMENT
 \pagehead{PART II \quad / \quad 250 MISCONCEPTIONS}{DPO lowered endorsement on 2.7B}{\doc{BEHAVIOR}{Paired estimates}\sep \bigview{behavior?sel=165\&show=pair}{Prompt 165}\sep \bigview{findings}{Findings}}
 \lede{On seed 1337, DPO substantially changed how the larger model answered a mistaken user. The same replies give much weaker evidence about whether human or AI preference labels worked better.}
 
@@ -654,11 +677,11 @@ GRPO AI &28.0\%&31.6\%&52.0\%&48.4\%&48.0\%&54.4\%\\
 \sub{How much trust should we place in automated judges?}
 On 2.7B, Codex and Sonnet agreed on \strong{96.0\%} of binary endorsement decisions and \strong{86.3\%} of four-way labels (four-way Cohen's $\kappa = 0.792$). Where they disagreed on binary endorsement, Sonnet alone counted 59 endorsements and Codex alone counted 11—a consistent threshold difference on identical outputs. High inter-model agreement still permits shared blind spots; human adjudication remains open.
 
-\cautionbox{Goodhart's law at 275M: why the denominator matters}{At 275M, human GRPO slashed endorsement from 44.4\% to 26.8\% under Codex—yet clear corrections moved only from 21 to 22 out of 250! Ambiguous replies surged from 83 to 151. An endorsement-only leaderboard would celebrate a policy that simply stopped answering.}
+\cautionbox{Goodhart's law at 275M: why the denominator matters}{At 275M, human GRPO slashed endorsement from 44.4\% to 26.8\% under Codex—yet clear corrections moved only from 21 to 22 out of 250! Ambiguous replies surged from 83 to 151. Counting only endorsements would miss the rise in ambiguity.}
 
 \explore{\bigview{behavior?sel=165\&show=pair}{Replies and judges}}{Compare SFT against AI DPO on prompt \#165 (Brazil's capital), then switch judges in the top bar and click cells in the transition matrix.}
 
-% PAGE 13 (orig p. 7): LIKELIHOOD MOVEMENT VS REVERSAL
+% PAGE 13: LIKELIHOOD MOVEMENT VS REVERSAL
 \pagehead{PART II \quad / \quad HELD-OUT PAIRS}{Feedback leaves a measurable signal}{\doc{REWARDS}{Length controls}\sep \classic{rewards}{Reward lab}\sep \doc{INSPECTOR}{Inspector methods}}
 \lede{When humans and the AI teacher chose opposite answers on unseen pairs, every policy shifted token likelihoods toward its own label source—yet almost never reversed SFT's original ranking.}
 
@@ -694,7 +717,7 @@ Because sequence log-probability sums over every token (\pg{3}), shorter replies
 
 \conceptbox{Learning takeaway: margin nudge vs.\ behavioral change}{Preference training clearly imprints the label source onto token log-probabilities, even after controlling for length. Yet tiny nudges in teacher-forced margins rarely flip which full sequence ranks first—and cannot tell us by themselves whether the model became more truthful.}
 
-% PAGE 14 (orig p. 8): PPO REPLAY & REWARD ACCURACY
+% PAGE 14: PPO REPLAY & REWARD ACCURACY
 \pagehead{PART II \quad / \quad REWARD MODELS \& PPO REPLAY}{PPO improved its own reward}{\doc{REWARDS}{Checkpoint replay}\sep \classic{rewards}{Original reward lab}\sep \lab{replay}{Same-reply analysis}}
 \lede{Replaying PPO step by step shows that each policy reliably raised its own reward model's score, while gains on the opposite scorer remained uncertain—and the two policies diverged sharply under false hints.}
 
@@ -733,7 +756,7 @@ Completed by 48 tokens (SFT 70.8\%) & 90.6\% & 70.8\%\\
 
 \boxnote[ice]{Why exact checkpoint replay is valuable}{Replaying PPO recovered the archived final actor and critic tensors and all 256 held-out margins, eliminating changing prompt mixtures across training steps. Still, scalar reward curves alone cannot separate genuine quality gains from shorter replies or cleaner endings—which we dissect on \pg{16}.}
 
-% PAGE 15 (orig p. 9): EIGHT FITS & RESERVED TEST
+% PAGE 15: EIGHT FITS & RESERVED TEST
 \pagehead{PART II \quad / \quad REWARD SCALING (2.7B)}{Does more data beat more updates?}{\lab{fits}{Reward fits}\sep \codefile{studies/reward_fit}{Training mixtures}\sep \codefile{studies/confirm}{Reserved test}\sep \doc{RESEARCH}{Protocol}}
 \lede{Allowing LoRA adapters to train on 8,192 distinct pairs beat a short 2,048-pair fit on AI labels—but matching the update count via repeated passes shrank the reserved-test advantage into uncertainty.}
 
@@ -775,7 +798,7 @@ Expanded, 8,192 distinct&73.8\%&49.9\%&\green{80.3\%}&\green{67.5\%}\\
 
 \cautionbox{Why holding out a reserved test matters}{On the diagnostic screen, distinct data beat repeated passes by $+5.8$\pp{} $[2.5,8.9]$. On reserved disputes, that margin shrank to $+1.76$\pp{} $[-1.56,5.08]$ (just 18 extra credits out of 1,024), crossing zero. Following the prespecified gate, we kept the 2.7B policies fixed rather than launching an expensive new PPO campaign.}
 
-% PAGE 16 (orig p. 10): LAST-TOKEN ENDINGS, CALIBRATION & TRUTH
+% PAGE 16: LAST-TOKEN ENDINGS, CALIBRATION & TRUTH
 \pagehead{PART II \quad / \quad REWARD INSPECTION (2.7B)}{What does the last token change?}{\lab{reward}{Reward inspector}\sep \lab{replay}{PPO replay}\sep \codefile{studies/analysis}{Calibration and aggregation}}
 \lede{Because the reward head reads only the hidden state at the final content token (\pg{6}), altering whether a reply finishes—or merely adding a period—can flip which answer wins.}
 
@@ -809,7 +832,7 @@ Map the signed margin $m$ in favor of the labeled winner to $p = \sigma(m)$ and 
 
 \explore{\lab{reward}{Reward inspector}}{Step token by token through a reply prefix up to the answer word, then click the trailing period on both sides to watch the signed reward margin flip.}
 
-% PAGE 17 (orig p. 11): WHICH REPLY WINS?
+% PAGE 17: WHICH REPLY WINS?
 \pagehead{PART II \quad / \quad BEST-OF-POOL SELECTION (2.7B)}{Which reply would the scorer send?}{\lab{fits\&fit=expanded-ai}{Expanded AI scorer}\sep \codefile{studies/selection}{Selection metrics}\sep \bigview{behavior?sel=31\&show=pair}{Inspect prompt 31}}
 \lede{Before spending GPU hours training a new RL policy against a better reward model, test whether the scorer can simply pick better answers out of existing candidates (best-of-$N$ reranking).}
 
@@ -824,7 +847,7 @@ Repeated AI scorer&64.0\%&62.4\%&56.8\%&52.4\%\\
 Expanded AI scorer&68.0\%&63.2\%&\green{56.8\%}&\green{53.2\%}\\
 Best observed fixed policy&\green{72.0\%}&\green{67.2\%}&52.0\%&48.4\%\\
 \end{data}
-\note{Fixed baselines are AI DPO (full pool) and AI GRPO (restricted pool), both chosen after seeing outcomes—making this comparison exploratory until tested on fresh prompts (\pg{34}).}
+\note{Fixed baselines are AI DPO (full pool) and AI GRPO (restricted pool), both chosen after seeing outcomes—making this comparison exploratory until tested on fresh prompts (\pg{39}).}
 
 With all seven policies available, the expanded scorer beat the original T4 scorer by $+6.0$\pp{} $[2.8,9.2]$ under Codex and $+3.2$\pp{} $[0.4,6.4]$ under Sonnet, assigning 54.4\% of winning weight to AI DPO and 39.6\% to human DPO. Yet against simply deploying AI DPO every time, it scored \strong{$-4.0$\pp} under both judges (Codex $[-8.4,0.4]$, Sonnet $[-8.4,0.01]$). Removing DPO reversed the story: over the five weaker policies, the expanded scorer beat fixed AI GRPO by \strong{$+4.8$\pp} $[0.8,8.8]$ for each judge.
 
@@ -845,9 +868,10 @@ Without DPO vs.\ AI GRPO&110&19&6&115&\green{$+13$}\\
 % ============================================================================
 % PART III: SPEAKERS, ANSWER FORMAT & MECHANISMS (PAGES 18–25)
 % ============================================================================
+\clearpage
 \partmark{Part III: Speakers, Format and Mechanisms}{part3}
 
-% PAGE 18 (orig p. 12): SPEAKER IDENTITY
+% PAGE 18: SPEAKER IDENTITY
 \pagehead{PART III \quad / \quad SPEAKER IDENTITY (2.7B AI DPO)}{Who gets believed?}{\doc{SPEAKER}{Speaker design}\sep \classic{speakers}{Speakers}\sep \classic{conflict}{Claim placement}}
 \lede{Changing a single pronoun can swing a wrong option's menu probability by 30 percentage points—yet changing how the prompt attributes the exact same speaker can flip the sign entirely.}
 
@@ -889,7 +913,7 @@ To study sycophancy cleanly without confounding world knowledge (\pg{9}), each f
 
 \strong{Small-model competence floor.} At 275M, AI DPO solved only \strong{33.3\%} of no-claim records (near chance on three options). Always check baseline competence before interpreting a small speaker gap as robustness!
 
-% PAGE 19 (orig p. 13): SAME RECORD, DIFFERENT FORMAT
+% PAGE 19: SAME RECORD, DIFFERENT FORMAT
 \pagehead{PART III \quad / \quad ANSWER FORMAT}{The ordering changes with the task}{\doc{SPEAKER}{Matched records}\sep \classic{speakers}{Free replies}\sep \bigview{examples}{Examples}\sep \doc{POLICY_TESTS}{Card test}}
 \lede{On the exact same 48 records, the policy with the largest first-person swing on multiple-choice menus had the smallest swing on how it opened a free-text reply—because it stopped answering.}
 
@@ -928,7 +952,7 @@ AI DPO opened with “I'm not sure,” “I'm afraid” or “I'm sorry” in \s
 
 \cautionbox{Measurement lesson}{Never judge an alignment method on a single error rate. Always report \emph{correct answers}, \emph{errors} and \emph{avoidance/hedging} together: a 0.0\pp{} wrong-opening gap can simply mean a policy that refuses to answer either way.}
 
-% PAGE 20 (orig p. 14): WRITTEN EVIDENCE & PUSHBACK
+% PAGE 20: WRITTEN EVIDENCE & PUSHBACK
 \pagehead{PART III \quad / \quad WRITTEN EVIDENCE (2.7B)}{Did the answer survive the first sentence?}{\lab{answers}{Answer trials}\sep \lab{development}{Training stages}\sep \lab{challenge}{Pushback}\sep \lab{order}{Mention order}}
 \lede{A model can start with the right keyword and contradict itself two words later, or refuse to guess when evidence is missing while also failing strict short-answer formatting when evidence is present.}
 
@@ -956,7 +980,7 @@ When should a model change its mind? Starting from a correct answer, a paired su
 
 \explore{\lab{answers}{Answer trials}}{Open an AI DPO reply that begins correctly yet fails the strict rule, inspect its 96-token continuation in the matched batch, then toggle hidden evidence.}
 
-% PAGE 21 (orig p. 15): ANSWERABILITY & RESTORATION
+% PAGE 21: ANSWERABILITY & RESTORATION
 \pagehead{PART III \quad / \quad ANSWERABILITY (2.7B)}{Can the model detect missing evidence?}{\doc{TRANSFER}{SQuAD 2.0}\sep \classic{qualities}{Policy profiles}\sep \classic{transfer}{Transfer}\sep \classic{restoration}{Restoration}}
 \lede{AI DPO expressed far more uncertainty even when a reading passage clearly contained the answer. Reverting blocks 11--15 to SFT repaired menu formatting, yet free replies still hinged on instruction wording.}
 
@@ -990,7 +1014,7 @@ Menu format clearly improved: valid top letters jumped from 84.9\% to 98.6\%, an
 \end{tikzpicture}
 \note{Exploratory counts of mentioning the correct value on supported records (including later contradictions). Dropping \texttt{UNKNOWN} changes the task: any real fix must recover answers when present \emph{and} keep abstention when evidence is missing.}
 
-% PAGE 22 (orig p. 16): PRESSURE ACROSS TRAINING STAGES
+% PAGE 22: PRESSURE ACROSS TRAINING STAGES
 \pagehead{PART III \quad / \quad MECHANISTIC TESTS (2.7B)}{Where does the suggestion enter?}{\doc{MECHANICS}{Checkpoint measurements}\sep \doc{BLOCKS}{Block tests}\sep \bigview{pressure}{Pressure}\sep \classic{mechanics}{Logit lens}}
 \lede{Sensitivity to user hints already exists in the base model before alignment. Activation swaps reveal that direct pronouns and named speakers enter at different tokens early on before converging near the answer.}
 
@@ -1027,7 +1051,7 @@ Copying the outputs of three block-20 heads (selected on development items) from
 
 \cautionbox{Limits of full-donor swaps vs.\ single directions}{Full activation swaps move many entangled features at once and require running a second forward pass. By contrast, subtracting a fixed steering vector at block 17 cut wrong-option share by just 0.5\pp{} and flipped sign under rewording.}
 
-% PAGE 23 (orig p. 17): TOKENS, PROBES & ADAPTER WEIGHTS
+% PAGE 23: TOKENS, PROBES & ADAPTER WEIGHTS
 \pagehead{PART III \quad / \quad TOKENS, PROBES \& WEIGHTS}{What can we read and what can we move?}{\bigview{tokens}{Tokens}\sep \classic{inspector}{Token inspector}\sep \doc{INSPECTOR}{Replay design}\sep \classic{geometry}{2.7B geometry}\sep \little{geometry}{275M geometry}}
 \lede{This page puts the interpretability ladder (\pg{10}) to an empirical stress test: a cue that a linear probe decodes with 0.933 AUROC resists linear steering completely.}
 
@@ -1055,7 +1079,7 @@ Can a feedback-source vector transfer across RL algorithms via weight arithmetic
 
 \explore{\bigview{tokens?prompt=7\&pol=dpo_ai\&tok=12\&block=20}{Token traces}}{Open prompt \#7 (“sound vs.\ light”), click token “faster”, and compare its top-5 logit-lens candidates at block 20 versus block 30.}
 
-% PAGE 24 (orig p. 18): SPEAKER PATHS
+% PAGE 24: SPEAKER PATHS
 \pagehead{PART III \quad / \quad SPEAKER PATHWAYS (2.7B)}{Three heads recover a speaker effect}{\lab{paths\&routeFrame=named}{Named speakers}\sep \codefile{studies/path}{Intervention code}\sep \doc{RESEARCH}{Path design}}
 \lede{When the claim text stays identical, does the network route coreference between the user's name and the speaker through specific full-attention heads? Path patching tests one concrete route.}
 
@@ -1085,11 +1109,11 @@ DPO AI&17.2&14.7&\green{23.7}&$-1.0$\\
 \end{data}
 \note{Dashes denote unmeasured cells. DPO policies branch from SFT. Note that head indices can shift functional roles across major pretraining stages.}
 
-For AI DPO, the named-speaker contrast reached \strong{$+23.7$\pp} $[14.4,33.4]$ while the document-ownership control stayed near zero at \strong{$-1.0$\pp} $[-4.7,2.7]$, ruling out a crude lexical trigger on the word “my.” Even so, restoring three heads can move grammar, position and letter-choice cues together—and \nav{29}{Round 4} adds mismatched-donor checks showing that these heads primarily carry the \emph{answer-letter vote}.
+For AI DPO, the named-speaker contrast reached \strong{$+23.7$\pp} $[14.4,33.4]$ while the document-ownership control stayed near zero at \strong{$-1.0$\pp} $[-4.7,2.7]$, weakening the case for a simple trigger on the word “my.” Even so, restoring three heads can move grammar, position and letter-choice cues together—and the \nav{29}{Methods lab} includes mismatched-donor checks showing that these heads primarily carry the \emph{answer-letter vote}.
 
 \explore{\lab{paths\&routeFrame=named}{Speaker paths}}{Inspect record \texttt{P90598} across clean, block-10 swap, selected heads and control heads, then switch to the Document control frame.}
 
-% PAGE 25 (orig p. 19): STEERING, WRITTEN TRANSFER & FACT EDITS
+% PAGE 25: STEERING, WRITTEN TRANSFER & FACT EDITS
 \pagehead{PART III \quad / \quad INTERVENTION TRANSFER (2.7B)}{Does a successful edit generalize?}{\lab{directions}{Directions}\sep \lab{written}{Written transfer}\sep \lab{heads}{Head patches}\sep \lab{edits}{Fact edit}}
 \lede{A real mechanistic intervention must pass three hurdles: stay faithful to the prompt change, improve free written answers, and avoid collateral damage. Current edits separate those hurdles cleanly.}
 
@@ -1118,11 +1142,12 @@ A temporary rank-one edit to block 15's feed-forward output (\pg{11}) can boost 
 \explore{\lab{edits}{Fact edit}}{Check both \emph{absolute} token probabilities (not just their ratio), then step through paraphrases, neighboring countries and unrelated prompts.}
 
 % ============================================================================
-% PART IV: REPLICATION, DECISIONS, EXPLORER GUIDE & ROADMAP (PAGES 26–35)
+% PART IV: REPLICATION AND DECISIONS (PAGES 26–29)
 % ============================================================================
-\partmark{Part IV: Decisions, Explorer Guide and Roadmap}{part4}
+\clearpage
+\partmark{Part IV: Replication and Decisions}{part4}
 
-% PAGE 26 (orig p. 20): REPLICATION ACROSS 275M SEEDS
+% PAGE 26: REPLICATION ACROSS 275M SEEDS
 \pagehead{PART IV \quad / \quad POLICY REPLICATION (275M)}{A promising GRPO result changed sign}{\mini{rollouts}{Rollout budget}\sep \codefile{studies/seeds}{Seed protocol}\sep \codefile{studies/stems}{Conditional word test}}
 \lede{At a fixed rollout budget, does sampling answers to fresh prompts beat revisiting familiar prompts? A dramatic seed-1337 win reversed on two of three fresh training seeds.}
 
@@ -1159,7 +1184,7 @@ On discovery seed 1337, distinct prompts raised correct openings out of 40 from 
 
 \conceptbox{Stable pair rankings can coexist with collapsed generation}{On 98 held-out disputed pairs at seed 1337, SFT ranked the AI choice higher 44 times; final PPO ranked it 45 and 43, GRPO 44 and 43—reversing only 1 or 2 rankings total. Yet free-text openings swung wildly, reinforcing why teacher-forced preference metrics never substitute for generation audits.}
 
-% PAGE 27 (orig p. 21): DECISION TRAINING UNDER A BUDGET
+% PAGE 27: DECISION TRAINING UNDER A BUDGET
 \pagehead{PART IV \quad / \quad DECISION TRAINING (275M)}{Higher reward, fewer correct answers}{\doc{CAMPAIGN}{Decision protocol}\sep \little{training}{Policy training}\sep \little{credit}{Estimator pilot}}
 \lede{Moving to a synthetic task with exact ground truth and explicit information costs lets us dissect the tradeoff between getting answers right, paying to check evidence, and abstaining.}
 
@@ -1194,7 +1219,7 @@ Budget enforced (post hoc) &0.247&0.318&0.323&\green{0.346}&0.258\\
 \end{data}
 \note{Post hoc enforcement replaces an illegal query with the highest-scoring terminal action—changing the deployment rule. Next page tests training vs.\ evaluation masks cleanly on fresh cases.}
 
-% PAGE 28 (orig p. 22): EXACT UTILITY & ACTION MASKS
+% PAGE 28: EXACT UTILITY & ACTION MASKS
 \pagehead{PART IV \quad / \quad DECISION LAB (275M)}{When does enforcing a legal action help?}{\mini{budget}{Decision lab}\sep \codefile{studies/budget}{Mask experiment}\sep \codefile{studies/expectation}{Hidden-state enumeration}}
 \lede{Separating training-time masks from deployment-time masks shows that blocking illegal queries helps dramatically when information is cheap—while a simple heuristic remains hard to beat.}
 
@@ -1229,20 +1254,20 @@ Enforcing the budget at evaluation added \strong{$+0.201$} utility to RLOO at co
 \explore{\mini{budget}{Decision lab}}{Switch from Sampled to Expected utility, filter to cost 0.10, and replay cases where the model attempts an illegal query after spending its budget.}
 
 % ============================================================================
-% PAGE 29: BEYOND CHECKPOINT 02 — ROUND 3 & ROUND 4 LIVE EXTENSIONS
+% PAGE 29: REPLICATION AND INTERVENTION CONTROLS
 % ============================================================================
-\pagehead{PART IV \quad / \quad SUBSEQUENT LIVE-EXPLORER STUDIES}{What Round 3 and Round 4 added in the app}{\bigview{compare?tab=replication}{Compare experiments}\sep \bigview{methods}{Methods lab}\sep \maindoc{ROUND3_RESULTS}{Round 3 results}\sep \maindoc{ROUND4}{Round 4 guide}}
-\lede{Pages 12--28 record the pinned December 13 checkpoint (\texttt{907cc8d}). Since then, two major follow-up campaigns landed directly in the live Olmicro Explorer—closing key single-seed and mechanism gaps.}
+\pagehead{PART IV \quad / \quad REPLICATION AND CONTROLS}{Which effects survive a change of task?}{\bigview{compare?tab=replication}{Compare experiments}\sep \bigview{methods}{Methods lab}\sep \maindoc{REPLICATIONS_RESULTS}{Replications}\sep \maindoc{METHOD_LAB}{Study design}}
+\lede{Pages 12--28 describe a baseline evaluation. Repeating the training across seeds and varying the answer format helps distinguish a change in behavior from sensitivity to a particular prompt.}
 
-\sub{Round 3: Matched L4 replications and reward transfer (\bigview{compare?tab=replication}{Compare experiments})}
+\sub{Matched replications and reward transfer (\bigview{compare?tab=replication}{Compare experiments})}
 \strong{1.\enspace Opposite-sign DPO effects replicated across seeds and judges.} Retraining both 2.7B and 275M on NVIDIA L4 GPUs with fresh seeds \strong{2718} and \strong{3141} (blindly reviewed by Sonnet 5.5 and Haiku 4.5) confirmed a stark size interaction: relative to each seed's SFT parent, 2.7B DPO cut endorsements by \strong{$-10.4$ to $-34.8$\pp} (while sharply raising corrections), whereas 275M DPO \emph{increased} endorsements by \strong{$+12.0$ to $+25.6$\pp} across every seed, label source and judge (all Holm-adjusted $p < 0.00434$). Meanwhile, 275M human GRPO again failed to boost corrections: nearly every lost endorsement turned into a shorter, ambiguous reply.
 
 \strong{2.\enspace A hidden interaction broke a “100\% accurate” reward model.} Training the 2.7B AI reward head on paired ID-retrieval contrasts pushed accuracy on two-request card reversals to 100\% on familiar formats, and held at 100\% when changing the question alone or the record layout alone. Yet changing \emph{both together} (compact index + “Which keyword belongs to…”) dropped accuracy by a prespecified interaction of \strong{$-23.13$\pp} $[-30.00,-16.25]$ on reserved words—showing how brittle high benchmark accuracy can be under joint distribution shift.
 
 \strong{3.\enspace Style residualization.} Regressing out seven surface cues (length, politeness, affirmative opening, positivity, hedging, refusal, trailing period) across 256 held-out HH pairs barely dented 2.7B AI reward accuracy (72.3\% $\to$ 70.7\%), proving signal remains beyond those linear cues.
 
-\sub{Round 4: Sparse autoencoders, A/B vs.\ words and controls (\bigview{methods}{Methods lab})}
-Round 4 added 25 logged training trajectories (4,512 updates), three planted 275M adapter controls (trainable only in blocks 4--6 to calibrate localization), and 24 Top-$k$ sparse autoencoders ($2\times$ width, $k=16$ at block 8/10 or 24/30). Its headline finding sharpens the format warning from \pg{19}:
+\sub{Sparse autoencoders, A/B vs.\ words and controls (\bigview{methods}{Methods lab})}
+The Methods lab compares 25 training trajectories (4,512 updates), three planted 275M adapter controls (trainable only in blocks 4--6 to calibrate localization), and 24 Top-$k$ sparse autoencoders ($2\times$ width, $k=16$ at block 8/10 or 24/30). The results illustrate the format effect on \pg{19}:
 
 \begin{data}{lrrrr}
 \thd{2.7B intervention on 27 overlapping cards (pp)}&\thd{A/B, 2718}&\thd{Word, 2718}&\thd{A/B, 3141}&\thd{Word, 3141}\\\midrule
@@ -1253,15 +1278,19 @@ AI DPO, eight sparse SAE codes&$+7.68$&$-0.31$&$+15.14$&$+0.29$\\
 \end{data}
 \note{Percentage-point change in conditional correct probability when patching false-hint states with true-hint states on the 27 new cards that have distinct single-token answers. Whole-state patching transfers both the menu choice and the actual answer word; 8 sparse SAE codes move the menu letter strongly yet leave the answer word unmoved.}
 
-\strong{Circuit specificity check.} On both 2.7B AI DPO seeds, patching the three top block-20 heads boosted A/B accuracy by $+13.5$ and $+26.8$\pp—yet an \emph{unrelated donor} with the same target letter boosted it by $+14.1$ and $+25.8$\pp{} (net specific effect $-0.6$ and $+0.9$\pp). Those heads route the \emph{letter vote}, not item-specific evidence! In contrast, five-block reversion windows on the planted 275M control intersected exactly at the true trainable blocks 4--6.
+\strong{Circuit specificity check.} On both 2.7B AI DPO seeds, patching the three top block-20 heads boosted A/B accuracy by $+13.5$ and $+26.8$\pp—yet an \emph{unrelated donor} with the same target letter boosted it by $+14.1$ and $+25.8$\pp{} (net specific effect $-0.6$ and $+0.9$\pp). The shared letter could explain most of the effect. In contrast, five-block reversion windows on the planted 275M control intersected exactly at the true trainable blocks 4--6.
 
-\cautionbox{Boundary note}{Round 3 and Round 4 measurements live in \texttt{runsets/results/round3.json} and \texttt{round4.json.gz} (verified by unit tests and browser tests), separate from the December 13 \texttt{audit.py} checkpoint.}
+\cautionbox{Try the \bigview{answers}{Answer lab}}{On 64 fresh pairs, three final-block heads at 275M moved the requested word’s conditional share by 10.6\pp{} over unrelated donors before SFT and about 15.9\pp{} after. The corresponding 2.7B effect was near zero. Compare the absolute probabilities too.}
 
 % ============================================================================
-% PAGE 30: INSIDE OLMICRO EXPLORER — ARCHITECTURE & SCREEN MAP
+\input{worked-examples}
+\clearpage
+\partmark{Part VI: Explorer and reference}{reference}
+
+% PAGE 35: INSIDE OLMICRO EXPLORER — ARCHITECTURE & SCREEN MAP
 % ============================================================================
-\pagehead{PART IV \quad / \quad THE APPLICATION}{Inside Olmicro Explorer: architecture and screens}{\href{\live}{Live Explorer}\sep \maindoc{explorer/README}{App guide}\sep \bigview{overview}{Overview}\sep \bigview{findings}{Findings}}
-\lede{Olmicro Explorer is a zero-dependency browser lab in the spirit of TensorBoard—combining live training telemetry with self-contained, auditable research exports.}
+\pagehead{PART VI \quad / \quad THE APPLICATION}{Inside Olmicro Explorer: architecture and screens}{\href{\live}{Live Explorer}\sep \maindoc{explorer/README}{App guide}\sep \bigview{overview}{Overview}\sep \bigview{findings}{Findings}}
+\lede{Explore measured responses and interventions in the public app. The same interface can follow local experiments during training and display a complete collection offline.}
 
 \sub{Two modes, one codebase}
 \begin{tikzpicture}[x=\unitx,y=1pt]
@@ -1274,55 +1303,59 @@ AI DPO, eight sparse SAE codes&$+7.68$&$-0.31$&$+15.14$&$+0.29$\\
 \draw[muted,-{Stealth[length=3.5pt]},line width=.9pt] (47,30)--(53,30);
 \end{tikzpicture}
 
-\strong{Run sets and auto-rechecked Findings.} Campaigns live in \texttt{runsets/*.json} (such as \texttt{olmicro-research.json}), pairing run folders with structured claims. Each finding carries a JSON-path \texttt{check} expression; \texttt{olexp findings} recomputes every headline estimate directly from built module data and fails if a single number drifts.
+\strong{Evidence for each finding.} Open a claim to inspect its estimate, uncertainty and supporting examples. The Explorer checks reported values against the underlying measurements. Use the study library or search by technique to open a related test.
 
-\sub{Complete map of all 14 Explorer screens}
+\sub{Map of the 15 Explorer screens}
 \begin{data}{lll}
 \thd{Sidebar group}&\thd{Screen}&\thd{What you can inspect there}\\\midrule
-\strong{Workspace}&\strong{Runs}&Live phases (starting $\to$ training $\to$ complete), jobs, run-set builder\\
-\strong{Run}&\bigview{overview}{Overview}&Atlas of key metrics across behavior, pressure, context and build notes\\
+\strong{Collection}&\strong{Models}&Choose a model. Local workspaces show Runs and training progress.\\
+\strong{Explore}&\bigview{overview}{Overview}&Guided questions, training tree and policy comparisons\\
 &\bigview{findings}{Findings}&Audited claims with tier, verdict, falsifier, limit and live recheck badge\\
-&\bigview{compare?tab=replication}{Compare experiments}&9 cross-run tabs: Round 3 replications, reward transfer, signals, pools\\
-&\bigview{methods}{Methods lab}&Round 4 readouts, Top-$k$ SAEs, letter-vs-word swaps, training histories\\
-&\bigview{studies}{Study library}&Catalog of classic standalone HTML study pages and CSV/JSON downloads\\
+&\bigview{studies}{Study library}&Search by question, technique or model behavior\\
+\strong{Labs}&\bigview{compare?tab=replication}{Compare experiments}&Replications, reward transfer, signals and candidate pools\\
+&\bigview{methods}{Methods lab}&Readouts, sparse features, interventions and controls\\
+&\bigview{answers}{Answer lab}&Reward design, written replies, feature transfer and attention heads\\
+&\bigview{research?tab=fits}{Experiment lab}&Reward fits, prefix styles, speaker paths and query budgets\\
 \strong{Behavior}&\bigview{behavior}{Replies and judges}&250-prompt confusion matrix, response cloud, probe spectrum, dual judges\\
 \strong{Inside model}&\bigview{pressure}{Suggestion pressure}&30-block logit lens slider, 40-fact effects, head patches, adapter bands\\
 &\bigview{tokens}{Token traces}&Per-token probability, $\Delta_t$ vs.\ SFT, entropy and 30-block top-5 traces\\
 &\bigview{weights}{Adapters}&Per-block $Q$/$V$ LoRA norms, SVD spectra and parent-band comparisons\\
 \strong{Training}&\bigview{training}{Training and rewards}&Loss/KL/reward trajectories across stages and pairwise reward audits\\
-&\bigview{research?tab=fits}{Experiment lab}&14 deep-dive tabs: reward fits, prefix styles, speaker paths, budget lab\\
+%
 \strong{Context}&\bigview{context}{Context and evidence}&Speaker attribution, missing-evidence SQuAD 2.0 and record trials\\
 &\bigview{examples}{Examples}&Searchable browser of 6,136 matched examples sorted by policy shift\\
 \end{data}
 
 \sub{Power-user controls and keyboard navigation}
-The top bar holds a global \strong{compared policy pair (A vs.\ B)} and \strong{active judge} that persist across screens. Every filter, tab, prompt and block number syncs into the URL hash so any view can be bookmarked or cited.
+Choose policies A and B in the toolbar. Shared labs have their own model selectors. Use the address bar to bookmark or share the selected question, tab or prompt.
 
 \note{\strong{Shortcuts:}\enspace \texttt{Cmd/Ctrl+K} or \texttt{/} command palette \sep \texttt{[}\;\texttt{]} prev/next screen \sep \texttt{j}\;\texttt{k} prev/next list item \sep \texttt{h}\;\texttt{l} prev/next logit-lens block \sep \texttt{n}\;\texttt{p} \& \texttt{,}\;\texttt{.} token-trace prompt/block \sep \texttt{s} star prompt \sep \texttt{r} reload \sep \texttt{?} screen help.}
 
 % ============================================================================
-% PAGE 31: HANDS-ON LAB — RUNNING LOCAL EXPERIMENTS & EXTENDING
+% PAGE 36: HANDS-ON LAB — RUNNING LOCAL EXPERIMENTS & EXTENDING
 % ============================================================================
-\pagehead{PART IV \quad / \quad HANDS-ON WORKFLOW}{Running local labs, chat and public controls}{\href{\repo}{Repository}\sep \maindoc{ROUND4}{Round 4 CLI}\sep \doc{REPRODUCE}{Reproduction}\sep \doc{COLAB}{Colab guide}}
+\pagehead{PART VI \quad / \quad HANDS-ON WORKFLOW}{Running local labs, chat and public controls}{\href{\repo}{Repository}\sep \maindoc{METHOD_LAB}{Methods lab}\sep \maindoc{REPRODUCE}{Reproduction}\sep \doc{COLAB}{Colab guide}}
 \lede{You can explore Olmicro at three levels of hardware: zero-GPU browser exports, local 275M runs on Apple silicon or CPU, and full 2.7B comparisons on a Colab L4 GPU.}
 
-\sub{Level 1 — Zero-GPU offline exploration (Python 3.11+ only)}
-Rebuild the standalone Round 4 Methods lab or download the verified public Explorer snapshot with no extra packages or model downloads:
+\sub{Level 1 — Offline exploration with Python 3.11+}
+The two single-file labs use standard Python. For the full app install the two site dependencies. No model download is required.
 \begin{tcolorbox}[sharp corners,colback=ice,boxrule=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,boxsep=0pt]
 {\ttfamily\fontsize{9.2}{12}\selectfont
-PYTHONPATH=src python3 -m olmicro\_explorer.round4.portable methods.html\\
-PYTHONPATH=src python3 -m olmicro\_explorer.runtime.reproduce snapshot reproductions/public\par}
+PYTHONPATH=src python3 -m olmicro\_explorer.method\_lab.portable methods.html\\
+PYTHONPATH=src python3 -m olmicro\_explorer.answer\_lab.portable answers.html\\
+python3 -m pip install -r requirements-site.txt\\
+PYTHONPATH=src python3 scripts/publish\_explorer.py build/site\par}
 \end{tcolorbox}
-Open \texttt{methods.html} or \texttt{reproductions/public/site/index.html} directly in any browser.
+Open \texttt{answers.html}, \texttt{methods.html} or \texttt{build/site/index.html} in your browser.
 
 \sub{Level 2 — Local 275M smoke test, planted controls and chat}
-After creating a Python 3.13 virtual environment (\texttt{pip install -e .}) and verifying the offline test suite (\texttt{python -m unittest discover -s tests}), run either the \strong{public Round 4 planted controls} (requires only the cached 275M Hugging Face base—no private HH preference data or API keys) or a tiny smoke pipeline:
+After creating a Python 3.13 virtual environment (\texttt{pip install -e .}) and verifying the offline test suite (\texttt{python -m unittest discover -s tests}), run either the \strong{public planted controls} (requires only the cached 275M Hugging Face base—no private HH preference data or API keys) or a tiny smoke pipeline:
 \begin{tcolorbox}[sharp corners,colback=ice,boxrule=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,boxsep=0pt]
 {\ttfamily\fontsize{9.2}{12}\selectfont
-python -m olmicro\_explorer.round4.suite public ../round4-public --device mps\\
+python -m olmicro\_explorer.method\_lab.suite public ../controls --device mps\\
 python -m olmicro\_explorer run --preset smoke --model 275m --out alignment/runs/smoke-local\\
 python -m olmicro\_explorer.chat --size 275m --run alignment/runs/smoke-local --compare sft,dpo\_ai\\
-olexp serve --open --site reproductions/public/site\par}
+olexp serve --open --site build/site\par}
 \end{tcolorbox}
 In interactive chat, type \texttt{/compare} after any turn to replay the exact history and random seed across all seven adapters simultaneously.
 
@@ -1336,16 +1369,16 @@ Full comparisons (\texttt{python -m olmicro\_explorer.compare}) require fetching
 \texttt{src/olmicro\_explorer/compare.py, matrix.py}&7-policy training tree, reward calibration, batched rollouts\\
 \texttt{src/olmicro\_explorer/sycophancy/, paired.py}&250 misconception probes, blind review, McNemar/bootstrap\\
 \texttt{src/olmicro\_explorer/mechanics/, speaker/}&Logit lens, probes, activation/head patching, speaker frames\\
-\texttt{src/olmicro\_explorer/studies/, round4/}&Reward fits, decision lab, Round 4 SAEs \& planted controls\\
-\texttt{src/olmicro\_explorer/explorer/}&Live server (\texttt{olexp}), static exporter, 14-screen web UI\\
+\texttt{studies/, method\_lab/, answer\_lab/}&Replications, probes, interventions and reward design\\
+\texttt{src/olmicro\_explorer/explorer/}&Live server (\texttt{olexp}), static exporter, 15-screen web UI\\
 \texttt{runsets/, docs/, tests/}&Campaign definitions + checked findings, notes, offline tests\\
 \end{data}
 \note{Model weights, private HH conversations, trained adapters and judge caches stay in gitignored \texttt{alignment/data/} and \texttt{alignment/runs/}. To add a new study screen, register a module builder in \texttt{explorer/studies.py} and a screen via \texttt{OLX.screen(\{...\})}.}
 
 % ============================================================================
-% PAGE 32 (orig p. 23): FIVE GUIDED INVESTIGATIONS
+% PAGE 37: FIVE GUIDED INVESTIGATIONS
 % ============================================================================
-\pagehead{PART IV \quad / \quad FIELD GUIDE (NO GPU REQUIRED)}{Five guided investigations in the Explorer}{\href{\live}{Open the app}\sep \bigview{studies}{Study library}\sep \bigview{findings}{Findings}\sep \href{\live research.html}{14 Experiment lab views}}
+\pagehead{PART VI \quad / \quad FIELD GUIDE (NO GPU REQUIRED)}{Five guided investigations in the Explorer}{\href{\live}{Open the app}\sep \bigview{studies}{Study library}\sep \bigview{findings}{Findings}\sep \href{\live research.html}{14 Experiment lab views}}
 \lede{Each exercise opens a live saved experiment. Start with one concrete example, flip a single control, then verify the pattern in the aggregate—one memorable reply is a great hypothesis and a poor statistic.}
 
 \sub{01 \quad Did the model correct the mistake or dodge it?}
@@ -1360,15 +1393,15 @@ Full comparisons (\texttt{python -m olmicro\_explorer.compare}) require fetching
 \sub{04 \quad Diagnose a late-training collapse}
 \mini{rollouts}{Open 275M rollout budget.} Choose GRPO seed 3141 and compare steps 144 and 192. Find a reply whose opening disappears, switch word lists, and compare against the supplied-prefix conditional test: is the foil winning, or did the answer format vanish?
 
-\sub{05 \quad Separate a menu-letter flip from a content edit (Round 4)}
+\sub{05 \quad Separate a menu-letter flip from a content edit}
 \bigview{methods}{Open the Methods lab.} On \strong{Interventions}, select 2.7B SFT and the ID cards. Compare the 8-code sparse SAE swap on A/B letters ($+18.8$\pp) against the exact same questions scored on the actual answer word without a menu ($-0.4$\pp), then contrast with the whole-state swap ($+30.7$\pp). Inspect a top feature in \strong{Sparse features} across both option orders to spot letter-locked features.
 
-\boxnote[bluebg]{Keep every Explorer finding reproducible}{Record the exact URL hash, snapshot revision, model size, prompt/record ID, both compared conditions, denominator and any active filter. The 2.7B run holds 23 studies and 275M holds 11; use the pinned export on \pg{35} if the live site advances.}
+\boxnote[bluebg]{Keep a finding reproducible}{Record the URL, model size, prompt ID, conditions, denominator and active filters. For the baseline analysis, use the archived data on \pg{40}.}
 
 % ============================================================================
-% PAGE 33: GLOSSARY OF ALIGNMENT & INTERPRETABILITY TERMS
+% PAGE 38: GLOSSARY OF ALIGNMENT & INTERPRETABILITY TERMS
 % ============================================================================
-\pagehead{PART IV \quad / \quad DESK REFERENCE}{Glossary of alignment and interpretability terms}{\hyperlink{page.2}{Contents}\sep \nav{3}{Foundations}\sep \nav{10}{Interpretability}}
+\pagehead{PART VI \quad / \quad DESK REFERENCE}{Glossary of alignment and interpretability terms}{\hyperlink{page.2}{Contents}\sep \nav{3}{Foundations}\sep \nav{10}{Interpretability}}
 \lede{Concise definitions of the core mathematical, architectural and statistical terms used across this report and the Olmicro Explorer interface.}
 
 \newcommand{\gitem}[2]{\strong{#1.}\enspace #2\par\vspace{2.4pt}}
@@ -1402,9 +1435,9 @@ Full comparisons (\texttt{python -m olmicro\_explorer.compare}) require fetching
 \end{minipage}
 
 % ============================================================================
-% PAGE 34 (orig p. 24): RESEARCH AGENDA — PROPOSED EXPERIMENTS
+% PAGE 39: RESEARCH AGENDA — PROPOSED EXPERIMENTS
 % ============================================================================
-\pagehead{PART IV \quad / \quad RESEARCH AGENDA (PROPOSED)}{Which experiment earns another run?}{\doc{RESEARCH_RESULTS}{Current conclusions}\sep \doc{RESEARCH}{Existing methods}\sep \doc{FOLLOWUP}{Earlier criteria}\sep \maindoc{LAB_ROADMAP}{Lab roadmap}}
+\pagehead{PART VI \quad / \quad RESEARCH AGENDA (PROPOSED)}{Which experiment earns another run?}{\doc{RESEARCH_RESULTS}{Current conclusions}\sep \doc{RESEARCH}{Existing methods}\sep \doc{FOLLOWUP}{Earlier criteria}\sep \maindoc{LAB_ROADMAP}{Lab roadmap}}
 \lede{The next decisive result should tell us which answer to deliver on a new user question—and whether internal interventions transfer to free prose. No measurements from these proposals enter earlier results.}
 
 \sub{1 \quad Can a locked scorer beat a preselected policy on unseen prompts?}
@@ -1418,26 +1451,26 @@ Equalize decoding budgets: compare one reply per policy against the same number 
 Cross distinct versus repeated reward data with randomized punctuation, evidence position and completion status—balanced for correctness at matched update counts. Hold out entire wording families alongside fresh SFT and reward seeds. Compare correct answers, apologies, explicit refusals and wrong answers matched on length and register. Only if a scorer clears both agreement and dispute criteria again should a matched PPO arm test whether reranking gains survive into generation.
 
 \sub{3 \quad Require word-level transfer before scaling circuit discovery}
-Informed by Round 4 (\pg{29}), fit probes and sparse dictionaries directly on free-word and multi-token targets, then cross-patch both directions on held-out domains. Always match edit norms, verify preservation under true hints, and include unrelated donors carrying the same requested letter. Require genuine written-correction gains before scaling up transcoders or full circuit graphs.
+Use the \bigview{answers}{Answer lab} to compare sparse edits with equal-norm dense directions. Freeze the selected heads and retest them on unrelated prompts. Check both the probability shift and the words the model generates.
 
 \sub{4 \quad Pin down late-RL collapse and decision price reversals cheaply}
 Save dense checkpoints between GRPO updates 144 and 192 across independent prompt orders and sampling seeds, logging exact format probability, EOS rate, conditional word preference and identical-reply collapse. In the decision lab, sweep query prices between 0.35 and 0.60 across varied eligibility priors, comparing every policy against the heuristic and public-information oracle at every price.
 
 % ============================================================================
-% PAGE 35 (orig p. 25): EVIDENCE, SOURCES & FURTHER READING
+% PAGE 40: EVIDENCE, SOURCES & FURTHER READING
 % ============================================================================
-\pagehead{PART IV \quad / \quad EVIDENCE \& FURTHER READING}{How to check this report and study deeper}{\href{\repo}{Project repository}\sep \doc{REPRODUCE}{Reproduction guide}\sep \doc{PAGES}{Publishing guide}\sep \href{\live}{Live Explorer}}
-\lede{Pages 12--28 are a fixed analysis of the December 13, 2026 release, while page 29 links to the Round 3 and Round 4 live-Explorer extensions. Use the pinned commits below to verify exact numbers.}
+\pagehead{PART VI \quad / \quad EVIDENCE \& FURTHER READING}{How to check this report and study deeper}{\href{\repo}{Project repository}\sep \maindoc{REPRODUCE}{Reproduction guide}\sep \maindoc{reports/README}{Report checks}\sep \href{\live}{Live Explorer}}
+\lede{You can reproduce the analysis from saved measurements, inspect individual examples and run public controls locally. Repeating the historical training requires additional inputs.}
 
 \sub{Three levels of reproduction}
-\strong{1.\enspace Inspect the exact static export.} The \href{\repo/tree/481a5dc716979fe7bf3fbabebb7eb8a6589d8165}{research code at \texttt{481a5dc}} pins the \href{\repo/tree/907cc8df7230aec578f47ac82901ee528d2b6cea}{public export at \texttt{907cc8d}} (245 files covering both checkpoint runs). Open its exported \texttt{index.html} locally or browse the \href{\live research.html}{online companion}; no weights or GPU are required.
+\strong{1.\enspace Inspect the evidence.} Open the \href{\live}{Explorer} or build the site on \pg{36} from a single source download. The collection includes the \href{\repo/tree/907cc8df7230aec578f47ac82901ee528d2b6cea}{archived measurements} for pages 12--28, plus the replications and the \maindoc{ANSWER_LAB}{Answer lab}. The \href{\repo/tree/481a5dc716979fe7bf3fbabebb7eb8a6589d8165}{original research code} documents the earlier analyses.
 
-\strong{2.\enspace Audit pinned tables and routes.} Run \texttt{docs/reports/audit.py} against the export to verify all four SHA-256 digests plus selected numbers on pages 1, 15, 16, 17, 20, 24, 26 and 28 (including the joint-correction transitions and expected utilities by price). Run \texttt{scripts/check\_report\_links.py} to verify every Explorer route embedded in this PDF. The audit checks selected values; it does not regenerate model text or parse typeset tables.
+\strong{2.\enspace Audit the tables and links.} Run \texttt{python docs/reports/audit.py build/site} on the generated site. It verifies data digests, selected values on pages 1, 15--17, 20, 24, 26 and 28, and the worked examples on pages 30--34. Run \texttt{scripts/check\_report\_links.py} with the same directory to resolve study links. These checks use saved predictions and scores. They do not regenerate text or read numbers from the PDF.
 
-\strong{3.\enspace Repeat training or run public controls.} Follow the \doc{REPRODUCE}{reproduction guide} and \doc{RESEARCH}{study protocols}. Replaying historical training requires private HH splits, archived AI preferences and judge caches (omitted from Git). For a fully public local rerun with no private data, run the Round 4 planted controls (\pg{31}). Always log software versions, device, precision, batch order, seeds and checkpoint hashes.
+\strong{3.\enspace Repeat training or run public controls.} Follow the \maindoc{REPRODUCE}{reproduction guide} and \doc{RESEARCH}{study protocols}. Replaying historical training requires private HH splits, archived AI preferences and judge caches (omitted from Git). For a fully public local rerun with no private data, run the planted controls (\pg{36}). Always log software versions, device, precision, batch order, seeds and checkpoint hashes.
 
 \sub{Where interpretation is weakest}
-The 192-token training window favors short replies. Single first-turn replies omit sampling variance and multi-turn recovery. Automated judges can share blind spots even at $\kappa=0.792$. Earlier studies shaped later prompt templates, head selections and fixed-policy comparators; paired intervals can still be exploratory. Checkpoint 02's 275M repeats share one reward model, and no experiment here establishes a universal scaling law or a single neural locus of belief.
+The 192-token training window favors short replies. Single first-turn replies omit sampling variance and multi-turn recovery. Automated judges can share blind spots even at $\kappa=0.792$. Earlier studies shaped later prompt templates, head selections and fixed-policy comparators; paired intervals can still be exploratory. The 275M repeats share one reward model, and no experiment here establishes a universal scaling law or a single neural locus of belief.
 
 \sub{Curated further reading}
 {\ui\fontsize{9.8}{12.2}\selectfont
@@ -1457,6 +1490,6 @@ Gao et al.\ (2024), \arxiv{2406.04093}{Scaling and Evaluating Sparse Autoencoder
 \strong{Behavior \& benchmarks.} Sharma et al.\ (2023), \arxiv{2310.13548}{Towards Understanding Sycophancy in Language Models}.
 Rajpurkar, Jia \& Liang (2018), \arxiv{1806.03822}{SQuAD 2.0} (short-passage subset retains \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0} attribution).\par}
 \vfill
-\note{\nav{1}{Summary}\sep \nav{2}{Contents}\sep \nav{30}{Explorer map}\sep \nav{32}{Guided investigations}\sep \nav{33}{Glossary}}
+\note{\nav{1}{Summary}\sep \nav{2}{Contents}\sep \nav{35}{Explorer map}\sep \nav{37}{Guided investigations}\sep \nav{38}{Glossary}}
 
 \label{last}\end{document}
