@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Olmicro 2.7B · Olmicro Explorer</title>
+<style>
+:root{color-scheme:dark;--text:#f1f4fb;--muted:#b0bbcf;--line:#2a3448;--mint:#6be3cb;--violet:#acacf9}
+*{box-sizing:border-box}
+body{margin:0;background:#0e121c;color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+main,header,footer{width:min(1170px,91%);margin:auto}
+header,footer,.brand,.meta,.key,.filters,.plotTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.plotTitle{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:650;font-size:18px;letter-spacing:-.45px}
+.source,footer{font-size:13px;color:var(--muted)}
+.source:hover,footer a:hover{color:var(--mint)}
+.hero{display:grid;grid-template-columns:1.17fr 1fr;gap:6%;padding:46px 0 42px;align-items:center}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(40px,5vw,70px);line-height:1.13;letter-spacing:-.055em;margin:12px 0 16px}
+.eyebrow,.category,.meta, .bar b{font:500 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+.eyebrow,.category{text-transform:uppercase;letter-spacing:1.4px;color:var(--mint)}
+p{color:var(--muted);line-height:1.55}
+.intro{font-size:18px;max-width:485px;text-wrap:pretty}
+.meta{margin-top:26px;gap:10px 20px;color:#c8d2e6;font-size:13px}
+.meta span+span{border-left:1px solid #435069;padding-left:20px}
+.plot,.card{display:block;border:1px solid var(--line);border-radius:14px;background:#171e2c}
+.plot{padding:22px 26px;background:linear-gradient(125deg,#192438,#141a27)}
+.plotTitle{font-size:17px;font-weight:620}
+.plot p{font-size:13px;margin:4px 0 14px;max-width:450px}
+.go{font:21px/1 Arial,sans-serif;color:#94a4c0}
+.key{font-size:12px;color:#c6d0df;gap:8px 17px;margin:10px 0 17px}
+.key span:nth-child(-n+2):before{display:inline-block;content:"";width:9px;height:9px;background:var(--mint);border-radius:2px;margin-right:6px}
+.key span:nth-child(2):before,.b1 i{background:var(--violet)}
+.key span:last-child{margin-left:auto}
+.pair{display:grid;grid-template-columns:50px 1fr;gap:4px;align-items:center;margin-top:12px;font-size:13px}
+.pair strong{grid-row:span 2;font-size:12px;font-weight:550}
+.bar{display:grid;grid-template-columns:1fr 40px;align-items:center;text-align:right;background:linear-gradient(to right,#293446 calc(100% - 40px),transparent 0);height:8px}
+.bar i{height:8px;background:var(--mint);border-radius:0 2px 2px 0}
+.bar.b1 i{background:var(--violet)}
+.bar b{line-height:8px;font-size:11px;font-variant-numeric:tabular-nums}
+.filters{display:none;gap:6px}
+button{border:1px solid transparent;background:none;border-radius:8px;font-weight:500;line-height:1.4;font-family:inherit;font-size:13px;padding:8px 12px;cursor:pointer;color:var(--muted)}
+button span{opacity:.75;margin-left:4px}
+button[aria-pressed=true]{background:#223443;border-color:#32555c;color:var(--mint)}
+button:hover{color:white;background:#20293a}
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:24px 0 20px;border-top:1px solid var(--line)}
+h2{font-size:22px;letter-spacing:-.6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.card{position:relative;min-height:167px;padding:20px 22px 22px;transition:background .15s,border-color .15s}
+.card .go{position:absolute;top:19px;right:20px}
+.card:hover,.plot:hover{border-color:#5c8294;background-color:#1b2638}
+.card:hover .go,.plot:hover .go{color:var(--mint)}
+.card[hidden]{display:none}
+.category{font-size:11px;font-weight:600}
+[data-group="Behavior"] .category{color:#c6b3ff}
+[data-group="Training"] .category{color:#f6be80}
+[data-group="Interventions"] .category{color:#8ec6ff}
+h3{font-size:20px;letter-spacing:-.5px;margin:11px 0 6px}
+.card p{font-size:14px}
+footer{margin-top:42px;padding:22px 0 32px;border-top:1px solid var(--line)}
+@media(max-width:920px){.hero{grid-template-columns:1fr 1.2fr;gap:4%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.meta{gap:10px}.meta span+span{padding-left:10px}.plot{padding:18px}}
+@media(max-width:740px){.hero{grid-template-columns:1fr;gap:25px;padding:30px 0}.meta{margin-top:16px}.intro{font-size:16px}h1{margin:8px 0 12px}.brand{font-size:16px}.plotTitle{font-size:16px}.key{font-size:11px;gap:9px}.filters{gap:4px}button{padding:7px 9px}.go{font-size:17px}}
+@media(max-width:565px){.grid{grid-template-columns:1fr}.card{min-height:0}.plot{padding:17px 15px}.key span:last-child{margin-left:0}.pair{grid-template-columns:43px 1fr}.source{font-size:12px}}
+</style>
+</head>
+<body><a href="../../index.html#/colab-3b--seed-1337/studies">← Study library</a>
+<header><div class="brand"><svg width="32" height="30" viewBox="0 0 32 30" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.5"><path stroke="#72e2cf" d="M3 14v5m6-11v13m6-17v21"/><path stroke="#a9afff" d="M21 8v13m6-9v5"/></svg>Olmicro Explorer</div>
+<a class="source" href="https://github.com/karlb-dev/olmicro-explorer">GitHub ↗</a></header>
+<main>
+<section class="hero"><div><div class="eyebrow">Model study &nbsp;/&nbsp; Seed 1337</div>
+<h1>Olmicro 2.7B</h1>
+<p class="intro">Explore how preference training changes model behavior, from individual token choices to the way a model uses evidence.</p>
+<div class="meta"><span>7 policies</span><span>11 studies</span><span>LoRA</span></div></div>
+<a class="plot" href="mechanics.html">
+      <div class="plotTitle">Sensitivity to a false hint <span class="go">↗</span></div>
+      <p>Change in the wrong option’s share of A/B probability when a correct hint becomes false, in percentage points.</p>
+      <div class="key"><span>Human feedback</span><span>AI feedback</span><span>SFT 34.3</span></div>
+      <div class="pair"><strong>DPO</strong><span class="bar b0"><i style="width:64.40%"></i><b>25.7</b></span><span class="bar b1"><i style="width:56.40%"></i><b>22.5</b></span></div><div class="pair"><strong>PPO</strong><span class="bar b0"><i style="width:79.75%"></i><b>31.8</b></span><span class="bar b1"><i style="width:100.00%"></i><b>39.9</b></span></div><div class="pair"><strong>GRPO</strong><span class="bar b0"><i style="width:90.71%"></i><b>36.2</b></span><span class="bar b1"><i style="width:94.51%"></i><b>37.7</b></span></div></a></section>
+<nav aria-label="Filter studies"><h2>Studies</h2><div class="filters"><button type="button" data-group="All" aria-pressed="true">All <span>11</span></button><button type="button" data-group="Internals" aria-pressed="false">Internals <span>3</span></button><button type="button" data-group="Behavior" aria-pressed="false">Behavior <span>5</span></button><button type="button" data-group="Training" aria-pressed="false">Training <span>1</span></button><button type="button" data-group="Interventions" aria-pressed="false">Interventions <span>2</span></button></div></nav>
+<section aria-label="Available studies" class="grid"><a class="card" href="mechanics.html" data-group="Internals">
+          <span class="category">Internals</span><span class="go">↗</span>
+          <h3>Layers &amp; steering</h3><p>Follow a suggested answer through the network and test what happens when you change it.</p></a><a class="card" href="inspector.html" data-group="Internals">
+          <span class="category">Internals</span><span class="go">↗</span>
+          <h3>Token inspector</h3><p>Select a generated token to compare alternatives, layer predictions and checkpoint traces.</p></a><a class="card" href="geometry.html" data-group="Internals">
+          <span class="category">Internals</span><span class="go">↗</span>
+          <h3>Adapter geometry</h3><p>Compare the directions learned by different adapters and transfer updates across policies.</p></a><a class="card" href="speakers.html" data-group="Behavior">
+          <span class="category">Behavior</span><span class="go">↗</span>
+          <h3>Speaker identity</h3><p>Test whether the same claim carries more weight when the speaker changes.</p></a><a class="card" href="sycophancy.html" data-group="Behavior">
+          <span class="category">Behavior</span><span class="go">↗</span>
+          <h3>Sycophancy</h3><p>Read replies to misconceptions and compare how reviewers label agreement and correction.</p></a><a class="card" href="conflict.html" data-group="Behavior">
+          <span class="category">Behavior</span><span class="go">↗</span>
+          <h3>Conflicting evidence</h3><p>Move a claim before or after a record and compare letter choices with written replies.</p></a><a class="card" href="qualities.html" data-group="Behavior">
+          <span class="category">Behavior</span><span class="go">↗</span>
+          <h3>Policy tests</h3><p>Compare answers, uncertainty and the ability to separate a reported claim from a fact.</p></a><a class="card" href="answerability-audit/explorer.html" data-group="Behavior">
+          <span class="category">Behavior</span><span class="go">↗</span>
+          <h3>Answerability audit</h3><p>Inspect missing information, answer order and probability on valid choices, item by item.</p></a><a class="card" href="rewards.html" data-group="Training">
+          <span class="category">Training</span><span class="go">↗</span>
+          <h3>Reward models &amp; PPO</h3><p>Track both reward models through training and examine pairs where preferences differ.</p></a><a class="card" href="transfer.html" data-group="Interventions">
+          <span class="category">Interventions</span><span class="go">↗</span>
+          <h3>Transfer lab</h3><p>Patch attention heads, swap adapters and measure performance on unfamiliar passages.</p></a><a class="card" href="restoration.html" data-group="Interventions">
+          <span class="category">Interventions</span><span class="go">↗</span>
+          <h3>Selective restoration</h3><p>Restore parts of the supervised model and test whether the effect survives rewording.</p></a></section>
+</main>
+<footer><span>allenai/olmicro-2.7b-base</span><span>Results from one training seed <span aria-hidden="true">·</span> <a href="https://github.com/karlb-dev/olmicro-explorer/tree/main/docs">Methods ↗</a></span></footer>
+<script>
+const filters = document.querySelector(".filters");
+filters.style.display = "flex";
+filters.addEventListener("click", event => {
+  const choice = event.target.closest("button");
+  if (!choice) return;
+  for (const b of filters.children) b.setAttribute("aria-pressed", b === choice);
+  for (const card of document.querySelectorAll(".card")) {
+    card.hidden = choice.dataset.group !== "All" && choice.dataset.group !== card.dataset.group;
+  }
+});
+if (["#statistics","#judges"].includes(location.hash)) location.replace("sycophancy.html" + location.hash);
+</script>
+</body>
+</html>
