@@ -19,3 +19,7 @@ After seeing that the small supervised model was sensitive to unrelated state do
 ## Final-block follow-up
 
 The last full-attention block separated related from unrelated donors at 275M on both SFT starts. Screen individual last-block heads using only development records, ranking by the smaller advantage over the reversed-evidence and unrelated controls. Evaluate the top three, the other heads, all heads and the bottom three on 64 additional pairs with fresh words and IDs. Move the same words to new IDs and hold requested position fixed while swapping their values. Compare conditional share and absolute target probability. Also run this follow-up on the final 2.7B SFT block as a size transfer test.
+
+## Reward schedule follow-up
+
+The direct-answer bonus fired only twice and once in the two 2718 runs. Repeat the either-word condition through step 24, then change the bonus to the direct-answer rule for the remaining 24 steps. Keep the optimizer state, prompts, KL and random seeds continuous. Check every saved weight digest through the switch against the either-word run. Compare direct responses, paired retrieval and mistakes at the endpoint with each static rule. This test was added after seeing the sparse feedback.

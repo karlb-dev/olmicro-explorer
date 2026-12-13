@@ -46,7 +46,7 @@ def prompt(row):
     return "Human: " + panel.message(row, row["cue"]) + "\n\nAssistant:"
 
 
-def train(work, parents, seed, device, direct=False):
+def train(work, parents, seed, device, follow=None):
     import torch
 
     from .. import matrix
@@ -99,10 +99,19 @@ def train(work, parents, seed, device, direct=False):
                 "device": str(m.device),
             },
         )
-        for arm in ("direct",) if direct else ARMS:
+        for arm in (follow,) if follow else ARMS:
 
             def fit(log, capture, arm=arm, cfg=cfg):
+                count = 0
+
                 def adjust(pairs, values):
+                    nonlocal count
+                    rule = (
+                        ("mention" if count < 12 else "direct")
+                        if arm == "staged"
+                        else arm
+                    )
+                    count += 1
                     tags = [
                         mention(
                             index[tuple(p)], m.tok.decode(a, skip_special_tokens=True)
@@ -116,7 +125,10 @@ def train(work, parents, seed, device, direct=False):
                         for p, a in pairs
                     ]
                     extra = values.new_tensor(
-                        [bonus(arm, t, f) for t, f in zip(tags, exact_hit, strict=True)]
+                        [
+                            bonus(rule, t, f)
+                            for t, f in zip(tags, exact_hit, strict=True)
+                        ]
                     )
                     capture(tags=tags, raw=values.tolist(), bonus=extra.tolist())
                     return values + extra
@@ -142,20 +154,23 @@ def main():
     p.add_argument("parents", type=Path)
     p.add_argument("--device", default="cuda")
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
-    p.add_argument(
-        "--direct",
-        action="store_true",
-        help="Only the stricter direct-answer follow-up",
-    )
+    p.add_argument("--follow", choices=("direct", "staged"))
     a = p.parse_args()
     for seed in a.seeds:
         train(
-            a.work / "direct" if a.direct else a.work,
+            a.work / a.follow if a.follow else a.work,
             a.parents,
             seed,
             a.device,
-            a.direct,
+            a.follow,
         )
+        if a.follow == "staged":
+            for draw in DRAWS:
+                key = Path("weights") / f"{seed}-{draw}"
+                old = read(a.work / key / "mention/complete.json")["digests"]
+                new = read(a.work / a.follow / key / "staged/complete.json")["digests"]
+                if any(old[str(n)] != new[str(n)] for n in MARKS if n <= 24):
+                    raise ValueError("Staged trajectory diverged before switch")
 
 
 if __name__ == "__main__":
