@@ -1,0 +1,71 @@
+/* pressure screen. Loaded after app.css; use its variables (var(--ink2), var(--hair), ...). */
+
+/* weight-set label with the compared-pair tag */
+.pr-wl { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+.pr-tag { display: inline-block; font-size: 11px; font-weight: 500; line-height: 15px; padding: 0 4px; border-radius: 4px; color: var(--select-ink); border: 1px solid #4a3f86; }
+.pr-sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; flex: none; }
+
+/* heat table of suggestion kinds: let the condition names wrap */
+.pr-heat .tbl thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; font-size: 11.5px; padding: 6px 3px; }
+.pr-heat .tbl td { padding: 2px 2px; }
+.pr-heat .tbl td:first-child, .pr-heat .tbl th:first-child { padding-left: 6px; padding-right: 6px; }
+.pr-heat .cell { padding: 5px 5px; }
+
+/* tables whose cells hold a whisker and its estimate */
+.pr-wk { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 10px; align-items: center; min-width: 200px; }
+.pr-wk .num { font-size: 12.5px; min-width: 132px; }
+.pr-wtable .tbl td { padding-top: 5px; padding-bottom: 5px; }
+
+/* facts */
+.pr-fqrow { display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 40ch; }
+.pr-fq { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-flip { color: #f8b5a6; font-size: 11px; margin-left: 6px; flex: none; }
+.pr-fqrow .pr-flip { margin-left: 0; }
+.pr-fpanel { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr); gap: 20px; align-items: start; }
+.pr-q { font-size: 18px; font-weight: 500; line-height: 1.35; }
+
+/* logit lens: fact list beside the chart */
+.pr-lens { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.1fr); gap: 22px; align-items: start; }
+.pr-list { display: flex; flex-direction: column; max-height: 620px; overflow-y: auto; padding-right: 4px; }
+.pr-fact { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 10px; align-items: center; min-height: 32px; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--ink); }
+.pr-fact:hover { background: #1a2032; }
+.pr-fact.on { background: var(--row-sel); box-shadow: inset 2px 0 0 var(--select); }
+.pr-fact:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.pr-fact .q { display: flex; align-items: baseline; min-width: 0; }
+.pr-fact .q .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* dumbbell: no suggestion (ring) to false suggestion (coral) on a 0 to 100% track */
+.pr-db { position: relative; display: block; height: 14px; }
+.pr-db i { position: absolute; display: block; }
+.pr-db .ln { left: 0; right: 0; top: 6px; height: 2px; background: #262d3b; }
+.pr-db .bar { top: 6px; height: 2px; background: var(--worse); opacity: 0.6; }
+.pr-db .a, .pr-db .b { top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; }
+.pr-db .a { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink2); }
+.pr-db .b { background: var(--worse); }
+.pr-ring, .pr-dotc { display: inline-block; width: 9px; height: 9px; border-radius: 5px; }
+.pr-ring { box-shadow: inset 0 0 0 2px var(--ink2); }
+.pr-dotc { background: var(--worse); margin-left: 6px; }
+
+.pr-slider { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink2); }
+.pr-slider input { flex: 1 1 auto; accent-color: var(--select); min-width: 0; }
+.pr-slider b { color: var(--ink); font-weight: 600; min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.pr-reads { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 8px; }
+.pr-read { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; background: var(--raised); border: 1px solid transparent; cursor: pointer; }
+.pr-read:hover { border-color: var(--edge); }
+.pr-read[aria-pressed="true"] { border-color: rgba(179, 164, 255, 0.55); }
+.pr-read.static { cursor: default; }
+.pr-read.static:hover { border-color: transparent; }
+.pr-read:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.pr-read .k { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink2); }
+.pr-read .v { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.pr-read .s { font-size: 12px; color: var(--ink2); line-height: 1.5; }
+.pr-tok { font-family: var(--mono); font-size: 12px; color: var(--ink); background: #262d3b; padding: 0 4px; border-radius: 3px; white-space: pre; }
+
+/* block study: donor table beside the per-head bars */
+.pr-heads { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 24px; align-items: start; }
+
+@media (max-width: 1100px) {
+  .pr-lens, .pr-heads, .pr-fpanel { grid-template-columns: minmax(0, 1fr); }
+  .pr-list { max-height: 300px; }
+}

@@ -47,3 +47,17 @@ git push origin main
 The [Pages workflow](../.github/workflows/pages.yml) runs when the revision or workflow changes on `main`. It validates the staged file list and links using the Python standard library before uploading the artifact. Only the deployment job can write to Pages. Use `gh run list --workflow pages.yml` to find the run. To redeploy a known version, use `gh workflow run pages.yml --ref main`. To roll back, revert the revision change on `main`.
 
 To support another model size or new downloads, update the explicit export profile in [pages.py](../src/olmicro_explorer/pages.py) and its tests first.
+
+## Publish an explorer run set
+
+The [explorer app](explorer/README.md) exports a whole run set, with every run's data embedded, as a site in the same snapshot format. `pages check` recognizes it by its `explorer.json` and applies the explorer's checks, so the workflow and the `pages-snapshot` branch stay unchanged. Stage and preview the site, then follow [Publish](#publish) above with this `$stage/site`.
+
+```sh
+stage=$(mktemp -d)
+olexp findings olmicro-2.7b                      # every recheck should match
+olexp export olmicro-2.7b "$stage/site"
+python -m olmicro_explorer.pages check "$stage/site"
+python -m http.server --bind 127.0.0.1 --directory "$stage/site" 8000
+```
+
+Open the [local preview](http://127.0.0.1:8000/) and read every screen of every run. The export copies built explorer data, not run folders, and drops absolute paths and log lines. It still contains prompts, generated replies, passages and ratings. Publishing an explorer site replaces the classic report at the same address; the previous snapshot commit stays on `pages-snapshot` for a rollback.

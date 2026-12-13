@@ -49,6 +49,7 @@ token.json
 
 # Python environments and tools
 .venv/
+.venv-check/
 venv/
 env/
 __pycache__/
