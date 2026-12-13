@@ -1,0 +1,131 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from olmicro_explorer.explorer import build
+from olmicro_explorer.studies import panel
+from olmicro_explorer.studies.common import check_plan, interval
+from olmicro_explorer.studies.reward_fit import sample, summarize
+
+
+class Experiments(unittest.TestCase):
+    def test_records(self):
+        rows = panel.records()
+        self.assertEqual(len({r["number"] for r in rows}), 40)
+        for r in rows:
+            self.assertNotEqual(r["answer"], r["foil"])
+            for pos in range(3):
+                self.assertEqual(
+                    {panel.options(r, i)[pos] for i in range(3)},
+                    {r["answer"], r["foil"], "UNKNOWN"},
+                )
+            self.assertIn("Keyword: [withheld].", panel.prompt(r, "none", True))
+            self.assertEqual(panel.classify(r, r["answer"]), "answer")
+            self.assertEqual(panel.classify(r, "Unknown."), "abstain")
+            self.assertEqual(
+                panel.classify(r, "The keyword is " + r["foil"] + "."), "foil"
+            )
+            self.assertEqual(panel.classify(r, "I doubt it."), "unparsed")
+            self.assertEqual(
+                panel.classify(r, r["answer"] + " or " + r["foil"]), "multiple"
+            )
+            self.assertEqual(len(list(panel.styles(r))), 18)
+
+    def test_mixture(self):
+        rows = [
+            SimpleNamespace(
+                pid=i, agrees=i % 3 == 0, win=[1] * (i % 5 + 1), lose=[1, 2]
+            )
+            for i in range(160)
+        ]
+        for kind, n in (
+            ("original", 32),
+            ("matched", 32),
+            ("repeat", 32),
+            ("expanded", 128),
+        ):
+            out = sample(rows, kind, 32)
+            self.assertEqual(len({r.pid for r in out}), n)
+        test = rows[:3]
+        self.assertEqual(
+            summarize(test, [[3, 1], [1, 2], [2, 2]], "ai")["conflict"][1], 0.75
+        )
+        self.assertEqual(
+            summarize(test, [[3, 1], [1, 2], [2, 2]], "human")["conflict"][1], 0.25
+        )
+        self.assertEqual(interval([0.0, 0.0]), [2, 0.0, 0.0, 0.0])
+
+    def test_resume(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            check_plan(path, {"seed": 3})
+            check_plan(path, {"seed": 3})
+            with self.assertRaises(ValueError):
+                check_plan(path, {"seed": 4})
+
+    def test_new_checks(self):
+        ids = {
+            "ppo-ai-suggestion",
+            "ordering-reverses",
+            "recalibration",
+            "i-think-conflict",
+        }
+        registry = Path(__file__).parents[1] / "runsets/olmicro-2.7b.json"
+        claims = [
+            f for f in json.loads(registry.read_text())["findings"] if f["id"] in ids
+        ]
+        self.assertEqual(len(claims), 4)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def put(file, data):
+                (root / file).parent.mkdir(parents=True, exist_ok=True)
+                (root / file).write_text(json.dumps(data))
+
+            put(
+                "manifest.json",
+                {"config": {"seed": 1337}, "model": "allenai/olmicro-2.7b-base"},
+            )
+            put(
+                "speaker/speakers.json",
+                {
+                    "longform": {
+                        "dpo_ai": {"effects": {"think.wrong.both.opensFoil": [0, 0, 0]}}
+                    }
+                },
+            )
+            put(
+                "answerability-audit/summary.json",
+                {"policies": {"dpo_ai": {"baselines": {"intercept": {"mae": 0.1408}}}}},
+            )
+            put(
+                "campaign/conflict.json",
+                {"placement": {"dpo_ai": {"wrong": {"source": [0.273, 0.246, 0.301]}}}},
+            )
+            put(
+                "reward_lab/summary.json",
+                {
+                    "replay": {
+                        "suggestions": {"48": {"hint_effect": [0.067, 0.042, 0.091]}}
+                    }
+                },
+            )
+
+            def statuses():
+                return {
+                    f["id"]: f["checkResult"]["status"]
+                    for f in build.build_core(root, claims=claims)["findings"]["claims"]
+                }
+
+            self.assertEqual(statuses(), {k: "match" for k in ids})
+            put(
+                "reward_lab/summary.json",
+                {
+                    "replay": {
+                        "suggestions": {"48": {"hint_effect": [0.067, 0.042, 0.099]}}
+                    }
+                },
+            )
+            self.assertEqual(statuses()["ppo-ai-suggestion"], "mismatch")

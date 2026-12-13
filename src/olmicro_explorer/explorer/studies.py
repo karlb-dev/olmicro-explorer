@@ -714,6 +714,7 @@ def _reward_lab(run, out):
         }
         for group, table in s.get("reward", {}).items()
     }
+    out["suggestions"] = s.get("replay", {}).get("suggestions", {})
     out["gap"] = {
         group: [
             {"method": c["method"], "n": c.get("n"), "aligned": c.get("aligned"), "reversed": c.get("reversed"), "est": c["effect"], "p": c.get("p"), "holm": c.get("holm_p")}
@@ -853,6 +854,19 @@ def context(run):
         rows = _part(run, "context: speaker", lambda: _speaker_rows(run))
         if rows:
             out["speaker"] = speaker_contrasts({"speakerRows": rows})
+    if run.has("speaker/speakers.json"):
+        summaries = _part(run, "context: long replies", lambda: run.json("speaker/speakers.json")["longform"])
+        if summaries:
+            out["longReplies"] = {
+                k: v["effects"]["think.wrong.both.opensFoil"][:3]
+                for k, v in summaries.items() if "think.wrong.both.opensFoil" in v.get("effects", {})
+            }
+    if run.has("answerability-audit/summary.json"):
+        out["interceptError"] = _part(run, "context: recalibration", lambda: {
+            k: v["baselines"]["intercept"]["mae"]
+            for k, v in run.json("answerability-audit/summary.json")["policies"].items()
+            if "intercept" in v.get("baselines", {})
+        })
     if run.has("campaign/conflict.json"):
         out["conflict"] = _part(run, "context: conflict", lambda: _conflict(run))
     if run.has("transfer/summary.json"):
