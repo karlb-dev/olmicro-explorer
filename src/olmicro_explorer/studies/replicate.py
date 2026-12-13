@@ -7,7 +7,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ..loader import checkpoint
 from ..mechanics.checkpoints import TOKENIZER
 from .common import check_plan, read, save, sha
 
@@ -25,6 +24,8 @@ STEPS = {
 def prepare_small(source, dest):
     """Reuse token IDs only across the two known byte-identical tokenizers."""
     from huggingface_hub import hf_hub_download
+
+    from ..loader import checkpoint
 
     obj = json.loads(gzip.decompress(source.read_bytes()))
     for size in ("3b", "275m"):

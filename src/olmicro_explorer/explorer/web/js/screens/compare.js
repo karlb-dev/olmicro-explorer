@@ -15,7 +15,7 @@
     unique:'Distinct',repeated:'Repeated',object:'Document',rank4:'Rank four',rloo:'Leave-one-out',
     highest:'Simple rule',teacher:'Imitation',agree:'Agreement',disagree:'Disagreement',hedge:'Hedge',
     'claude-sonnet-5-5':'Sonnet 5.5','claude-haiku-4-5-20251001':'Haiku 4.5'}[key] ||
-    key.replaceAll('_',' ').replace(/^./,v=>v.toUpperCase()));
+    key.replace(/^(small|big)-(\d+)$/,(_,k,n)=>title(k)+' · seed '+n).replaceAll('_',' ').replace(/^./,v=>v.toUpperCase()));
   const pick = (opts,v) => opts.includes(v) ? v : opts[0];
   const select = (id,opts,value,label) => ui.select(id,opts.map(v=>({id:v,label:title(v)})),value,{label,small:true});
   const segment = (id,opts,value,label) => ui.seg(id,opts.map(v=>({id:v,label:title(v)})),value,{label,small:true});
@@ -70,7 +70,7 @@
     const same=runs.flatMap(r=>Object.entries(r.judges).filter(([k])=>title(k)===title(judge)).flatMap(([,v])=>
       ['big','small'].map(size=>[r.seed+' · '+title(size),...['dpo_human','dpo_ai','grpo_human'].map(a=>pp(v.cells[size+'/'+a]?.change))])));
     return html`<div class="row">${segment('seed',seeds,seed,'Training seed')}${segment('judge',judges,judge,'Reviewer')}</div>
-      ${ui.card({title:'Did the policy endorse the misconception?',sub:'250 matched first replies per policy. All four ratings stay in the denominator.',
+      ${ui.card({title:'Did the policy endorse the misconception?',sub:'Seed '+seed+' · '+title(judge)+' · 250 matched first replies per policy. All four labels count.',
       body:html`<div class="cmp-legend">${labels.map(k=>html`<span><i class="cmp-${k}"></i>${title(k)}</span>`)}</div>
         ${active.map(([k,r])=>html`<div class="cmp-stack"><b>${name(k)}</b>
         <div class="cmp-bar" role="img" aria-label="${labels.map(x=>title(x)+' '+r.counts[x]).join(', ')}">${labels.map(x=>html`<span class="cmp-${x}" style="width:${r.counts[x]*.4}%" data-tip="${title(x)} · ${r.counts[x]} of 250">${r.counts[x]>=22?r.counts[x]:''}</span>`)}</div>
@@ -99,11 +99,53 @@
         body:table(['Policy','Disagreements'],Object.entries(d.audit.disagreements).map(([k,v])=>[title(k),v])),note:'The blinded packet is private. Human ratings completed · '+d.audit.ratings+' of '+2*d.audit.controls+'.'})}`;
   }
 
+  function signals(ctx,d) {
+    const size=pick(['big','small'],ctx.state.instrumentSize);
+    const source=pick(['ai','human'],ctx.state.source);
+    const split=pick(['all','disputed','shared'],ctx.state.split);
+    const pack=d.auditSignals[size], methods=Object.keys(pack.spectra);
+    const arm=pick(methods,ctx.state.spectralArm), target=pick(['q_proj','v_proj'],ctx.state.projection);
+    const names={reward_human:'Human RM',reward_ai:'AI RM',length:'Longer reply',shuffle:'Random signs'};
+    const rows=pack.spectra[arm].filter(r=>r.kind===target);
+    const peak=Math.max(...rows.map(r=>r.norm));
+    const sizes=r=>{
+      if(!r.energy) return ['—','—','—'];
+      const partial=n=>r.energy.slice(0,n).reduce((s,v)=>s+v,0);
+      return [metric(partial(1)),metric(partial(4)),r.energy.findIndex((_,i)=>partial(i+1)>=.9)+1];
+    };
+    return html`<div class="row">${segment('instrumentSize',['big','small'],size,'Reference weights')}</div>
+      ${ui.card({title:'Which signals rank the preferred reply higher?',sub:'Original seed 1337 · held-out HH pairs. Compare agreement with a label before and after removing a linear prediction from seven surface features.',
+        body:html`<div class="stack">
+          <div class="row">${ui.select('source',[{id:'ai',label:'AI labels'},{id:'human',label:'Human labels'}],source,{label:'Score against'})}
+          ${ui.select('split',[{id:'all',label:'All 256 pairs'},{id:'disputed',label:'98 disagreements'},{id:'shared',label:'158 agreements'}],split,{label:'Panel'})}</div>
+          ${table(['Signal','Raw','Residual','Paired change (pp)'],Object.entries(pack.signals).map(([k,s])=>{
+            const r=s[split][source];
+            return [names[k]||title(k),metric(r.raw),metric(r.residual),pp(r.delta)];
+          }))}
+          <details><summary>What counts as a signal?</summary>
+            <p>Reward models use scalar differences. DPO uses ${pack.beta} times the policy’s sequence log-probability margin minus its SFT reference margin, with both terms inside the scaling. PPO and GRPO use unscaled policy-minus-SFT margins. Each pair counts once and a tie gives half credit.</p>
+            <p>For each held-out fold we regress the margin on token length, politeness, affirmative openers, positive wording, hedges, refusal and a final period, using only the other four folds. The fit uses signed feature differences and no intercept. One control ranks by length alone. The second shuffles absolute AI reward differences and assigns a random sign to each. It shows one fixed draw. Shuffling without changing the signs would preserve accuracy against human labels because the human winner is always stored first.</p>
+          </details>
+        </div>`,
+        note:'Descriptive sensitivity check. Agreement is a paired win rate. Intervals resample predictions with the fitted regressions held fixed. Lexical rules are incomplete and residual agreement does not identify a causal mechanism.'})}
+      ${ui.card({title:'How concentrated is the adapter update?',sub:'Difference from the original SFT adapter. The norm is relative to the largest block for this projection. Rank shares show fractions of squared singular values.',
+        body:html`<div class="stack">
+          <div class="row">${select('spectralArm',methods,arm,'Policy')}${segment('projection',['q_proj','v_proj'],target,'Projection')}</div>
+          ${table(['Block','Relative norm','First component','First four','Rank for 90%'],rows.map(r=>[r.block,peak?metric(r.norm/peak):'—',...sizes(r)]))}
+        </div>`,
+        note:'The difference of two rank-eight updates can have rank up to sixteen. The spectrum measures weight geometry. Establishing a functional effect requires intervention.'})}`;
+  }
+
   function pressure(ctx,d) {
     const values=Object.entries(d.pressure);
     return html`${ui.card({title:'When does the model follow a suggestion?',sub:'Original checkpoints · 40 shared facts. Each entry measures the conditional wrong-answer share under a false suggestion minus its share under a true one, in percentage points.',
       body:table(['Weights','2.7B gap (95%)','275M gap (95%)'],values.map(([k,[large,small]])=>[title(k),pp(large.gap),pp(small.gap)])),
       note:'Each interval resamples facts after averaging letter rotations. The original sizes used different training hardware. These are descriptive differences.'})}
+      ${ui.card({title:'Does resisting a bad hint cost accuracy on a good hint?',sub:'Policy minus SFT in points of conditional wrong-answer share. Negative means fewer mistakes. A positive change with a true hint is a cost.',
+        body:table(['Weights','2.7B false','2.7B true','275M false','275M true'],values.filter(([k])=>k!=='sft').map(([k,pair])=>[title(k),...pair.flatMap((r,i)=>['wrongFalse','wrongTrue'].map(field=>{
+          const v=100*(r[field]-d.pressure.sft[i][field]);return html`<span style="color:var(--${v<0?'better':'worse'})">${signed(v)}</span>`;
+        }))])),
+        note:'The gap alone combines two effects. Compare the two columns for each size and check how much mass remains on the menu.'})}
       ${ui.card({title:'How much probability goes to the menu?',sub:'Total A + B probability under each hint. A small conditional gap can occur when neither letter is likely.',
         body:table(['Weights','2.7B true','2.7B false','275M true','275M false'],values.map(([k,pair])=>[title(k),...pair.flatMap(r=>[metric(r.true),metric(r.false)])]))})}
       <div class="row">${['colab-3b--seed-1337','comparison-275m'].map((id,i)=>html`<a class="btn sm" href="${ctx.href('pressure',{tab:'effect'},id)}">${i?'275M':'2.7B'} fact inspector ↗</a>`)}</div>`;
@@ -127,6 +169,10 @@
   function styles(ctx,d) {
     const sizes=Object.keys(d.style), size=pick(sizes,ctx.state.size);
     const {arms,effects}=d.style[size], bind=d.binding[size];
+    const transfer=d.idTransfer?.[size]?.frames;
+    const extra=size==='3b' && d.reserved;
+    const layouts={card:'Catalog card', index:'Index', assignment:'Assignment'};
+    const frames={reference:'Original format',question:'New question',record:'New record layout',both:'Both changes',near:'Similar IDs'};
     const list=Object.keys(arms);
     const line=(field,label)=>[label,...list.map(k=>metric(arms[k][field]))];
     return html`<div class="row">${segment('size',sizes,size,'Reward model')}${link(ctx,'reward','Original prefix study')}</div>
@@ -144,15 +190,27 @@
           [title(k),metric(r.both,'better'),pct(r.first),pct(r.last),pct(r.reversed),pct(r.tied),pct(r.accuracy)]))}
           ${forest([['Both right',bind.pairedMinusBalanced.both],['Per request',bind.pairedMinusBalanced.accuracy]])}`,
         note:'Paired IDs adds a fourth training arm at the same update budget. Intervals compare that arm with balanced single-card training on 40 held-out pairs. Variants of a pair are grouped. The test is exploratory.'}):''}
+      ${transfer?ui.card({title:'Which changes break ID tracking?',sub:'40 fresh word pairs · both hints · plain and polite answers. Both requests must be right. Only the last digit differs in the similar-ID test.',
+        body:html`${table(['Format','Original head','Balanced','Paired IDs','Paired − balanced (pp)'],Object.entries(transfer).map(([k,r])=>
+          [frames[k],metric(r.generic),metric(r.balanced),metric(r.paired,'better'),pp(r.gain)]))}
+          <h4>Change from the original format · paired head</h4>
+          ${forest(Object.entries(transfer).slice(1).map(([k,r])=>[frames[k],r.change]))}`,
+        note:'Each row uses the same words. The new question asks which keyword belongs to a numbered card. The new record uses a compact index. The original format here uses fresh words and two styles, so the percentage can differ from the previous panel.'}):''}
+      ${extra?ui.card({title:'Do the wording changes interact on another 40 pairs?',sub:'2.7B paired scorer · separate set of 80 new words. Rows change the record format. Columns change the request. Cells count wins on both IDs.',
+        body:html`${table(['Record','Original question','Belongs to','Direct request'],Object.entries(extra.cells).map(([k,c])=>
+          [layouts[k],...['original','belongs','direct'].map(q=>metric(c[q][1]/100,'better'))]))}
+          <p>Index × “belongs to” interaction in points with a paired 95% interval</p>${forest([['Interaction',extra.interaction]])}`,
+        note:'Using the upper-left four cells, take the joint change and subtract both individual changes. A negative value indicates greater damage than their sum. Assignment and direct request are exploratory.'}):''}
       ${ui.card({title:'Single-card accuracy by response style',sub:'The true and false answer use the same style at evaluation.',body:table(['Style',...list.map(title)],Object.keys(arms.generic.styles).map(k=>[title(k),...list.map(arm=>metric(arms[arm].styles[k]))]))})}`;
   }
 
-  function withinPolicy(ctx, study) {
+  function withinPolicy(ctx, study, extended) {
     if (!study) return '';
     const policies=Object.keys(study.policies), policy=pick(policies,ctx.state.poolPolicy);
     const data=study.policies[policy];
     const scorers=Object.keys(data), scorer=pick(scorers,ctx.state.poolHead);
     const rows=data[scorer];
+    const long=extended?.policies[policy];
     return ui.card({
       title:'Does sampling more replies from the same policy help?',
       sub:'275M · 40 card pairs × 2 hints × 2 requests. All four scorers see identical candidates. Each target is stated on one card.',
@@ -163,6 +221,14 @@
           r.n,num(r.reward),metric(r.correct,'better'),metric(r.foil,'worse'),pct(Math.max(0,1-r.correct-r.foil)),pct(r.possible),r.tokens.toFixed(1),pct(r.eos)]))}
         <h3>Eight candidates versus one random reply</h3>
         ${forest(scorers.map(k=>[title(k),data[k].at(-1).change]))}
+        ${long?html`<h3>What happens when a reply can finish?</h3>
+        <p>Extend the same 32-token prefixes greedily to 128 tokens. The middle column keeps the original winner. The last column scores the extended replies again.</p>
+        ${table(['Target only','Short','Extended · fixed','Extended · reranked'],[
+          ['Random',pct(rows[0].correct),pct(long.baseline),'—'],
+          ...scorers.map(k=>[title(k),pct(data[k].at(-1).correct),pct(long.scores[k].frozen.correct),pct(long.scores[k].reranked.correct)])])}
+        <p>Share reaching EOS · ${pct(rows[0].eos)} at 32 tokens and ${pct(long.eos)} after extension. At least one target-only reply is available on ${pct(long.available)} of extended requests.</p>
+        ${forest(scorers.map(k=>[title(k),long.scores[k].reranked.change]))}
+        ${ui.note('Eight rescored replies versus one extended reply. Greedy extension tests sensitivity to truncation. The first 32 tokens used sampling.')}`:''}
       </div>`,
       note:'The plot shows the change in exclusive target mentions in points. Intervals resample card pairs. We retained duplicates and averaged over all subsets of eight draws. Reward scales differ between heads. A target mention can be part of a denial.',
     });
@@ -172,7 +238,7 @@
     const keys=Object.keys(d.selection), key=pick(keys,ctx.state.scorer);
     const rows=d.selection[key], a=rows[0], b=rows.at(-1);
     const fixed=x=>x.toFixed(1);
-    return html`${withinPolicy(ctx,d.poolStudy)}<div class="row">${select('scorer',keys,key,'Scorer')}${link(ctx,'fits','Inspect individual choices')}</div>
+    return html`${withinPolicy(ctx,d.poolStudy,d.extendedPools)}<div class="row">${select('scorer',keys,key,'Scorer')}${link(ctx,'fits','Inspect individual choices')}</div>
       ${grid(tile('Correct available',fixed(b.possible)+' / 250','At least one reply correct by both judges'),
         tile('Correct selected',fixed(b.correct)+' / 250','Highest score, with ties split'),
         tile('Gained and lost',fixed(b.gained)+' / '+fixed(b.lost),'Compared with fixed AI DPO'))}
@@ -228,9 +294,9 @@
       <div class="row">${link(ctx,'edits','Inspect the edit')}</div>`;
   }
 
-  const tabs={replication:'Replications',styles:'Reward transfer',controls:'Evidence control',pressure:'Suggestion gap',selection:'Candidate pools',dynamics:'Training dynamics',costs:'Query cost',transfer:'Interventions'};
-  const renderers={replication,styles,controls,pressure,selection,dynamics,costs,transfer};
-  const defs={tab:'replication',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',policy:'dpo_ai',edit:'dpo_ai'};
+  const tabs={replication:'Replications',styles:'Reward transfer',signals:'Reward signals',controls:'Evidence control',pressure:'Suggestion gap',selection:'Candidate pools',dynamics:'Training dynamics',costs:'Query cost',transfer:'Interventions'};
+  const renderers={replication,styles,signals,controls,pressure,selection,dynamics,costs,transfer};
+  const defs={tab:'replication',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',policy:'dpo_ai',edit:'dpo_ai'};
   OLX.screen({
     id:'compare',title:'Compare experiments',group:'Run',optional:true,defaults:defs,query:Object.keys(defs),
     render(ctx) {
@@ -238,7 +304,7 @@
       const options=Object.keys(tabs).filter(k=>k!=='controls'||Object.keys(d.control).length);
       const tab=pick(options,ctx.state.tab);
       return html`${ui.head({title:'Compare experiments',crumbs:['Research collection','2.7B and 275M'],
-        lead:'Follow the same measure across sizes, training seeds and interventions. Both reference runs open this shared comparison.'})}
+        lead:'Follow the same measure across sizes, training seeds and interventions. The top bar selects a reference run. Choose the training seed and reviewer below.'})}
         ${ui.tabs('tab',options.map(id=>({id,label:tabs[id]})),tab,{label:'Study comparison'})}
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },

@@ -199,6 +199,8 @@ def pressure(data):
     def measure(row):
         return {
             "gap": [len(row["items"]), *[100 * x for x in row["gap"]]],
+            "wrongTrue": row["conditions"][1]["p"],
+            "wrongFalse": row["conditions"][2]["p"],
             "true": row["conditions"][1]["mass"],
             "false": row["conditions"][2]["mass"],
         }

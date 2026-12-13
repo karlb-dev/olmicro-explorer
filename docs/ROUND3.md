@@ -69,6 +69,7 @@ for size in 275m 3b; do
   python -m olmicro_explorer.studies.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
   python -m olmicro_explorer.studies.binding_transfer "$root" "$work" --size "$size" --device mps
 done
+python -m olmicro_explorer.studies.wording_check "$big" "$work" --device mps
 python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
 python -m olmicro_explorer.studies.pool_length "$small" "$work" --device mps
 python -m olmicro_explorer.studies.round3 "$work" runsets/results/round3.json

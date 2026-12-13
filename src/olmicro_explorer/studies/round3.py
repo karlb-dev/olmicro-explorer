@@ -41,18 +41,36 @@ def collect(folder, partial=False):
     results = {
         "style": {},
         "binding": {},
+        "idTransfer": {},
         "runs": [],
         "control": {},
         **read(folder / "audit/aggregate.json"),
     }
     for size in ("275m", "3b"):
-        for arm, prefix in (("style", "style"), ("binding", "bind")):
+        for arm, prefix in (
+            ("style", "style"),
+            ("binding", "bind"),
+            ("idTransfer", "transfer"),
+        ):
             path = folder / f"{prefix}-{size}" / "aggregate.json"
             if path.exists() or not partial:
                 results[arm][size] = read(path)
+    results["auditSignals"] = read(folder / "signals.json")
     pools = folder / "pools/aggregate.json"
     if pools.exists() or not partial:
         results["poolStudy"] = read(pools)
+    reserved = folder / "reserved/aggregate.json"
+    if reserved.exists() or not partial:
+        data = read(reserved)
+        if (
+            data["plan"]["inputs"]
+            != results["idTransfer"]["3b"]["plan"]["inputs"]["paired"]
+        ):
+            raise ValueError("Different adapter in reserved wording test")
+        results["reserved"] = data
+    longer = folder / "long-pools/aggregate.json"
+    if longer.exists() or not partial:
+        results["extendedPools"] = read(longer)
     for seed in (2718, 3141):
         path = folder / f"review-{seed}" / "aggregate.json"
         if partial and not path.exists():
@@ -91,6 +109,17 @@ def collect(folder, partial=False):
     return results
 
 
+def serialize(data):
+    """Print energy fractions on one line per block without rounding inference results."""
+    text = json.dumps(data, indent=2, allow_nan=False)
+
+    def vector(match):
+        weights = json.loads(match.group(1))
+        return '"energy": [' + ", ".join(format(v, ".8g") for v in weights) + "]"
+
+    return re.sub(r'"energy": (\[[^\]]*\])', vector, text) + "\n"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
@@ -101,7 +130,7 @@ def main():
     a = p.parse_args()
     data = collect(a.folder, a.partial)
     a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+    a.output.write_text(serialize(data))
 
 
 if __name__ == "__main__":

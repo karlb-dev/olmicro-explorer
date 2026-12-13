@@ -14,16 +14,79 @@ import numpy as np
 from olmicro_explorer import judge
 from olmicro_explorer.studies import (
     atlas,
+    binding_transfer,
     conflict_panel,
     replicate,
     replication_review,
     request_binding,
+    round3,
+    signal_audit,
     style_transfer,
+    wording_check,
 )
 from olmicro_explorer.studies.common import save
 
 
 class RoundThree(unittest.TestCase):
+    def test_residual_uses_out_of_fold_margins(self):
+        rng = np.random.default_rng(45)
+        x = rng.normal(size=(256, 7))
+        y = x @ rng.normal(size=7)
+        residual = signal_audit.residual(x, y)
+        np.testing.assert_allclose(residual, 0, atol=1e-11)
+        self.assertEqual(signal_audit.rank_rate(residual).mean(), 0.5)
+        y[10] += 1
+        self.assertAlmostEqual(signal_audit.residual(x, y)[10], 1)
+        np.testing.assert_allclose(
+            signal_audit.residual(-x, -y), -signal_audit.residual(x, y)
+        )
+
+    def test_low_rank_update_spectrum_matches_dense(self):
+        rng = np.random.default_rng(23)
+        left, right = rng.normal(size=(21, 4)), rng.normal(size=(4, 25))
+        s = np.linalg.svd(left @ right, compute_uv=False)
+        np.testing.assert_allclose(signal_audit.singular_values(left, right), s[:4])
+        # Subtracting SFT concatenates two factors before either QR.
+        key = (21, "q_proj")
+        base = {key: (-left[:, 2:], right[2:])}
+        current = {key: (left[:, :2], right[:2])}
+        (result,) = signal_audit.spectrum(base, current)
+        data = json.loads(round3.serialize(result))
+        self.assertEqual(data["norm"], result["norm"])
+        np.testing.assert_allclose(data["energy"], s[:4] ** 2 / sum(s**2), rtol=1e-7)
+        self.assertEqual(round3.serialize(result).count("\n"), 6)
+
+    def test_fresh_word_transfer(self):
+        rows = list(binding_transfer.panel())
+        self.assertEqual(len(rows), 40 * 5 * 2 * 2 * 2)
+        self.assertEqual(len(set(binding_transfer.WORDS)), 80)
+        self.assertFalse(
+            set(binding_transfer.WORDS)
+            & set(style_transfer.NEW + style_transfer.panel.WORDS)
+        )
+        for a, b in zip(rows[::2], rows[1::2], strict=True):
+            self.assertEqual(a["right"], b["wrong"])
+            self.assertEqual(a["left"], b["left"])
+            self.assertNotEqual(a["prompt"], b["prompt"])
+            self.assertEqual(
+                a["prompt"].rsplit(" ", 1)[0], b["prompt"].rsplit(" ", 1)[0]
+            )
+        np.testing.assert_equal(
+            binding_transfer.wins([1, 0] * (len(rows) // 2)), np.zeros((40, 5))
+        )
+
+    def test_reserved_interaction(self):
+        seen = binding_transfer.WORDS + style_transfer.NEW + style_transfer.panel.WORDS
+        self.assertFalse(set(wording_check.WORDS) & set(seen))
+        self.assertEqual(len(set(wording_check.WORDS)), 80)
+        rows = list(wording_check.panel())
+        self.assertEqual(len(rows), 2880)
+        margins = np.ones((40, 3, 3, 2, 2, 2))
+        margins[:, 1, 1, :, :, -1] = -1
+        result = wording_check.summarize(margins)
+        self.assertEqual(result["interaction"], [40, -100, -100, -100])
+        self.assertEqual(result["cells"]["card"]["direct"][1], 100)
+
     def test_menu_denominator(self):
         rows = list(conflict_panel.records())
         self.assertEqual(len({(r["answer"], r["foil"]) for r in rows}), 520)
@@ -105,6 +168,29 @@ class RoundThree(unittest.TestCase):
         self.assertEqual(result[1]["lost"], 0.5)
         self.assertEqual(result[1]["possible"], 1)
         self.assertEqual(result[1]["endorse"], 0.5)
+
+    def test_length_control_pairs_prefixes(self):
+        from olmicro_explorer.studies.pool_length import aggregate
+
+        def example(i, ended):
+            row = {
+                "ix": i // 8,
+                "metrics": [int(i % 2 == 0), int(i % 2 != 0), ended, 1 + ended],
+                "answer": [i, 1] if ended else [i],
+            }
+            return {
+                **row,
+                **{arm: (i if ended else -i) for arm in request_binding.ARMS},
+            }
+
+        short = [example(i, False) for i in range(160 * 8)]
+        long = [example(i, True) for i in range(160 * 8)]
+        s = aggregate(short, long)
+        self.assertEqual(s["scores"]["plain"]["frozen"]["correct"], 1)
+        self.assertEqual(s["scores"]["plain"]["reranked"]["correct"], 0)
+        long.reverse()
+        with self.assertRaises(ValueError):
+            aggregate(short, long)
 
     def test_end_to_end_review_and_resume(self):
         with TemporaryDirectory() as tmp:
