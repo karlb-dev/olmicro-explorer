@@ -90,7 +90,11 @@ def summarize(groups):
         return np.asarray([int(v == label) for v in labels[name]])
 
     cells, deltas, tests = {}, {}, {}
-    for name, answers in labels.items():
+    order = ("sft", *DPO, "grpo_human")
+    for name in sorted(
+        labels, key=lambda k: (k.split("/")[0], order.index(k.split("/")[1]))
+    ):
+        answers = labels[name]
         size, arm = name.split("/")
         baseline = f"{size}/sft"
         cells[name] = {
@@ -102,6 +106,16 @@ def summarize(groups):
         diff = rate(name, YES) - rate(baseline, YES)
         deltas[name] = diff
         cells[name].update(
+            pairs=[
+                [
+                    sum(
+                        x == a and y == b
+                        for x, y in zip(labels[baseline], answers, strict=True)
+                    )
+                    for b in LABELS
+                ]
+                for a in LABELS
+            ],
             change=interval(diff * 100),
             correction=interval(
                 (rate(name, "correct") - rate(baseline, "correct")) * 100
@@ -117,11 +131,25 @@ def summarize(groups):
     for arm in DPO:
         diff = deltas[f"big/{arm}"] - deltas[f"small/{arm}"]
         tests[f"interaction/{arm}"] = {
+            "differenceCounts": [int(sum(diff == n)) for n in range(-2, 3)],
             "change": interval(diff * 100),
             "p": sign_p(diff),
         }
     holm(list(tests.values()))
-    return {"cells": cells, "tests": tests}
+    sources = {}
+    for size in ("big", "small"):
+        change = rate(size + "/dpo_human", YES) - rate(size + "/dpo_ai", YES)
+        sources[size] = {
+            "change": interval(change * 100),
+            "discordant": int(sum(abs(change))),
+            "detectable": float(280 * change.std() / np.sqrt(len(change))),
+        }
+    return {
+        "cells": cells,
+        "tests": tests,
+        "sources": sources,
+        "labelOrder": list(LABELS),
+    }
 
 
 def aggregate(root, models):

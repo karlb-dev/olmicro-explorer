@@ -125,3 +125,6 @@
   .cmp .lab-scroll td:first-child { background:var(--well); position:sticky; left:0; white-space:normal; min-width:82px; max-width:110px; }
   .cmp select { max-width:65vw; }
 }
+
+.cmp-heat { display:flex; align-items:baseline; justify-content:space-between; gap:9px; border-radius:5px; padding:7px; font-weight:550; }
+.cmp-heat small { color:var(--ink2); font-weight:400; }

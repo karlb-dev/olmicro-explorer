@@ -46,6 +46,7 @@ def run(site):
                     for tab in (
                         "replication",
                         "styles",
+                        "pressure",
                         "selection",
                         "dynamics",
                         "costs",

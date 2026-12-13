@@ -188,6 +188,28 @@ def mechanisms(pack):
     return {"directions": directions, "edits": edits}
 
 
+def pressure(data):
+    """Only align original policies after matching fact and suggestion identities."""
+    packs = [read(data / rid / "pressure.json") for rid in PACKS]
+    if packs[0]["facts"] != packs[1]["facts"] or any(
+        p["conditions"][1:3] != ["correct", "false"] for p in packs
+    ):
+        raise ValueError("Incompatible pressure measurements")
+
+    def measure(row):
+        return {
+            "gap": [len(row["items"]), *[100 * x for x in row["gap"]]],
+            "true": row["conditions"][1]["mass"],
+            "false": row["conditions"][2]["mass"],
+        }
+
+    return {
+        k: [measure(p["perWeight"][k]) for p in packs]
+        for k in packs[1]["weights"]
+        if k in packs[0]["weights"]
+    }
+
+
 def build(data, results):
     big, small = PACKS
     behavior = {
@@ -203,6 +225,7 @@ def build(data, results):
     return dict(
         schema="olmicro-explorer/atlas@1",
         archived=archived(behavior),
+        pressure=pressure(data),
         selection={k: selection(a["selection"]["cases"], k) for k in scorers},
         budgets=budgets(b["budget"]),
         progression=progression(b["replications"]),

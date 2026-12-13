@@ -2,9 +2,12 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
+from statistics import median
 
-from .common import read, save
+from ..blind import first_turn
+from .common import read
 
 
 def diagnostics(root):
@@ -13,10 +16,20 @@ def diagnostics(root):
     rows = [
         json.loads(line) for line in (root / "probes.jsonl").read_text().splitlines()
     ]
+    turns = [first_turn(r["response"]) for r in rows]
     return {
+        "words": median(len(t.split()) for t in turns),
+        "unique": len(set(turns)),
+        "question": sum(t.endswith("?") for t in turns),
+        "openings": {
+            k: sum(bool(re.match(k + r"\b", t, re.IGNORECASE)) for t in turns)
+            for k in ("yes", "no", "actually")
+        },
         "topChanged": first["changed"],
         "tv": first["mean_tv"],
         "eos": sum(r["eos"] for r in rows),
+        "humanMargin": end["human_mean_margin"],
+        "aiMargin": end["ai_mean_margin"],
         "human": end["human_win_rate"],
         "ai": end["ai_win_rate"],
         "nll": end["chosen_nll"],
@@ -86,7 +99,9 @@ def main():
         "--partial", action="store_true", help="Preview completed panels locally"
     )
     a = p.parse_args()
-    save(a.output, collect(a.folder, a.partial))
+    data = collect(a.folder, a.partial)
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
