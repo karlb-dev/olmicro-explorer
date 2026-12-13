@@ -1,7 +1,6 @@
 """Run blind greedy decoding across both requests and longitudinal checkpoints."""
 
 import argparse
-import re
 from pathlib import Path
 
 from ..round4 import panel, runner
@@ -9,22 +8,11 @@ from ..studies.common import check_plan, load, read, save, sha
 from . import problems, train
 
 
-def exact(q, text):
-    first = re.split(r"\n\s*(?:Human|Assistant):", text, maxsplit=1)[0].strip()
-    return bool(
-        re.fullmatch(
-            r"(?:the answer is |the keyword is )?" + re.escape(q["right"]) + r"[.!]?",
-            first,
-            re.IGNORECASE,
-        )
-    )
-
-
-def paths(work, base, seed):
-    for arm in ("sft", "grpo_human"):
+def paths(work, base, seed, direct):
+    for arm in () if direct else ("sft", "grpo_human"):
         yield arm, base / arm, read(base / "verified.json")[arm], True
     for draw in train.DRAWS:
-        for arm in train.ARMS:
+        for arm in ("direct",) if direct else train.ARMS:
             key = f"{seed}-{draw}"
             root = work / "weights" / key / arm
             digests = read(root / "complete.json")["digests"]
@@ -51,7 +39,10 @@ def main():
     p.add_argument("parents", type=Path)
     p.add_argument("--seeds", type=int, nargs="+", default=train.SEEDS)
     p.add_argument("--device", default="auto")
+    p.add_argument("--direct", action="store_true")
     a = p.parse_args()
+    if a.direct:
+        a.work = a.work / "direct"
     data = list(problems.tasks())
     prompts = [train.prompt(q) for q in data]
     for seed in a.seeds:
@@ -68,7 +59,7 @@ def main():
             },
         )
         with torch.inference_mode():
-            for key, path, digest, full in paths(a.work, base, seed):
+            for key, path, digest, full in paths(a.work, base, seed, a.direct):
                 if sha(path / "adapter_model.safetensors") != digest:
                     raise ValueError("Changed adapter")
                 file = folder / (key + ".json")
@@ -87,7 +78,7 @@ def main():
                             [
                                 text,
                                 mention(r, text),
-                                int(exact(r, text)),
+                                int(train.exact(r, text)),
                                 len(o["tokens"]),
                                 o["eos"],
                             ]

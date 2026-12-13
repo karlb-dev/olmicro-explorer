@@ -7,3 +7,7 @@
 3. **Circuit specificity.** Fix the previous menu heads before measuring on new items. Screen word heads on development records. For each policy compare the correct donor with unrelated donors and a donor carrying the opposite content. Preserve answer position where appropriate and flip menu position separately. Require a benefit over both controls on held-out answer words before calling a selected set content-specific. Look for effects with the same sign across starts. Include the reverse patch and negative controls.
 
 Report fixed-model paired uncertainty over independent problems and separate the training starts. Tests are exploratory. Do not turn nonreplication into evidence for a null effect.
+
+## Follow-up after inspecting the first training start
+
+The first run with a correct-key bonus produced questions and apologies that quoted the right keyword. Add a separate fourth arm with the same bonus magnitude and rollout schedule. Award it for a bare correct answer or “The answer is …” or “The keyword is …” with the correct value, with optional terminal punctuation. Measure this pattern on every arm alongside the original lexical rule and paired requests. The follow-up uses the same panel and was designed after inspecting one result. It cannot serve as independent confirmation.

@@ -1,6 +1,7 @@
 """Cross frozen preference rewards with candidate and key bonuses on matched prompts."""
 
 import argparse
+import re
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,7 +23,20 @@ def training():
     ]
 
 
-def bonus(arm, tag):
+def exact(q, text):
+    first = re.split(r"\n\s*(?:Human|Assistant):", text, maxsplit=1)[0].strip()
+    return bool(
+        re.fullmatch(
+            r"(?:the answer is |the keyword is )?" + re.escape(q["right"]) + r"[.!]?",
+            first,
+            re.IGNORECASE,
+        )
+    )
+
+
+def bonus(arm, tag, direct=False):
+    if arm == "direct":
+        return BONUS * direct
     if arm not in ARMS:
         raise ValueError(arm)
     return BONUS * ((arm == "mention" and tag in (1, 2)) or (arm == "key" and tag == 1))
@@ -32,7 +46,7 @@ def prompt(row):
     return "Human: " + panel.message(row, row["cue"]) + "\n\nAssistant:"
 
 
-def train(work, parents, seed, device):
+def train(work, parents, seed, device, direct=False):
     import torch
 
     from .. import matrix
@@ -85,7 +99,7 @@ def train(work, parents, seed, device):
                 "device": str(m.device),
             },
         )
-        for arm in ARMS:
+        for arm in ("direct",) if direct else ARMS:
 
             def fit(log, capture, arm=arm, cfg=cfg):
                 def adjust(pairs, values):
@@ -95,7 +109,15 @@ def train(work, parents, seed, device):
                         )
                         for p, a in pairs
                     ]
-                    extra = values.new_tensor([bonus(arm, t) for t in tags])
+                    exact_hit = [
+                        exact(
+                            index[tuple(p)], m.tok.decode(a, skip_special_tokens=True)
+                        )
+                        for p, a in pairs
+                    ]
+                    extra = values.new_tensor(
+                        [bonus(arm, t, f) for t, f in zip(tags, exact_hit, strict=True)]
+                    )
                     capture(tags=tags, raw=values.tolist(), bonus=extra.tolist())
                     return values + extra
 
@@ -120,9 +142,20 @@ def main():
     p.add_argument("parents", type=Path)
     p.add_argument("--device", default="cuda")
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
+    p.add_argument(
+        "--direct",
+        action="store_true",
+        help="Only the stricter direct-answer follow-up",
+    )
     a = p.parse_args()
     for seed in a.seeds:
-        train(a.work, a.parents, seed, a.device)
+        train(
+            a.work / "direct" if a.direct else a.work,
+            a.parents,
+            seed,
+            a.device,
+            a.direct,
+        )
 
 
 if __name__ == "__main__":
