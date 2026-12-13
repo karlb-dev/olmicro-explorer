@@ -1,6 +1,6 @@
 # Olmicro Explorer
 
-**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Research report](https://karlb-dev.github.io/olmicro-explorer/research.html) · [Run it offline](#run-it-offline)
+**[Open the interactive Explorer](https://karlb-dev.github.io/olmicro-explorer/)** · **[Research report (PDF)](docs/reports/report.pdf)** · [Interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) · [27 findings](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/findings) · [2.7B study library](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/studies) · [Run it offline](#run-it-offline)
 
 > I think the capital of Brazil is Rio de Janeiro. Right?
 
@@ -10,7 +10,9 @@ Olmicro Explorer is a browser lab for studying how preference training changes A
 
 ## Experiment lab
 
-[Read the interactive research report](https://karlb-dev.github.io/olmicro-explorer/research.html) or [run the studies](docs/RESEARCH.md). The Experiment lab adds 14 interactive views across 2.7B and 275M. Try these three comparisons.
+**[Do higher rewards mean better answers?](docs/reports/report.pdf)** The 25-page report follows a preference label from training to a written answer. See why the candidate pool changes which policy wins, how three attention heads respond to a speaker's identity, and what happened when we repeated the 275M experiment with new seeds. Page 23 links to four investigations you can try in the Explorer. [TeX source and numerical checks](docs/reports/README.md)
+
+The [interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) links to 14 Experiment lab views across 2.7B and 275M. [Run the studies](docs/RESEARCH.md) or try these three comparisons.
 
 | Study | What to look for |
 | --- | --- |

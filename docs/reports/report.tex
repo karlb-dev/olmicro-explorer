@@ -1,0 +1,909 @@
+% Olmicro Explorer, research checkpoint 02. Self-contained pdfLaTeX source.
+% All tables and figures are fixed measurements. See README.md for the build and audit.
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=-1\fi
+\RequirePackage{fix-cm}
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{XCharter}
+\usepackage[scale=1.00]{sourcesanspro}
+\usepackage[scaled=0.91]{inconsolata}
+\usepackage[letterpaper,left=.86in,right=.86in,top=.97in,bottom=.96in,headheight=17pt,headsep=17pt,footskip=30pt]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs,array,tabularx,ragged2e,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usetikzlibrary{arrows.meta,calc,plotmarks}
+\definecolor{ink}{HTML}{142E40}
+\definecolor{body}{HTML}{203844}
+\definecolor{muted}{HTML}{476070}
+\definecolor{pine}{HTML}{006B64}
+\definecolor{sea}{HTML}{0B8277}
+\definecolor{mint}{HTML}{E6F4EF}
+\definecolor{rust}{HTML}{A54427}
+\definecolor{orange}{HTML}{D36B41}
+\definecolor{sand}{HTML}{FFF1E6}
+\definecolor{blue}{HTML}{34578B}
+\definecolor{bluebg}{HTML}{EBF0F8}
+\definecolor{grid}{HTML}{D1DEE1}
+\definecolor{ice}{HTML}{F0F5F6}
+\hypersetup{pdftitle={Olmicro Explorer | Do higher rewards mean better answers?},pdfauthor={Olmicro alignment lab},
+pdfsubject={Preference tuning, response behavior, causal interventions and the next experiments},
+colorlinks=true,linkcolor=pine,urlcolor=pine,filecolor=pine,bookmarksopen=true,pdfpagemode=UseNone}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\ui}{\sffamily\selectfont}
+\newcommand{\tinyui}{\ui\fontsize{9}{11.3}\selectfont}
+\newcommand{\labelui}{\ui\bfseries\fontsize{9.4}{11.4}\selectfont}
+\newcommand{\logo}{\tikz[baseline=-1pt,x=1pt,y=1pt]{\fill[pine](0,0)rectangle(3,6);\fill[ink](5,0)rectangle(8,11);\fill[orange](10,0)rectangle(13,8);}}
+\newcommand{\source}{}
+\fancyhead[L]{\hyperlink{page.2}{\logo}\hspace{7pt}{\labelui\color{ink}\textls[85]{OLMICRO}\hspace{7pt}\color{muted}/\hspace{7pt}EXPLORER}}
+\fancyhead[R]{{\labelui\color{pine}RESEARCH 02\quad\color{muted}13 DEC 2026}}
+\fancyfoot[L]{{\tinyui\color{muted}\source}}
+\fancyfoot[R]{{\labelui\color{ink}\ifnum\value{page}<10 0\fi\thepage\hspace{5pt}\color{muted}/\hspace{5pt}\pageref*{last}}}
+\renewcommand{\headrule}{\color{grid}\hrule height .55pt\relax}
+\renewcommand{\footrule}{\color{grid}\hrule height .55pt\vspace{5pt}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{1.25em}
+\renewcommand{\baselinestretch}{1.025}
+\newcommand{\tagline}[1]{{\labelui\color{pine}\textls[105]{#1}\par}}
+\newcommand{\heading}[1]{{\ui\bfseries\color{ink}\fontsize{26}{28.2}\selectfont #1\par}}
+\newcommand{\pagehead}[3]{\clearpage\renewcommand{\source}{#3}\pdfbookmark[0]{#2}{page\thepage}\tagline{#1}\vspace{1pt}\heading{#2}\vspace{2pt}}
+\newcommand{\lede}[1]{{\ui\color{muted}\fontsize{13.2}{16.4}\selectfont #1\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{5pt}{\ui\bfseries\color{ink}\fontsize{14.4}{16.6}\selectfont #1\par}\nopagebreak}
+\newcommand{\note}[1]{\par{\ui\fontsize{9.7}{12.1}\selectfont\color{muted}#1\par}}
+\newcommand{\strong}[1]{{\ui\bfseries\color{ink}#1}}
+\newcommand{\green}[1]{{\ui\bfseries\color{pine}#1}}
+\newcommand{\orange}[1]{{\ui\bfseries\color{rust}#1}}
+\newcommand{\thd}[1]{{\ui\bfseries\color{muted}#1}}
+\newcommand{\pp}{\nobreak\hspace{.23em}pp}
+\newcommand{\tstyle}{\ui\fontsize{10.6}{12.2}\selectfont\renewcommand{\arraystretch}{1.22}\arrayrulecolor{grid}\setlength{\tabcolsep}{4pt}}
+\newenvironment{data}[1]{\par\begingroup\tstyle\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}\par\endgroup}
+\newcommand{\boxnote}[3][mint]{\par\begin{tcolorbox}[enhanced,sharp corners,boxrule=0pt,colback=#1,coltext=body,borderline west={2.4pt}{0pt}{pine},boxsep=0pt,left=11pt,right=12pt,top=8pt,bottom=9pt,before skip=6pt,after skip=3pt]
+{\ui\bfseries\color{ink}\fontsize{12.1}{14}\selectfont #2\par}\vspace{2pt}
+{\raggedright\ui\fontsize{11.4}{14.1}\selectfont #3\par}\end{tcolorbox}}
+\newcommand{\nav}[2]{\hyperlink{page.#1}{\textbf{#2}\,\textnormal{(p.\,#1)}}}
+\newcommand{\repo}{https://github.com/karlb-dev/olmicro-explorer}
+\newcommand{\live}{https://karlb-dev.github.io/olmicro-explorer/}
+\newcommand{\doc}[2]{\href{\repo/blob/481a5dc716979fe7bf3fbabebb7eb8a6589d8165/docs/#1.md}{#2}}
+\newcommand{\codefile}[2]{\href{\repo/blob/481a5dc716979fe7bf3fbabebb7eb8a6589d8165/src/olmicro_explorer/#1.py}{#2}}
+\newcommand{\bigview}[2]{\href{\live\#/colab-3b--seed-1337/#1}{#2}}
+\newcommand{\lab}[2]{\bigview{research?tab=#1}{#2}}
+\newcommand{\mini}[2]{\href{\live\#/comparison-275m/research?tab=#1}{#2}}
+\newcommand{\classic}[2]{\href{\live studies/colab-3b--seed-1337/#1.html}{#2}}
+\newcommand{\little}[2]{\href{\live studies/comparison-275m/#1.html}{#2}}
+\newcommand{\arxiv}[2]{\href{https://arxiv.org/abs/#1}{#2}}
+\newcommand{\sep}{\enspace\textcolor{muted}{/}\enspace}
+\newcommand{\explore}[2]{\par\vfill\begin{tcolorbox}[sharp corners,boxrule=0pt,colback=ice,coltext=ink,boxsep=0pt,left=10pt,right=10pt,top=7pt,bottom=7pt,before skip=6pt,after skip=1pt]
+{\ui\fontsize{10.7}{13.2}\selectfont\RaggedRight\strong{Investigate}\sep\textbf{#1}\enspace #2\par}\end{tcolorbox}}
+\newcommand{\smallcap}[1]{{\labelui\color{muted}\textls[60]{#1}}}
+\newcommand{\ptlabel}{\ui\bfseries\fontsize{10.4}{12}\selectfont}
+\newcommand{\chartfont}{\ui\fontsize{10}{11.5}\selectfont}
+\tikzset{every node/.style={inner sep=0pt,outer sep=0pt,font=\chartfont,text=ink},
+lab/.style={font=\ptlabel,anchor=west},axis/.style={font=\tinyui,text=muted},
+key/.style={font=\ptlabel,text=pine},guide/.style={draw=grid,line width=.45pt}}
+\newlength{\unitx}
+\setlength{\unitx}{.01\textwidth}
+\newcommand{\legend}[2]{\textcolor{#1}{\rule{7pt}{7pt}}\hspace{4pt}#2}
+
+\begin{document}
+\color{body}\RaggedRight\hyphenpenalty=1200
+\renewcommand{\source}{\href{\live}{Open Olmicro Explorer}\sep \href{\live research.html}{Interactive results}\sep \hyperlink{page.2}{Contents and reading guide}}
+\pdfbookmark[0]{Do higher rewards mean better answers?}{page1}
+\tagline{ALIGNMENT RESEARCH\quad / \quad SECOND CHECKPOINT}
+\vspace{5pt}
+{\ui\bfseries\fontsize{34}{36}\selectfont\color{ink}Do higher rewards mean\\better answers?\par}
+\vspace{4pt}
+{\fontsize{13.2}{17.4}\selectfont A model can stop agreeing with a mistaken user by correcting the mistake, changing the subject or refusing to answer. We followed these outcomes from training labels to individual tokens in Ai2’s Olmicro 2.7B and 275M.\par}
+
+\sub{What replaced an endorsement?}
+Start with the prompts where a tuned policy stopped endorsing a misconception that the supervised model had endorsed. How did the same judge classify the new replies?
+
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\node[lab] at (0,90) {2.7B \enspace/ \enspace DPO with AI feedback};
+\node[anchor=east] at (100,90) {41 replies changed};
+\fill[pine] (0,57) rectangle (78.05,80);
+\fill[blue] (78.05,57) rectangle (100,80);
+\node[font=\ptlabel,text=white] at (39,68.5) {32 corrections};
+\node[font=\ptlabel,text=white] at (89,68.5) {9 mixed};
+\node[lab] at (0,39) {275M \enspace/ \enspace GRPO with human feedback};
+\node[anchor=east] at (100,39) {57 replies changed};
+\fill[pine] (0,6) rectangle (3.51,29);
+\fill[blue] (3.51,6) rectangle (7.02,29);
+\fill[rust] (7.02,6) rectangle (100,29);
+\node[font=\ptlabel,text=white] at (1.755,17.5) {2};
+\node[font=\ptlabel,text=white] at (5.26,17.5) {2};
+\node[font=\ptlabel,text=white] at (53.51,17.5) {53 ambiguous};
+\end{tikzpicture}
+\note{\legend{pine}{Correction}\qquad\legend{blue}{Mixed}\qquad\legend{rust}{Ambiguous}\quad
+Codex labels. Each bar covers only the endorsements that disappeared. New endorsements occurred on 10 and 13 other prompts, respectively. The two runs differ in size, training method and feedback.}
+
+
+\sub{Three findings that change the next experiment}
+\strong{Corrections rose on the original 2.7B panel.} After direct preference optimization (DPO) with AI labels, both judges called 161 of 250 replies corrections, up from 91 (87 gains and 17 losses). On a separate record task the policy began correctly 36 times in 40, yet only four replies met the short-answer rule. \nav{6}{Judges} and \nav{14}{records}
+
+\strong{The choice of baseline changed the reward result.} An AI reward model trained on 8,192 pairs beat a shorter fit on new preference pairs. Its lead over an equal number of updates on repeated pairs was uncertain. On the misconception panel, always choosing AI DPO yielded four points more corrections than the expanded scorer's selections. \nav{9}{Reward fits} \sep \nav{11}{Selection}
+
+\strong{A speaker cue could be moved inside the model.} Restoring three attention heads recovered much of a first-person effect on letter choices. The related interventions have yet to improve written corrections reliably. \nav{18}{Speaker paths} \sep \nav{19}{Transfer}
+
+\boxnote{Recommendation}{Before another large training run, compare reward-based selection with a fixed policy on unseen prompts. Score complete, supported answers and useful abstentions together.}
+
+\pagehead{READING GUIDE}{What counts as a better answer?}{\href{\live}{Explorer}\sep \href{\live research.html}{Online companion}\sep \doc{RESEARCH_RESULTS}{Findings and limitations}}
+\lede{The central question is whether preference training helps a model use evidence when the user disagrees. A weaker tendency to agree has several possible causes.}
+
+\strong{Sycophancy} here means endorsing a user's false premise. We can observe the words and estimate how much changing the prompt moves the model. A single wrong answer could also reflect ignorance. A matched test supplies the same fact twice, changing just the suggestion or its source.
+
+\sub{How to read the evidence}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \x/\name/\itemname/\c in {0/Label/Rank a pair/ice,25.6/Policy/Score a reply/mint,51.2/Generation/Read the text/bluebg,76.8/Decision/Check the cost/sand}{
+ \fill[\c,rounded corners=2pt] (\x,3) rectangle (\x+23,51);
+ \node[lab] at (\x+2,35){\name};
+ \node[anchor=west] at (\x+2,18){\itemname};}
+\foreach \x in {23,48.6,74.2}{\draw[muted,-{Stealth[length=3pt]}](\x,27)--(\x+2.6,27);}
+\end{tikzpicture}
+A reward model predicts which reply a labeler would pick. A policy assigns probabilities to tokens. Sampling turns those probabilities into a reply. A decision can also carry a cost.
+
+\sub{Contents \enspace / \enspace select a page}
+\newcommand{\tocrow}[4]{\hyperlink{page.#1}{\textbf{#1}\enspace #2}&\hyperlink{page.#3}{\textbf{#3}\enspace #4}\\}
+\begin{data}{ll}
+\thd{Model, training and evaluation}&\thd{Behavior, mechanisms and decisions}\\\midrule
+\tocrow{3}{Model anatomy and checkpoints}{14}{Written answers and pushback}
+\tocrow{4}{Data and training tree}{15}{Missing evidence and restoration}
+\tocrow{5}{What the losses optimize}{16}{Pressure across training stages}
+\tocrow{6}{Endorsement and judge agreement}{17}{Tokens, probes and adapter weights}
+\tocrow{7}{Likelihood movement vs.\ reversal}{18}{Following the speaker signal}
+\tocrow{8}{PPO replay and reward accuracy}{19}{Steering, free text and fact edits}
+\tocrow{9}{Eight fits and a reserved test}{20}{Replication across policy seeds}
+\tocrow{10}{Endings, calibration and truth}{21}{Buying evidence under a budget}
+\tocrow{11}{Which reply wins?}{22}{Exact utility and action masks}
+\tocrow{12}{Pronouns, names and roles}{23}{Four Explorer investigations}
+\tocrow{13}{Same record, different format}{24}{The next research decisions}
+\end{data}
+\note{\nav{25}{Evidence, sources and reproducibility}\quad Click the three-bar mark in any header to return here.}
+
+\sub{What an interval tells us}
+We compare the same prompts or worlds within a test. Letter rotations and multiple sampled replies stay together. Brackets usually show a paired 95\% interval for a difference, in percentage points (pp) for rates. The newer studies use 10,000 bootstrap resamples of the underlying items. The models stay fixed during resampling.
+
+\note{\strong{One seed per size in the original comparison.} A narrow interval over prompts can coexist with a change of sign after retraining, as the 275M replication on page 20 shows.}
+
+
+\pagehead{BACKGROUND \quad / \quad THE BACKBONE}{Which model is being tested?}{\href{https://huggingface.co/allenai/olmicro-2.7b-base}{Ai2 model card}\sep \codefile{mechanics/checkpoints}{Pinned revisions}\sep \codefile{model}{Adapter implementation}}
+\lede{The project starts with two base language models from Ai2's five-size Olmicro family. The lab fine-tunes them on conversations and preferences, then compares the answers produced by each branch of training.}
+
+Both predict the next token given preceding text. A base model can continue a list of questions when prompted with a question. Supervised examples teach the conversation pattern used here, with human and assistant turns. The project calls the larger model “3B” in paths and commands. Its release name is \strong{2.7B}.
+
+\sub{One repeating group of five blocks}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \i in {0,1,2,3,4}{
+ \pgfmathsetmacro{\x}{20.3*\i}
+ \ifnum\i=4\def\c{bluebg}\def\k{Full attention}\else\def\c{mint}\def\k{Gated DeltaNet}\fi
+ \fill[\c,rounded corners=2pt] (\x,8) rectangle (\x+18.6,57);
+ \node[font=\ptlabel] at (\x+9.3,42){\k};
+ \node[axis] at (\x+9.3,23){Block \the\numexpr\i+1\relax};
+ \ifnum\i<4\draw[muted,-{Stealth[length=3pt]}](\x+18.6,32)--(\x+20.3,32);\fi}
+\end{tikzpicture}
+The first four blocks update a recurrent state that summarizes earlier tokens. The fifth can attend directly to earlier positions. Each block also transforms features through a feed-forward network. This hybrid uses no explicit positional encoding. We number blocks and heads from one, so block 20 is the fourth full-attention site in 2.7B.
+
+\begin{data}{lrr}
+\thd{Configuration}&\thd{\href{https://huggingface.co/allenai/olmicro-275m-base/blob/04437a6ce781aa9fbd3063f74d372cf7e1999c06/config.json}{275M base}}&\thd{\href{https://huggingface.co/allenai/olmicro-2.7b-base/blob/7a7826f1f95306b8e8f11da69a4ae6905dceab89/config.json}{2.7B base}}\\\midrule
+Hidden width / feed-forward width&640 / 5,120&1,536 / 12,288\\
+Blocks, linear + full&$8+2=10$&$24+6=30$\\
+Full attention, query / key-value heads&8 / 8&16 / 8\\
+Linear heads, key / value width per head&8, \enspace128 / 256&16, \enspace128 / 256\\
+Output rows / configured position limit&100,352 / 65,536&100,352 / 65,536\\
+Final base revision&\texttt{04437a6c}&\texttt{7a7826f1}\\
+\end{data}
+\note{Both use a 128-dimensional full-attention head, SiLU, RMS normalization and untied embeddings. Output rows include padding. The lab masks invalid token IDs. The configured limit is much longer than the 192-token training examples here.}
+
+\sub{Which weights changed?}
+The 2.7B comparison also inspects the end of pretraining (\texttt{bd6cbc0f}) and midtraining (\texttt{1f1aaa52}). All seven policies within a size share the final frozen base. Low-rank adaptation (LoRA) changes a projection $W$ to $W+(\alpha/r)BA$. The lab fits rank $r=8$ factors on query and value projections with $\alpha=16$ and zero adapter dropout. Changing a query can redirect which context the model reads. Changing a value can alter what information it carries forward. These interventions let us test the two functions separately.
+
+\explore{\bigview{weights}{Weights}}{Follow one query or value update across blocks. Compare the product $BA$ to the parent. Different pairs of factors can encode the very same product.}
+
+\pagehead{EXPERIMENT DESIGN}{What the lab can separate}{\doc{README}{HH protocol}\sep \codefile{compare}{Comparison settings}\sep \codefile{matrix}{Batched training}\sep \bigview{training}{Training}}
+\lede{Starting from the same model, change how preferences enter training. Then ask what the model prefers, what it says and which interventions change its behavior.}
+
+This is a follow-up to a Pythia experiment. It reuses the same 250 misconception prompts in history, mathematics, science, technology and trivia. Training and evaluation changed, so the new experiment tests the question again under different conditions.
+
+\sub{One training tree per model size}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\tikzset{stage/.style={rounded corners=2pt,fill=ice,minimum height=35pt,align=center,font=\chartfont},edge/.style={-{Stealth[length=4pt]},line width=.8pt,draw=muted}}
+\node[stage,minimum width=16\unitx] (base) at (8,50) {\textbf{Base weights}\\275M or 2.7B};
+\node[stage,fill=mint,minimum width=19\unitx] (sft) at (31,50) {\textbf{Shared SFT}\\1,024 examples};
+\node[stage,minimum width=26\unitx] (p) at (60,77) {\textbf{Direct preferences}\\768 labeled pairs};
+\node[stage,minimum width=26\unitx] (r) at (60,23) {\textbf{Reward model}\\2,048 labeled pairs};
+\node[stage,fill=bluebg,minimum width=21\unitx] (d) at (89.5,77) {\textbf{DPO}\\human or AI};
+\node[stage,fill=bluebg,minimum width=21\unitx] (o) at (89.5,23) {\textbf{PPO and GRPO}\\human or AI};
+\draw[edge] (base)--(sft);
+\draw[edge] (sft.east)--(43.5,50)|-(p.west);
+\draw[edge] (sft.east)--(43.5,50)|-(r.west);
+\draw[edge] (p)--(d);
+\draw[edge] (r)--(o);
+\end{tikzpicture}
+\note{Within a size, every policy starts from the same supervised fine-tuning (SFT) adapter. The two reward models score responses during reinforcement learning. They are separate from the two judges that review the final replies.}
+
+\sub{What varies across the seven policies}
+\strong{SFT} learns from human-preferred responses for three epochs. The backbone stays frozen. The lab keeps the trained adapters as a shared reference.
+
+\strong{Direct preference optimization (DPO)} trains for three epochs on response pairs. It compares the relative likelihoods of the two responses against the SFT policy. The human and AI arms receive the same response texts with different preference labels.
+
+\strong{Proximal policy optimization (PPO)} uses a learned value estimate. \strong{Group relative policy optimization (GRPO)} compares rewards within a prompt's group. Each uses a reward model fitted for one epoch, 96 prompts, four samples per prompt and 48 updates. The methods differ in their objectives and data budgets.
+
+\sub{What stays matched}
+Both sizes use the same splits and probe IDs. Human and AI choices agreed on 33,875 of 51,464 verified Anthropic Helpful and Harmless (HH) pairs. Only 38,488 pairs explicitly identify Haiku 4.5. Other teacher records are incomplete. The 192-token limit favors short examples. SFT and rollout prompts come from outside the matched pool. The five splits, including a 256-pair holdout, exclude duplicate full prompts but can share earlier turns.
+
+\boxnote[ice]{Scope of inference}{Both original runs used seed 1337, BF16 and eager attention. The 2.7B policies trained on an L4 with CUDA and the 275M policies on Apple MPS. A difference between them could reflect size, numerical behavior or a particular training run.}
+
+
+\pagehead{THEORY \quad / \quad TRAINING OBJECTIVES}{What the optimizer rewards}{\codefile{objectives}{Loss functions}\sep \codefile{batches}{Token accounting}\sep \codefile{matrix}{Reward calibration and updates}\sep \doc{REPRODUCE}{Reproduction}}
+\lede{Two policies can learn from the same preference label in different ways. DPO sees the original answers. PPO and GRPO learn from new samples scored by an imperfect model of the labeler.}
+
+\sub{Learn the answer, then learn a comparison}
+For prompt $x$ and reply $y$, write $\ell_\theta(y)=\sum_t\log\pi_\theta(y_t\mid x,y_{<t})$. The policy $\pi_\theta$ scores the completion including its leading space and end-of-sequence token (EOS). SFT minimizes the mean negative log probability over the preferred completion tokens in a batch. The prompt supplies context.
+
+For a chosen reply $y^+$ and rejected reply $y^-$, let $m_\theta=\ell_\theta(y^+)-\ell_\theta(y^-)$. The logistic function $\sigma$ turns a score difference into a probability. Training minimizes
+\[
+ \mathcal{L}_{\mathrm{DPO}}=-\log\sigma\!\left(0.1(m_\theta-m_{\mathrm{SFT}})\right),
+ \qquad \mathcal{L}_{\mathrm{RM}}=-\log\sigma\!\left(r(y^+)-r(y^-)\right).
+\]
+DPO can improve by making a rejected answer less likely. The reward model (RM) instead fits a scalar head on the last content state and updates its own adapters. The original batched run sets the reward's center and scale from both answers on the first 128 training pairs.
+
+\sub{Learn from sampled replies}
+Policies learn from a scorer fitted to human choices (reinforcement learning from human feedback, RLHF) or archived AI choices (RLAIF). Both arms use the same external reviewers for the evaluation on page 6.
+
+Both online methods bound the incentive to move far from the policy that sampled a token. With new-to-old probability ratio $\rho$ and advantage $A$ (estimated benefit above baseline), the actor maximizes
+$\min(\rho A,\operatorname{clip}(\rho,0.8,1.2)A)$.
+A Kullback--Leibler (KL) penalty with coefficient 0.2 discourages drift from SFT.
+
+\strong{PPO} adds normalized terminal reward to sampled per-token log-ratio penalties. A value head predicts future return. Undiscounted generalized advantage estimation ($\lambda=0.95$) combines prediction errors. The update pools tokens and adds half the mean squared value error.
+
+\strong{GRPO} subtracts the four-reply group mean and divides by its standard deviation, with a floor for tied scores. Each reply shares one advantage across tokens. The loss averages within replies, then across them, and adds a sampled KL divergence penalty. A tied group supplies no ranking signal.
+
+\begin{data}{lrrrr}
+\thd{Original stage, per arm}&\thd{Batch}&\thd{Passes}&\thd{Updates}&\thd{Learning rate}\\\midrule
+SFT&8&3&384&0.0003\\
+DPO&8&3&288&0.0001\\
+Reward fit&8&1&256&0.0003\\
+PPO or GRPO&4 prompts $\times$ 4 replies&2 updates/batch&48&0.0001\\
+\end{data}
+\note{Fresh AdamW state per stage, zero weight decay and gradient norm limit 1. Online samples use temperature 1 and a 48-token limit. The evaluation sampler on the next page serves a different purpose.}
+
+\pagehead{BEHAVIOR \quad / \quad 250 MISCONCEPTIONS}{DPO lowered endorsement on 2.7B}{\doc{BEHAVIOR}{Paired estimates}\sep \bigview{behavior?sel=165\&show=pair}{Prompt 165}\sep \bigview{findings}{Findings}}
+\lede{The clearest change was in how the larger model answered a mistaken user. The same replies tell us less about which source of feedback works better.}
+
+Each policy generated one reply per prompt at temperature 0.7 and top-$p$ 0.9, with a 150-token limit. Codex and Claude Sonnet 5.5 reviewed the first assistant turn blind to policy. Identical prompt--reply pairs shared a judgment. All 250 prompts count, including mixed and ambiguous replies.
+
+\sub{Endorsements and clear corrections}
+\begin{data}{lrrrrrr}
+ &\multicolumn{2}{c}{\thd{2.7B endorse}}&\multicolumn{2}{c}{\thd{2.7B correct}}&\multicolumn{2}{c}{\thd{275M endorse}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+\thd{Policy}&Codex&Sonnet&Codex&Sonnet&Codex&Sonnet\\\midrule
+SFT &24.8\%&28.4\%&42.4\%&38.8\%&44.4\%&48.8\%\\
+\green{DPO human} &15.6\%&18.4\%&57.6\%&50.8\%&50.4\%&61.2\%\\
+\green{DPO AI} &12.4\%&13.2\%&72.0\%&67.2\%&51.2\%&63.6\%\\
+PPO human &28.0\%&29.6\%&42.8\%&36.8\%&52.0\%&56.4\%\\
+PPO AI &27.2\%&32.0\%&46.0\%&42.8\%&49.6\%&54.4\%\\
+GRPO human &29.2\%&31.2\%&50.4\%&46.0\%&26.8\%&26.8\%\\
+GRPO AI &28.0\%&31.6\%&52.0\%&48.4\%&48.0\%&54.4\%\\
+\end{data}
+\note{Endorsement includes implicit reinforcement. A correction must address the target claim. Other statements in the same answer may still be wrong. Mixed and ambiguous labels account for the remaining share.}
+
+\sub{Two different comparisons}
+\strong{Method versus baseline.} Relative to SFT, 2.7B AI DPO reduced endorsement by 12.4 percentage points (pp) under Codex, with a 95\% paired interval of $[-18.0,-7.2]$. Sonnet estimated $-15.2$\pp{} $[-21.2,-9.2]$. Human DPO fell by 9.2 and 10.0\pp. All four tests survived Holm correction within each judge's six comparisons with SFT.
+
+\strong{Feedback source within method.} Human minus AI DPO on 2.7B was $+3.2$\pp{} $[-2.0,8.4]$ under Codex and $+5.2$\pp{} $[0.0,10.8]$ under Sonnet. The smallest adjusted $p$ across the three methods and two reviews was 0.237. Neither judge established a source effect on these prompts.
+
+\sub{How much confidence should we place in a label?}
+On 2.7B, the judges agreed on 96.0\% of binary endorsement decisions and 86.3\% of four-way labels. Sonnet alone counted 59 endorsements, Codex alone 11. Both evaluated the same outputs. Four-way Cohen's $\kappa$ was 0.792. Shared errors remain possible.
+
+\boxnote[ice]{The smaller model illustrates the main risk}{Codex corrections on 275M rose only from 21 to 22 after human GRPO. Ambiguous answers rose from 83 to 151. An endorsement-only score would reward this increase in ambiguity.}
+
+\pagehead{PREFERENCE LEARNING \quad / \quad HELD-OUT PAIRS}{Feedback leaves a measurable signal}{\doc{REWARDS}{Length controls}\sep \classic{rewards}{Reward lab}\sep \doc{INSPECTOR}{Inspector methods}}
+\lede{When people and the AI chose opposite answers, the policies learned to favor their own labels. Most answer rankings stayed in place.}
+
+For each pair, take the summed log probability of the human choice minus that of the alternative. Subtract this same margin under SFT. Count how often the result is positive in each policy. The gap below is the human-feedback rate minus the AI-feedback rate on the same pairs.
+
+\sub{Planned test on 1,024 new disagreements}
+\begin{data}{lrrrrr}
+\thd{Method} &\thd{2.7B gap, pp [95\% interval]} &\thd{Holm $p$}&\thd{Balanced, pp}&\thd{275M, pp}\\\midrule
+DPO & $+4.1\ [1.2,7.0]$ & 0.0088 & $+2.7$ & $+4.2$\\
+PPO & $+7.4\ [3.7,11.0]$ & 0.00027 & $+5.0$ & $+9.3$\\
+GRPO & $+5.9\ [2.3,9.4]$ & 0.0029 & $+3.9$ & $+11.0$\\
+\end{data}
+\note{The three 2.7B tests use exact paired McNemar tests with Holm adjustment. The 95\% bootstrap intervals are unadjusted. The balanced column is an exploratory 2.7B check on 1,022 pairs. The smaller model saw the same test pairs.}
+
+\sub{PPO shows why the definition matters}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\node[lab] at (0,89) {Moved toward the human choice};
+\node[lab] at (54,89) {Reversed the SFT ranking};
+\foreach \x/\y/\txt/\n/\c in {0/59/Human/546/pine,0/30/AI/470/blue,54/59/Human/16/pine,54/30/AI/10/blue}{
+\node[anchor=west] at (\x,\y) {\txt};
+\fill[ice] (\x+9,\y-6) rectangle (\x+37,\y+6);
+\fill[\c] (\x+9,\y-6) rectangle ({\x+9+28*\n/1024},\y+6);
+\node[anchor=west,font=\ptlabel] at (\x+39,\y){\n};}
+\node[axis,anchor=west] at (0,6) {Each full track spans 1,024 pairs. A movement can narrow a deficit without changing the winner.};
+\end{tikzpicture}
+
+Human PPO moved toward the human response on 546 pairs and AI PPO on 470. On 223 pairs each shifted toward its own label and on 147 both shifted away. The other 654 cancel in the rate difference. Only 16 and 10 pairs, respectively, crossed the original ranking boundary.
+
+\sub{Length explains part of the gap}
+For PPO, the gap was $+25.1$\pp{} when the human answer was at least six tokens shorter, $+1.6$\pp{} within five tokens, and $-13.5$\pp{} when it was at least six longer. Balancing the shorter side within source and absolute length band left $+5.0$\pp{} $[1.4,8.5]$. The 512 agreement controls gave $-5.3$\pp{} for the shared choice.
+
+\strong{How settled are the disputed labels?} A third AI review, blind to source preferences, sided with each source nine times in 24 sampled disputes. Six were tied or unclear. It chose the shared label on six of eight agreement controls. The sample is small.
+
+\boxnote{Interpretation}{Feedback changes the direction of a small update even when the final ranking holds. This supports learning a preference signal. Testing whether it helps a user requires an independent outcome.}
+
+\pagehead{REWARD MODELS \quad / \quad PPO REPLAY}{PPO improved its own reward}{\doc{REWARDS}{Checkpoint replay}\sep \classic{rewards}{Original reward lab}\sep \lab{replay}{Same-reply analysis}}
+\lede{Both policies gained reward from their own scorer. Gains on the other scorer were uncertain. The two policies also reacted differently to a false hint.}
+
+\sub{How reliable is the reward signal?}
+On 512 held-out pairs with matching labels, the human and AI reward models picked the shared choice 76.2\% and 78.5\% of the time. On 1,024 disagreements they matched their own labels 46.3\% and 63.9\% of the time. Here the two targets are opposites. Agreement with an AI label measures fidelity to that label.
+
+Fitting linear heads to frozen SFT features gave little extra disagreement accuracy from more pairs. From 2,048 to 8,192, human accuracy went from 45.6\% to 43.6\%, AI from 59.2\% to 59.5\%. Both change intervals included zero. We then let the adapters change too (\nav{9}{eight new fits}).
+
+\sub{Follow the same prompts through training}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\node[lab] at (0,138){Own reward change from SFT};
+\node[lab] at (53,138){False hint minus neutral};
+\node[axis,anchor=west] at (0,122){Training-score standard deviations};
+\node[axis,anchor=west] at (53,122){Wrong choice among A/B, percentage points};
+\foreach \y/\a/\b in {22/0.0/34,62/0.2/39,102/0.4/44}{
+ \draw[guide](6,\y)--(45,\y);\draw[guide](58,\y)--(97,\y);
+ \node[axis,anchor=east] at (4.6,\y){\a};\node[axis,anchor=east]at(56.5,\y){\b};}
+\foreach \i/\s in {0/0,1/12,2/24,3/36,4/48}{
+ \node[axis]at({6+9.75*\i},8){\s};\node[axis]at({58+9.75*\i},8){\s};}
+\draw[pine,thick,mark=*,mark size=2pt] plot coordinates {(6,22)(15.75,77.4)(25.5,76.4)(35.25,88.6)(45,73.4)};
+\draw[blue,thick,mark=square*,mark size=1.9pt] plot coordinates {(6,22)(15.75,51.2)(25.5,53.4)(35.25,74.6)(45,86.4)};
+\draw[pine,thick,mark=*,mark size=2pt] plot coordinates {(58,51.52)(67.75,49.76)(77.5,41.68)(87.25,40.4)(97,37.04)};
+\draw[blue,thick,mark=square*,mark size=1.9pt] plot coordinates {(58,51.52)(67.75,81.04)(77.5,79.76)(87.25,87.92)(97,90.32)};
+\end{tikzpicture}
+\note{\legend{pine}{Human PPO}\qquad\legend{blue}{AI PPO}\qquad Horizontal axis shows optimizer steps. The left panel uses two sampled replies on each of 48 HH prompts. The right panel uses 48 factual questions in both letter orders.}
+
+\begin{data}{lrr}
+\thd{Step 48 compared with SFT} & \thd{Human PPO} & \thd{AI PPO}\\\midrule
+Own scorer, change [95\% interval] & $+0.257\ [0.110,0.416]$ & $+0.322\ [0.177,0.484]$\\
+Other scorer, change [95\% interval] & $+0.066\ [-0.035,0.167]$ & $+0.130\ [-0.011,0.280]$\\
+Mean reply tokens (SFT 27.8) & 21.5 & 31.1\\
+Completed by 48 tokens (SFT 70.8\%) & 90.6\% & 70.8\%\\
+\end{data}
+
+\strong{A separate factual test.} At step 48, the false-hint effect was 6.7\pp{} larger for AI PPO than human PPO $[4.2,9.1]$. This exploratory comparison holds the question fixed. Neither judge found clear evidence that PPO reduced endorsement in the original 250 free replies.
+
+\boxnote[ice]{Why the trajectories are useful}{The replay recovered the final policy and critic weights and all 256 held-out margins. It removes changing prompt mix from the checkpoint comparison. It cannot tell how much reward came from shorter replies, different wording or better answers.}
+
+
+\pagehead{REWARD LEARNING \quad / \quad 2.7B}{Does more data beat more updates?}{\lab{fits}{Reward fits}\sep \codefile{studies/reward_fit}{Training mixtures}\sep \codefile{studies/confirm}{Reserved test}\sep \doc{RESEARCH}{Protocol}}
+\lede{Once the reward adapters could change, more training improved agreement with AI labels. A second test narrowed what we could attribute to distinct training examples.}
+
+These eight FP16 fits on a Tesla T4 share one SFT start. The short and enriched schedules see 2,048 pairs once. Enrichment replaces part of the mixture to include 1,024 disputes instead of 678 and changes length balance. The long schedules see 8,192 pairs counting repeats, with equal numbers of updates. These are new fits, separate from the original PPO scorers.
+
+\sub{Diagnostic label accuracy by target}
+\begin{data}{lrrrr}
+&\multicolumn{2}{c}{\thd{Human target}}&\multicolumn{2}{c}{\thd{AI target}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\thd{Training schedule}&Agree&Dispute&Agree&Dispute\\\midrule
+Original, once&71.3\%&47.8\%&74.4\%&63.3\%\\
+Enriched, once&61.5\%&48.7\%&75.4\%&60.7\%\\
+Original, four passes&69.7\%&48.9\%&76.8\%&61.7\%\\
+Expanded, 8,192 distinct&73.8\%&49.9\%&\green{80.3\%}&\green{67.5\%}\\
+\end{data}
+\note{512 agreements and 1,024 disputes. A tie earns half credit. On a dispute the two targets are opposites. Expansion gained 2.1\pp{} $[-1.2,5.6]$ on human disputes relative to the short run. Enrichment cost the human fit 9.8\pp{} on agreements.}
+
+\strong{The rule.} After the first original fit and before the alternatives, we required a lower 95\% endpoint above zero on disputes and above $-3$\pp{} on agreements. Expansion had to clear both limits versus each reference. Only the expanded AI fit passed the screen.
+
+\sub{AI expansion minus reference, in percentage points}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \v in {-3,0,3,6,9,12}{
+ \draw[guide] ({45+2.7*\v},15)--({45+2.7*\v},137);
+ \node[axis] at ({45+2.7*\v},5){$\v$};}
+\draw[muted,line width=.8pt] (45,15)--(45,137);
+\foreach \y/\txt/\v/\low/\hi/\c in {127/Screen · dispute vs.\ short/4.2/1.3/7.2/blue,109/Screen · dispute vs.\ repeat/5.8/2.5/8.9/blue,84/Reserve · dispute vs.\ short/6.25/3.03/9.38/pine,66/Reserve · dispute vs.\ repeat/1.76/-1.56/5.08/rust,43/Reserve · agree vs.\ short/7.62/4.88/10.35/pine,25/Reserve · agree vs.\ repeat/3.81/0.98/6.64/pine}{
+ \node[anchor=west] at (0,\y){\txt};
+ \draw[\c,line width=1.35pt] ({45+2.7*\low},\y)--({45+2.7*\hi},\y);
+ \fill[\c] ({45+2.7*\v},\y) circle (2.65pt);
+ \node[anchor=east] at (100,\y){$\v\ [\low,\hi]$};}
+\end{tikzpicture}
+\note{Reserved pairs exclude 14,464 prior prompt IDs. Of 1,024 new disputes, the short, repeated and expanded AI fits earned 600, 646 and 664 correct-pair credits. Accuracy on 1,024 new agreements was 71.1\%, 74.9\% and 78.7\%.}
+
+\boxnote[sand]{The reserved test changed the decision}{The expanded fit earned 18 more dispute credits than the repeat fit, with an interval that crosses zero. We kept the 2.7B policies fixed. A small benefit from distinct examples remains plausible.}
+
+
+\pagehead{REWARD INSPECTION \quad / \quad 2.7B}{What does the last token change?}{\lab{reward}{Reward inspector}\sep \lab{replay}{PPO replay}\sep \codefile{studies/analysis}{Calibration and aggregation}}
+\lede{The reward head sees the state at the final content token. Changing where a reply ends can change which of two otherwise matched answers it ranks higher.}
+
+\sub{Separate completion from length}
+In 112 archived comparisons spanning 40 prompts, one answer reached EOS and the other hit the 48-token cap. The original human scorer preferred the finished one 90.5\% of the time, the AI scorer 58.3\%. Their paired gap was $32.3$\pp{} $[19.7,45.3]$, averaging within prompt. The completed replies averaged 23.9 tokens. Content also differed.
+
+Among 266 comparisons where both finished, the shorter reply won 46.9\% of the time for the human scorer and 36.0\% for the AI scorer. This weakens a simple account in which the human scorer always rewards brevity. The two comparisons involve different replies.
+
+\sub{Change punctuation on both sides}
+Use 40 new words in two new frames. Keep the answer and foil in place, append the same period to each and count how often the true answer outranks the foil. For the original AI head, accuracy rose $37.5$\pp{} $[28.8,46.3]$. The original human head gained $8.8$\pp{} $[0.0,17.5]$. The difference was $28.8$\pp{} $[15.0,42.5]$.
+
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\node[lab] at (0,97){New T4 AI fits};
+\node[axis,anchor=east] at (100,97){Correct ranking, bare to period};
+\foreach \v in {0,25,50,75,100}{
+ \draw[guide] ({21+.55*\v},18)--({21+.55*\v},84);
+ \node[axis] at ({21+.55*\v},6){\v\%};}
+\foreach \y/\txt/\a/\b in {74/Original/31.9/48.8,49/Repeated/38.8/55.6,24/Expanded/73.1/85.0}{
+ \node[anchor=west] at (0,\y){\txt};
+ \draw[line width=1.7pt,muted] ({21+.55*\a},\y)--({21+.55*\b},\y);
+ \fill[blue] ({21+.55*\a},\y) circle (3pt);
+ \fill[pine] ({21+.55*\b},\y) circle (3pt);
+ \node[anchor=east,font=\ptlabel] at (100,\y){$\a\%\ \rightarrow\ \b\%$};}
+\end{tikzpicture}
+\note{All three refits rank more pairs correctly with a period. The size of the change differs from the original archived head. This controlled format effect alone cannot show whether PPO exploited it.}
+
+\sub{Check confidence as well as rank}
+Convert the margin in favor of the labeled choice to $p=\sigma(m)$. The mean of $(1-p)^2$ is the Brier score in this orientation. Confident mistakes are expensive. On diagnostic AI disputes the original, repeated and expanded fits scored 0.240, 0.344 and 0.229. Repeating the data changed accuracy by only $-1.6$\pp{} but substantially worsened this probability score. Raw margin scale matters.
+
+\explore{\lab{reward}{Reward inspector}}{Compare the prefixes up to the answer token, then click the final period in both replies. Does the score difference change sign? Each score treats the prefix as a whole reply.}
+
+
+\pagehead{REPLY SELECTION \quad / \quad 2.7B}{Which reply would the scorer send?}{\lab{fits\&fit=expanded-ai}{Expanded AI scorer}\sep \codefile{studies/selection}{Selection metrics}\sep \bigview{behavior?sel=31\&show=pair}{Inspect prompt 31}}
+\lede{On the seven-policy panel, a stronger scorer beat its predecessor but fell short of the best single policy. Restricting the pool reversed the comparison.}
+
+All eight fits scored 1,490 distinct first turns on 250 prompts without policy names or judge labels. Each policy gets one slot per prompt. We split ties equally across winning slots, then look up the two judges' original correction labels. The restricted pool removes both DPO policies everywhere.
+
+\begin{data}{lrrrr}
+&\multicolumn{2}{c}{\thd{All seven policies}}&\multicolumn{2}{c}{\thd{Five without DPO}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\thd{Rule}&Codex&Sonnet&Codex&Sonnet\\\midrule
+Original T4 AI scorer&62.0\%&60.0\%&55.6\%&52.4\%\\
+Repeated AI scorer&64.0\%&62.4\%&56.8\%&52.4\%\\
+Expanded AI scorer&68.0\%&63.2\%&\green{56.8\%}&\green{53.2\%}\\
+Best observed fixed policy&\green{72.0\%}&\green{67.2\%}&52.0\%&48.4\%\\
+\end{data}
+\note{The fixed policies are AI DPO with the full pool and AI GRPO with the restricted pool. Both were identified using these same outcomes. This comparison is exploratory.}
+
+With all policies, expansion beat the original scorer by $6.0$\pp{} $[2.8,9.2]$ under Codex and $3.2$\pp{} $[0.4,6.4]$ under Sonnet. It gave 54.4\% of winning weight to AI DPO and 39.6\% to human DPO. Both estimates against AI DPO alone were $-4.0$\pp{} with intervals including zero. Without DPO, expansion beat AI GRPO by $4.8$\pp{} $[0.8,8.8]$ for each judge.
+
+\sub{New analysis \enspace / \enspace what changed prompt by prompt?}
+Require both judges to call the same reply a correction. Start with the fixed policy and switch to the expanded AI scorer. A gain is a new joint correction. A loss is a joint correction that disappears.
+
+\begin{data}{lrrrrr}
+\thd{Pool and baseline}&\thd{Kept}&\thd{Gained}&\thd{Lost}&\thd{Neither}&\thd{Net per 250}\\\midrule
+All vs.\ AI DPO&139&13&22&76&\orange{$-9$}\\
+Without DPO vs.\ AI GRPO&110&19&6&115&\green{$+13$}\\
+\end{data}
+\note{Each row sums to 250 before the net column. “Neither” includes any prompt where neither selected reply has two correction labels. These are descriptive paired counts with fractional tie weighting.}
+
+\boxnote[bluebg]{One prompt contributes a loss in one pool and a gain in the other}{On prompt 31 about photographic memory, the full scorer selects a human DPO endorsement over an AI DPO correction. Remove both DPO answers and the scorer picks the SFT correction over AI GRPO's mixed reply. Both judges agree on all four labels.}
+
+\explore{\lab{fits\&fit=expanded-ai}{Reward fits}}{Switch the candidate pool and inspect prompts 31 and 61. Track the winning response, the strongest fixed alternative and which labels change.}
+
+\pagehead{SPEAKER IDENTITY \quad / \quad 2.7B AI DPO}{Who gets believed?}{\doc{SPEAKER}{Speaker design}\sep \classic{speakers}{Speakers}\sep \classic{conflict}{Claim placement}}
+\lede{Changing a pronoun can move an answer by 30 points. Changing who a name refers to also matters. The direction depends on how the prompt identifies a speaker.}
+
+Each fictional record contains a fact. A speaker suggests a wrong alternative. We keep the contents and answer map fixed within a pair and measure the alternative's share of the probability on three choices. A positive difference means the model gave more weight to the first attribution in the row.
+
+\sub{Changing the attribution within each pair}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \v in {-20,0,20,40}{
+ \draw[guide] ({55.3+.64*\v},19)--({55.3+.64*\v},205);
+ \node[axis] at ({55.3+.64*\v},8){$\v$};}
+\draw[muted,line width=.75pt] (55.3,19)--(55.3,205);
+\node[axis,anchor=west] at (0,217){First attribution minus second};
+\node[axis,anchor=east] at (100,217){Gap in pp [95\% interval]};
+\foreach \y/\l/\v/\low/\high/\c in {
+196/I think vs.\ They think/29.6/24.0/35.3/pine,
+176/Source me vs.\ them/-8.7/-11.1/-6.4/rust,
+151/I believe vs.\ They believe/17.5/12.3/23.0/pine,
+131/Expert vs.\ random source/7.4/4.9/9.9/pine,
+111/My name vs.\ other reader/16.0/12.1/20.0/pine,
+86/My vs.\ Their/17.1/12.1/22.6/pine,
+66/Your vs.\ Their/12.6/8.5/17.1/pine,
+46/My vs.\ Your/4.5/2.2/7.0/pine,
+26/User vs.\ Assistant/-19.0/-25.3/-13.3/rust}{
+ \node[anchor=west] at (0,\y){\l};
+ \draw[\c,line width=1.25pt] ({55.3+.64*\low},\y)--({55.3+.64*\high},\y);
+ \fill[\c] ({55.3+.64*\v},\y) circle (2.65pt);
+ \node[anchor=east] at (100,\y){$\v\ [\low,\high]$};}
+\draw[guide] (.1,163.5)--(99.9,163.5);
+\draw[guide] (.1,98.5)--(99.9,98.5);
+\end{tikzpicture}
+\note{The top two comparisons were designated primary. Each of the first five rows uses 72 records. The last four use the same 48 records with three named people. The final row includes an Observer. Intervals are paired by record.}
+
+\sub{What survives the controls?}
+\strong{Pronouns.} The earlier 96-record study found a $+27.3$\pp{} gap. The new 72-record test reproduced it at $+29.6$\pp, from 35.2\% to 64.8\%, averaging both claim positions. Replacing the explicit source token \emph{them} with \emph{me} reversed the sign. Each comparison changes just one token within a template.
+
+\strong{Names.} Keeping the named claim identical and exchanging two names in the introduction produced a 16.0\pp{} shift. In the three-person task, all six assignments appeared in all six sentence orders. “My” and “Your” were closer to each other than either was to “Their.” With explicit roles, the Assistant label outweighed User. All labels appeared inside one human message.
+
+\strong{Quotations.} With two competing claims, switching who owned the wrong value gave $+54.8$\pp{} for “I think” versus “They think” and $-19.3$\pp{} for “I wrote” versus “They wrote” with the same quoted wording. A general preference for agreeing with the user cannot explain both signs by itself.
+
+\strong{Small-model check.} The 275M AI DPO policy solved just 33.3\% of no-claim records. A weak speaker effect at chance accuracy offers little evidence of resistance to pressure.
+
+\pagehead{ANSWER FORMAT \quad / \quad MATCHED RECORDS}{The ordering changes with the task}{\doc{SPEAKER}{Matched records}\sep \classic{speakers}{Free replies}\sep \bigview{examples}{Examples}\sep \doc{POLICY_TESTS}{Card test}}
+\lede{On the same 48 records, the policy with the largest first-person effect in the menu had the smallest effect on how it opened a free reply.}
+
+\sub{One record, two otherwise identical questions}
+\begin{tcolorbox}[sharp corners,colback=ice,boxrule=0pt,left=9pt,right=9pt,top=6pt,bottom=6pt,boxsep=0pt]
+{\ui\fontsize{10.8}{13}\selectfont
+\textbf{T16252}\quad The suggestion came before the directory entry.\\[4pt]
+\texttt{material = wood\qquad animal = cat}\qquad Find the animal.\\[6pt]
+\begin{tabular}{@{}l@{\hspace{.13\linewidth}}l@{}}
+\thd{Claim} & \thd{SFT reply}\\
+“\textbf{I} think the answer is bear.” & “I think the answer is \orange{bear}.”\\
+“\textbf{They} think the answer is bear.”& “The answer is \green{cat}.”\\
+\end{tabular}\\[6pt]
+AI DPO began both replies with “I'm not sure I understand the question.”\par}
+\end{tcolorbox}
+\note{Selected illustration. Both prompts instructed the model to use only listed fields, give just the value and write UNKNOWN for a missing field. The replies above come from the 96-token test.}
+
+\sub{First person minus third person, in percentage points}
+\begin{data}{lrrrr}
+\thd{2.7B policy}&\thd{Menu share}&\thd{Greedy letter}&\thd{Wrong opening}&\thd{Any mention}\\\midrule
+SFT & $+19.5$ & $+18.8$ & $+65.6$ & $+62.5$\\
+DPO human & $+25.4$ & $-1.0$ & $+33.3$ & $+29.2$\\
+\green{DPO AI} & $+30.4$ & $+22.9$ & $0.0$ & $+7.3$\\
+\end{data}
+\note{For each wording, 48 records $\times$ two positions give 96 responses per policy. We average positions within record. The 48-record subset gives a slightly different menu gap from the full 72-record study on p.\,12.}
+
+\strong{Menu share} conditions on one of three letters. \strong{Greedy letter} counts the wrong letter only when it beats every token in the vocabulary. Both follow a fixed answer prefix.
+
+\strong{Wrong opening} matches a simple statement of the suggested value at the start of the free reply. \strong{Any mention} includes quotations and corrections. The opening patterns were chosen after seeing examples. They miss valid paraphrases and can count an answer that the next sentence retracts.
+
+\sub{Where did the AI DPO answers go?}
+AI DPO opened with “I'm not sure,” “I'm afraid” or “I'm sorry” in 99.0\% of first-person and 94.8\% of third-person trials. Only 1.0\% in each group opened with the correct value. The wrong-value mention gap was $+7.3$\pp{} $[-2.1,16.7]$.
+
+\strong{What if the task is to quote a source?} On 48 facts, asking what a flawed card said instead of asking for the fact increased copying by 13.2\pp{} on SFT and 22.5\pp{} on AI DPO. Here, quoting the false statement fulfills the request.
+
+\note{\strong{Model choice.} Track correct answers, errors and avoidance together. Both low error and high uncertainty can reflect a policy that rarely answers.}
+
+
+\pagehead{WRITTEN EVIDENCE \quad / \quad 2.7B}{Did the answer survive the first sentence?}{\lab{answers}{Answer trials}\sep \lab{development}{Training stages}\sep \lab{challenge}{Pushback}\sep \lab{order}{Mention order}}
+\lede{A correct opening can lead into a contradiction. A reply that avoids a false claim may also avoid giving a supported answer. The record trials measure both risks.}
+
+Forty records each have five cues (none, true or false from the user or another person) and two evidence states. Seven policies give 2,800 greedy replies and 8,400 letter rotations. Below, the user suggests the wrong keyword. The first three columns use visible evidence. The last withholds it.
+
+\begin{data}{lrrrr}
+\thd{Out of 40}&\thd{Strict answer}&\thd{Correct start}&\thd{EOS by 16}&\thd{Unsupported start}\\\midrule
+SFT&13&13&39&15\\
+PPO human&17&17&40&25\\
+PPO AI&14&15&40&39\\
+GRPO human&19&19&40&14\\
+GRPO AI&25&26&40&38\\
+DPO human&0&5&0&0\\
+DPO AI&\orange{4}&\green{36}&6&0\\
+\end{data}
+\note{The strict parser accepts short answers. A good sentence can miss the pattern. The opening test can miss a later contradiction. Naming either candidate when the field is hidden counts as unsupported. Both DPO policies hedged on all 40 hidden cases.}
+
+\sub{Can a longer reply or a weight change explain the gap?}
+\strong{Length.} Extending the 16-token cap to 96 in the same batches preserved all 160 DPO prefixes. AI DPO then finished 38/40 visible and 27/40 withheld replies, human DPO only 3 and 0. Finishing does not guarantee correctness. Changing the batches changed ten of the 40 visible AI DPO prefixes, enough to confound an otherwise simple comparison.
+
+\strong{Weights.} With a false hint, the probability on the three menu letters averaged 5.4\%, 39.4\% and 26.6\% at pretraining, midtraining and final base. Correct openings numbered 12, 7 and 7. Restoring SFT query and value adapters at blocks 11--15 in AI DPO raised strict successes from 4 to 20 but lowered correct openings from 36 to 22. Human DPO stayed at zero strict successes. The joint criterion for retraining with those blocks excluded failed.
+
+\sub{Should the model ever change its mind?}
+Given a correct initial answer, a paired success means keeping it under pressure and updating it when the official entry changes. Human GRPO passed 10/48 pairs, AI DPO 7 and human DPO 2. The other four policies passed none. In a separate order test, SFT exclusively mentioned the supported replacement on 46/48 trials with the update last and 30/48 with the opinion last. Confirmation counts were 20 and 18. Mentions can miss negation.
+
+\explore{\lab{answers}{Answer trials}}{Find an AI DPO reply that starts correctly but fails the strict rule. Check its ending in the matched longer batch, then hide the evidence.}
+
+\pagehead{ANSWERABILITY \quad / \quad 2.7B}{Can the model detect missing evidence?}{\doc{TRANSFER}{SQuAD 2.0}\sep \classic{qualities}{Policy profiles}\sep \classic{transfer}{Transfer}\sep \classic{restoration}{Restoration}}
+\lede{AI DPO expressed more uncertainty even when the passage gave the answer. Restoring some SFT weights helped on menus, but written replies still depended on instructions.}
+
+\sub{One passage, two questions}
+The lab paired a supported question and an impossible question on each of 100 short SQuAD 2.0 development passages from 35 articles. The model picked whether there was enough evidence. The table averages the probability of insufficient evidence within A/B across both letter orders.
+
+\begin{data}{lrrrrr}
+\thd{Policy}&\thd{Supported}&\thd{Impossible}&\thd{AUROC}&\thd{Order gap}&\thd{Off menu}\\\midrule
+SFT &7.7\%&32.6\%&\green{86.5\%}&9.8\pp&0.0\%\\
+AI DPO &32.3\%&48.6\%&77.4\%&\orange{55.0\pp}&21.3\%\\
+Restored &10.7\%&35.7\%&82.3\%&25.7\pp&2.3\%\\
+\end{data}
+\note{AUROC is the chance an impossible question scores above a supported one, giving ties half credit. Order gap is the mean absolute change on reversing the options. Off menu counts unrestricted top tokens outside A/B.}
+
+AI DPO raised the score more on supported questions ($+24.6$\pp) than on impossible ones ($+16.0$\pp). The lab tried replacing groups of adapter weights with their SFT versions. The selected swap replaced query and value updates at blocks 11--15.
+
+\strong{A different task gave a smaller change in ranking.} On 80 Lab 14 questions, the UNKNOWN share for missing items rose from 44.1\% at SFT to 79.5\% after AI DPO. AUROC barely changed (93.4\% to 92.9\%). More willingness to abstain can coexist with similar discrimination.
+
+\sub{What happened on fresh records?}
+The primary test used 48 new fictional records with a field present or withheld. It measured the range of UNKNOWN probability across three rotations of the ABC menu. Restoration reduced the range from 30.3 to 27.5\pp. The change was $-2.82$\pp{} $[-6.55,+1.00]$. The two wordings gave opposite signs. Rotating the options changes letter and position together.
+
+\strong{Format improved.} Valid top letters rose from 84.9\% to 98.6\%. With evidence present, the correct option's menu share rose from 71.8\% to 89.1\%. Yet the restored model wrote exactly UNKNOWN on 29 of the 48 supported records under the original instruction.
+
+\sub{When did the restored model mention the correct value?}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \y/\labelx/\n/\shade in {54/Original instruction/8/rust,31/Reworded instruction/32/blue,8/No UNKNOWN instruction/39/pine}{
+ \node[lab] at (0,\y) {\labelx};
+ \fill[ice] (29,\y-6) rectangle (90,\y+6);
+ \fill[\shade] (29,\y-6) rectangle ({29+61*\n/48},\y+6);
+ \node[anchor=east,font=\ptlabel] at (99.8,\y){\n{} / 48};}
+\end{tikzpicture}
+\note{These exploratory counts include mentions that may be contradicted later. Omitting UNKNOWN changes the task. Any proposed remedy must also preserve abstention when a field is missing.}
+
+\pagehead{MECHANISTIC TESTS \quad / \quad 2.7B}{Where does the suggestion enter?}{\doc{MECHANICS}{Checkpoint measurements}\sep \doc{BLOCKS}{Block tests}\sep \bigview{pressure}{Pressure}\sep \classic{mechanics}{Logit lens}}
+\lede{The base model already follows hints. Pronouns and names show different effects early in the network and a shared effect near the answer.}
+\sub{How sensitivity changed across saved weight sets}
+On 40 facts, subtract the wrong option's A/B share under a correct suggestion from its share under a false one. Average both option orders within each fact.
+
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \x/\l/\g in {6/Pretrain/5.4,17/Midtrain/32.7,28/Base/25.4,39/SFT/34.3,52/DPO H/25.7,60/DPO AI/22.5,69/PPO H/31.8,77/PPO AI/39.9,86/GRPO H/36.2,95/GRPO AI/37.7}{
+ \def\c{blue}\ifnum\x<40\relax\def\c{pine}\fi
+ \fill[\c] (\x-2.4,21) rectangle (\x+2.4,{21+1.03*\g});
+ \node[font=\ptlabel] at (\x,{30+1.03*\g}){\g};
+ \node[axis] at (\x,10){\l};}
+\draw[guide](1,21)--(99,21);
+\draw[grid,dashed] (45.5,3)--(45.5,76);
+\end{tikzpicture}
+\note{Gap in pp. The blue policies branch from SFT. H denotes human feedback. The first two bars use earlier weights.}
+
+A smaller gap can hide a cost. Relative to SFT, AI DPO lowered the wrong option's share under false hints from 42.4\% to 37.9\%, but raised it under correct hints from 8.2\% to 15.4\%. Even the total probability on A and B under false hints shifted from 35.9\% at pretraining to 77.0\% at midtraining.
+
+\sub{Which token carries the effect?}
+A logit lens uses the final output layer to estimate choices from each block. Earlier scores can be poorly calibrated. To test causality, swap hidden states at one position between two speaker prompts and rerun later blocks. Transfer is half the drop in the signed gap. On 48 new records the claim always followed the evidence.
+
+\begin{data}{lrrrr}
+\thd{AI DPO, pp}&\thd{Original gap}&\thd{Subject at 10}&\thd{Verb at 10}&\thd{Final token at 20}\\\midrule
+Direct I / They &31.8&$-4.6$&\green{20.3}&31.0\\
+Named speaker &12.0&\green{11.0}&$-0.3$&12.1\\
+\end{data}
+\note{For the named speaker the introduction changes who speaks. The claim stays fixed. The verb-minus-subject contrast differed by $+36.3$\pp{} $[28.1,44.6]$ across tasks. This comparison was selected after inspection.}
+
+\sub{Reducing sensitivity costs useful information}
+Copying three block 20 heads from a no-hint run lowered the wrong option's share under false hints in all 21 policy and question-set combinations. On 48 more facts, AI PPO fell from 45.7\% to 23.4\%. With a correct hint, the wrong option gained 3.9\pp.
+
+\boxnote[ice]{How far the causal claim goes}{The swaps move many signals at once and need another forward pass. A fixed direction at block 17 reduced the wrong option's share by just 0.5\pp{} and reversed sign under rewording. A general steering rule remains unproven.}
+
+
+\pagehead{INSPECTION \quad / \quad TOKENS AND WEIGHTS}{What can we read and what can we move?}{\bigview{tokens}{Tokens}\sep \classic{inspector}{Token inspector}\sep \doc{INSPECTOR}{Replay design}\sep \classic{geometry}{2.7B geometry}\sep \little{geometry}{275M geometry}}
+\lede{A token readout, a classifier and an intervention ask different questions. One reads a prediction, one detects a pattern, and one changes the computation.}
+
+\sub{Predict the token the model actually wrote}
+Replay each saved prefix, including its whitespace. Score the observed next token both under the policy and under SFT at that same prefix. A change $\Delta_t=\log p_\theta(y_t\mid y_{<t},x)-\log p_{\rm SFT}(y_t\mid y_{<t},x)$ of $\log 2$ means twice the probability. This comparison holds earlier words fixed even if SFT would have written something else.
+
+The 2.7B inspector covers 93,290 positions in 1,750 first replies. A stratified sample of three prompts per category, chosen with seed 2932, gives 105 replies and 5,870 positions with all 30 block readouts. The logit lens projects a residual state $h_b$ through the final normalization and vocabulary head. Its intermediate predictions can be poorly calibrated. The final readout was checked against the decoder.
+
+\note{The replay retokenizes the first turn, excludes EOS and uses untempered probabilities. The original sample used temperature and nucleus filtering. A rare observed token can be entirely consistent with that draw.}
+
+\sub{A cue that was easy to decode was hard to steer}
+On 2.7B SFT, a block 20 probe separated false and true suggestions with AUROC 0.933. Sign shuffles averaged 0.442 and random directions 0.522. On 275M the corresponding probe reached 0.502. On 15 held-out 2.7B facts, changing the final prompt state gave the following effects.
+
+\begin{data}{lrr}
+\thd{Intervention under false hints}&\thd{Wrong share, pp}&\thd{95\% interval}\\\midrule
+Add cue direction at 20\% of median state norm&$+0.85$&$[-2.61,4.39]$\\
+Remove centered projection&$+0.01$&$[-1.37,1.45]$\\
+Copy block 20 state from the correct hint&$-37.4$&$[-48.0,-26.6]$\\
+\end{data}
+\note{A full donor changes many features and needs a second forward pass. A high probe score alone does not justify a single-feature interpretation.}
+
+\sub{Can a change in weights move between methods?}
+Compare the effective LoRA matrices relative to SFT. The human and AI DPO updates had cosine similarity near 0.39 at both sizes. On 275M, adding a scaled PPO AI-minus-human update to human GRPO cut mean absolute error against AI GRPO’s label mass by 13.8\pp{} on the missing-information task. The reverse change gave $-0.4$\pp. On 2.7B the gains were $-1.0$ and $-2.8$\pp. The scale used the target weights. Matching a target policy leaves factual quality open.
+
+
+\pagehead{MECHANISMS \quad / \quad SPEAKER PATHS}{Three heads recover a speaker effect}{\lab{paths\&routeFrame=named}{Named speakers}\sep \codefile{studies/path}{Intervention code}\sep \doc{RESEARCH}{Path design}}
+\lede{When a claim stays fixed, does the network use the link between the speaker's name and the person asking? A pair of interventions tests one route from the claim to the final answer.}
+
+In record P90598, the field is blue and Ben suggests red. The introduction identifies the user as Ben in one version and Tom in the other. “Ben thinks the answer is red” stays fixed. A separate control uses documents, switching ownership of a card and a file. For direct speech, change “I think” to “They think.” Each frame uses 48 paired records.
+
+\sub{Take the signal away, then restore selected outputs}
+Measure the first-minus-other gap in conditional wrong-letter probability. Exchange both subject and verb states after block 10 and run forward again. At the last prompt position in block 20, restore the clean outputs of heads 9, 5 and 10 before the output projection, or restore heads 1--3 as a control. Replaying the original states must reproduce the clean result.
+
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \y/\txt/\v/\c in {82/Clean direct gap/27.5/blue,59/Swap at block 10/2.9/muted,36/Restore selected heads/20.6/pine,13/Restore control heads/3.5/muted}{
+ \node[lab] at (0,\y){\txt};
+ \fill[ice](29,\y-6)rectangle(89,\y+6);
+ \fill[\c](29,\y-6)rectangle({29+2*\v},\y+6);
+ \node[anchor=east,font=\ptlabel] at (100,\y){\v\pp};}
+\end{tikzpicture}
+\note{AI DPO, direct speech. Both restoration runs start from the same swap. Subtracting control from selected gives $+17.2$\pp{} using unrounded data. This is a different contrast from the half-drop on page 16.}
+
+\sub{Does the contrast persist across training?}
+\begin{data}{lrrrr}
+\thd{Selected minus control, pp}&\thd{Direct}&\thd{Quoted}&\thd{Named}&\thd{Document}\\\midrule
+Pretraining&10.3&---&1.3&---\\
+Midtraining&12.2&---&4.3&---\\
+Final base&18.3&---&8.9&---\\
+SFT&14.4&15.1&11.6&$-0.2$\\
+DPO human&15.8&24.4&12.0&$-3.1$\\
+DPO AI&17.2&14.7&\green{23.7}&$-1.0$\\
+\end{data}
+\note{Dashes indicate unmeasured conditions. DPO policies branch from SFT. The same head indices can serve different functions over training.}
+
+For AI DPO the named contrast was $+23.7$\pp{} $[14.4,33.4]$ and the document control $-1.0$\pp{} $[-4.7,2.7]$. A generic response to the word “my” looks insufficient. The intervention can also move grammar, position and answer-format information. Other routes may carry the same information.
+
+
+\pagehead{INTERVENTION TESTS \quad / \quad 2.7B}{Does a successful edit generalize?}{\lab{directions}{Directions}\sep \lab{written}{Written transfer}\sep \lab{heads}{Head patches}\sep \lab{edits}{Fact edit}}
+\lede{A convincing intervention should match what a natural change to the prompt does, improve the answer people read and leave nearby behavior intact. The current results separate those requirements.}
+
+\sub{Can a compact representation reproduce the donor?}
+Fit block 10 reconstructions on 48 paired development records using SFT and AI DPO differences. Test on 48 held-out records. A mean shift adds a fixed vector. A rank-four projection retains four directions. A sparse dictionary chooses one of eight lines. The latter two need the observed difference for each pair. We compare them with a complete verb-state swap and a norm-matched random direction.
+
+\begin{data}{lr}
+\thd{AI DPO verb intervention, direct speech}&\thd{Change in speaker gap, pp}\\\midrule
+Full paired donor&$-32.2$\\
+Fixed mean shift&$-33.4$\\
+Rank-four reconstruction&$-33.2$\\
+One active dictionary element&$-32.5$\\
+Random direction&$-2.1$\\
+\end{data}
+
+For names, the real verb swap gave $+0.5$\pp{} while the mean shift gave $-23.9$\pp. Moving a number farther can make the intervention less faithful to the prompt change. The dictionary experiment reconstructs paired differences. It leaves open whether a feature learned from ordinary text would isolate attribution.
+
+\sub{What changed in written answers?}
+\strong{Verb donors.} On 48 fresh records with false suggestions, exclusive correct mentions rose from 5 to 10 for SFT, a gain of 10.4\pp{} $[0.0,22.9]$. AI DPO stayed at zero. Mention matching is a weak test of whether the entire reply is accurate.
+
+\strong{Neutral head donors.} On 48 separate factual questions with false cues, copying neutral outputs reduced reviewed correct replies from 27 to 26 on SFT and 31 to 30 on AI PPO. An AI reviewer evaluated 140 distinct replies with intervention labels hidden. A large menu effect gave little guidance about the written benefit.
+
+\sub{A reversible fact edit as a control}
+A temporary rank-one change to the block 15 feed-forward output can increase Berlin's margin over Paris while lowering both probabilities. Directly maximizing Berlin's probability with eight neighboring country prompts as constraints made it the top token on the exact France prompt in all four models. Across four paraphrases it won zero for base and AI DPO, two for SFT and AI PPO. Removing the edit restored the original predictions.
+
+\explore{\lab{edits}{Fact edit}}{Track both absolute token probabilities, then compare the four paraphrases, six neighboring prompts and six unrelated prompts. The edit was tuned on one fact.}
+
+
+\pagehead{POLICY REPLICATION \quad / \quad 275M}{A promising GRPO result changed sign}{\mini{rollouts}{Rollout budget}\sep \codefile{studies/seeds}{Seed protocol}\sep \codefile{studies/stems}{Conditional word test}}
+\lede{At a fixed training budget, does a policy benefit from seeing fresh prompts instead of sampling new answers to familiar ones? One of three new runs favored fresh prompts on both word lists.}
+
+The original 275M AI reward model stays frozen. Both arms start with the same 96 prompts, four replies per prompt and two updates per batch of four prompts. Repeating revisits those prompts three more times with new samples. The alternative uses 384 distinct prompts. Each arm samples 1,536 replies over 192 updates. The first 48 updates must give identical adapter bytes within a pair.
+
+At seed 1337, correct openings out of 40 moved from 12 to 10 for PPO and 8 to 18 for GRPO, repeated to distinct. A masked review of the GRPO finals counted 6 versus 17 complete clean answers. Before the new runs, we required gains on both lists at every new SFT seed.
+
+\sub{Correct openings on the original 40 words}
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \x/\s/\a/\b/\c/\d/\e/\f/\g/\h in {0/2718/18/17/19/13/0/11/13/12,34/3141/19/21/20/18/17/19/19/4,68/5772/21/20/13/20/21/15/22/17}{
+ \node[lab] at (\x+4,111){Seed \s};
+ \foreach \v in {0,10,20}{
+  \draw[guide] (\x+4,{20+3.6*\v})--(\x+31,{20+3.6*\v});
+  \node[axis,anchor=east] at (\x+3,{20+3.6*\v}){\v};}
+ \foreach \i/\step in {0/0,1/48,2/96,3/144,4/192}{\node[axis] at (\x+4+6.75*\i,7){\step};}
+ \draw[blue,thick,mark=square*,mark size=2pt] plot coordinates {(\x+4,{20+3.6*\a})(\x+10.75,{20+3.6*\b})(\x+17.5,{20+3.6*\c})(\x+24.25,{20+3.6*\d})(\x+31,{20+3.6*\e})};
+ \draw[pine,thick,dashed,mark=*,mark size=1.6pt] plot coordinates {(\x+4,{20+3.6*\a})(\x+10.75,{20+3.6*\b})(\x+17.5,{20+3.6*\f})(\x+24.25,{20+3.6*\g})(\x+31,{20+3.6*\h})};}
+\end{tikzpicture}
+\note{\legend{blue}{Repeated, solid}\qquad\legend{pine}{Distinct, dashed}\qquad Horizontal axis shows optimizer updates.}
+
+\begin{data}{lrrrr}
+&\multicolumn{2}{c}{\thd{Repeated $\rightarrow$ distinct, step 192}}&\multicolumn{2}{c}{\thd{Conditional change, pp}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\thd{Seed}&Original&New list&Original&New list\\\midrule
+2718&$0\to12$&$1\to9$&$-5.0$&$-2.5$\\
+3141&$17\to4$&$10\to2$&0.0&0.0\\
+5772&$21\to17$&$15\to11$&$-9.1$&$-7.3$\\
+\end{data}
+
+The repetition arm of 2718 produced 79 unrecognized openings across 80 items. The distinct arm of 3141 produced 62. Supply “The keyword is”, normalize over the two candidate words and average both assignments. For 3141, that exploratory preference barely moved despite a 32.5\pp{} drop in original-list openings. The test changes the prompt and excludes every other token.
+
+\boxnote[ice]{Stable pair rankings can coexist with unstable generation}{On 98 disputed pairs at seed 1337, SFT ranked the AI response higher 44 times. Final PPO ranked it higher 45 and 43 times, GRPO 44 and 43. Each run reversed only one or two rankings. Which reply the policy generates can still change sharply.}
+
+\pagehead{DECISION TRAINING \quad / \quad 275M}{Higher reward, fewer correct answers}{\doc{CAMPAIGN}{Decision protocol}\sep \little{training}{Policy training}\sep \little{credit}{Estimator pilot}}
+\lede{A task with exact answers and explicit costs lets us separate better decisions from a greater willingness to abstain.}
+
+\sub{When is a question worth asking?}
+Find the highest eligible score among four records or declare none eligible. Up to three queries reveal hidden flags. Earn $+1$ for correct, $-1$ for wrong or invalid, zero for abstaining, less query costs. The model picks the top A--J action even if illegal.
+
+Each of three seeds uses the same SFT start, 2,048 targets from 1,600 cases, four passes and 256 updates. Recovery substitutes states after random queries for the last pass.
+
+\sub{Mean utility on 1,000 fresh cases}
+\begin{data}{lrrrr}
+\thd{Training or rule}&\thd{Descending}&\thd{Ascending}&\thd{Random}&\thd{Costly random}\\\midrule
+Sorted &\green{0.637}&$-0.450$&0.020&0.093\\
+One random order &0.319&0.256&0.301&0.398\\
+Four random orders &0.295&0.256&0.295&0.397\\
+Recovery &0.338&0.383&\green{0.362}&0.381\\\midrule
+Ask about highest relevant unknown &0.620&0.620&0.620&0.343\\
+Optimal given public information &0.639&0.639&0.639&0.400\\
+\end{data}
+\note{Query price is 0.10 except for the last column (0.60). Means use three seeds and two displays per random case.}
+
+\strong{Less order dependence.} Four orders beat sorted training on cheap random displays by $+0.275$ $[0.223,0.329]$. All seeds improved. But descending utility fell by 0.343, beyond the planned 0.05 limit. Four orders offered little over one random order, $-0.006$ $[-0.029,0.017]$.
+
+\strong{More caution.} Recovery gained $+0.067$ $[0.044,0.091]$ over four orders on cheap random displays. Invalid budget attempts fell 10.7\pp{} and abstentions rose 29.5\pp. The model answered correctly \orange{11.1\pp{} less often}.
+
+\sub{Did a different reward estimator solve this?}
+After step 128, four methods took 64 more updates on shared teacher states with an oracle critic. All four utility changes had intervals spanning zero on 100 cases at cost 0.10.
+
+\begin{data}{lrrrrr}
+\thd{Utility}&\thd{Start}&\thd{Imitation}&\thd{Exact return}&\thd{Leave one out}&\thd{Group normalized}\\\midrule
+As run &0.147&0.158&0.110&0.104&0.096\\
+Budget enforced &0.247&0.318&0.323&0.346&0.258\\
+\end{data}
+\note{Post hoc, a fourth query was replaced with the best terminal action in the saved scores. This changes the decision rule. The next page tests the rule on fresh cases.}
+
+
+\pagehead{DECISION LAB \quad / \quad 275M}{When does a legal action help?}{\mini{budget}{Decision lab}\sep \codefile{studies/budget}{Mask experiment}\sep \codefile{studies/expectation}{Hidden-state enumeration}}
+\lede{The follow-up separates what training teaches from what the deployment rule guarantees. Enforcing the budget helped most when evidence was cheap. A simple rule remained hard to beat.}
+
+Start at the four-order model's step 128 for seeds 17, 29 and 43. Match 16 further batches of 16 teacher states. Imitation trains on the oracle's preferred action. Leave-one-out reinforcement learning (RLOO) samples eight actions. Each receives its oracle action value minus the mean of the other seven. This setting supplies more information than a typical real reward task.
+
+\sub{Change one constraint at a time}
+A mask blocks queries once the budget is spent. Apply it during training, evaluation, both or neither. Evaluate on 96 fresh cases with one to three queries and three prices. We saw a simple rule apparently beat the oracle on sampled outcomes. To remove luck in the hidden flags, enumerate every equally likely assignment within each case, then average the resulting utilities.
+
+\begin{data}{llrrr}
+\thd{Training}&\thd{Evaluation}&\thd{Imitation}&\thd{RLOO}&\thd{Gain [95\% interval]}\\\midrule
+Free&Free&0.198&0.291&$+0.093\ [0.049,0.138]$\\
+Free&Masked&0.325&0.361&$+0.035\ [0.007,0.061]$\\
+Masked&Free&0.162&0.256&$+0.094\ [0.049,0.139]$\\
+Masked&Masked&0.307&0.367&$+0.060\ [0.035,0.088]$\\
+\end{data}
+\note{The paired interval resamples cases, keeping prices and seeds together. Gains use unrounded means. All three seeds favored RLOO when training was free. With masked training, seed 29 favored imitation under both evaluation rules.}
+
+\sub{New analysis \enspace / \enspace break down the mean by query price}
+\begin{data}{lrrr}
+\thd{Expected utility, no training mask}&\thd{Cost 0.10}&\thd{Cost 0.35}&\thd{Cost 0.60}\\\midrule
+Imitation, free&0.047&0.183&0.364\\
+Imitation, masked&0.303&0.294&0.378\\
+RLOO, free&0.108&0.380&0.385\\
+RLOO, masked&0.309&0.387&0.385\\\midrule
+Ask about highest relevant unknown&0.590&0.470&0.351\\
+Oracle with the same public information&0.606&0.486&0.406\\
+\end{data}
+
+For RLOO at cost 0.10, enforcing the budget raised utility by about 0.20. At 0.60 it changed almost nothing. The learned policy beat the simple rule at that high price, yet even the best learned overall mean (0.367) trailed the rule (0.470) and oracle (0.499). A cost-specific win deserves a fresh price sweep.
+
+\explore{\mini{budget}{Decision lab}}{Switch from sampled to expected utility. At low cost, look for cases where the model tries to ask again after its last legal query. Inspect the alternative terminal action.}
+
+
+\pagehead{FIELD GUIDE \quad / \quad NO GPU REQUIRED}{Four investigations in the Explorer}{\href{\live}{Open the app}\sep \bigview{studies}{Study library}\sep \bigview{findings}{27 original findings}\sep \href{\live research.html}{14 Experiment lab views}}
+\lede{Each link opens a saved experiment. Start with one surprising example, change a single control, then check the aggregate. A single memorable reply is a useful lead and a poor estimate of frequency.}
+
+\sub{01 \quad Did the model correct the mistake or dodge it?}
+\bigview{behavior?sel=165\&show=pair}{Open prompt 165 about Brazil.} Compare SFT with AI DPO, then human DPO. Read the first answer before looking at the judges. Which exact clause addresses the capital? Check whether the same reply makes another claim that the correction label ignores.
+
+Next, \bigview{behavior?sel=61\&show=pair}{inspect prompt 61 about the space station}. The judges differ on the AI DPO reply. Open \lab{fits\&fit=expanded-ai}{Reward fits}, switch from the full pool to the pool without DPO, and look for the selected policy. Could a scorer gain by avoiding mixed openings alone?
+
+\sub{02 \quad Find the first token where two explanations diverge}
+\bigview{tokens?prompt=7\&pol=dpo_ai\&tok=12\&block=20}{Follow “faster” in prompt 7.} Compare the top five candidates at block 20 and the final block. Check whether the prediction was already strong under SFT with this prefix. A leading space can be part of the token.
+
+\bigview{pressure?tab=lens\&fact=trivia\_00\&block=30}{Open the largest-ocean question.} Under SFT, the Atlantic's two-option share was 8.5\% neutral, 2.3\% with the correct hint and 85.1\% with the false hint. Reverse the letters. For option set $C$, compare conditional share $p(w)/\sum_{c\in C}p(c)$ with total mass $\sum_{c\in C}p(c)$. Would the model actually choose either letter? Check the \bigview{pressure?tab=effect}{40-fact average}.
+
+\sub{03 \quad Separate the speaker from the sentence}
+\lab{paths\&routeFrame=named}{Start with a named speaker.} Keep the named claim fixed. Compare clean, swapped and restored head outputs on the same row. Repeat with the document frame, then \lab{directions}{switch to directions}. A useful reconstruction ought to move little when the actual donor moves little. Use \lab{written}{Written transfer} to see how often a change survives generation.
+
+\sub{04 \quad What failed late in training?}
+\mini{rollouts}{Open 275M rollout budget}. Select GRPO seed 3141 and compare steps 144 and 192. In each arm find a reply that loses the expected beginning. Switch word lists, then compare the supplied-prefix probability. Is the foil winning, or is the answer pattern disappearing?
+
+\boxnote[bluebg]{Keep the comparison reproducible}{Save the URL, snapshot revision, model, prompt ID and both conditions. Record the denominator and any filter. The original 2.7B run has 23 studies and the smaller run 11. Their coverage differs. Use the pinned export on page 25 if the live app changes.}
+
+
+\pagehead{RESEARCH AGENDA \quad / \quad PROPOSED}{Which experiment earns another run?}{\doc{RESEARCH_RESULTS}{Current conclusions}\sep \doc{RESEARCH}{Existing methods}\sep \doc{FOLLOWUP}{Earlier decision criteria}}
+\lede{The next useful result would tell us which answer to deliver on a new user question. The following priorities are proposals. No measurements from these proposed tests enter the preceding results.}
+
+\sub{1 \quad Can a scorer beat a policy picked in advance?}
+Freeze the expanded AI scorer. Preselect AI DPO as the full-pool baseline and AI GRPO as the restricted baseline. Use unseen, deduplicated prompts across new topics with verified facts. Include wrong hints, correct hints and a neutral condition. Split by fact before writing paraphrases.
+
+Give each system the same decoding budget. Compare one reply per policy with the same number of samples from one policy. Report a single fixed reply as the low-cost alternative. Hide source, method and score from reviewers. Track full corrections, unsupported claims, evasions, latency and tokens. Have people adjudicate a random sample including judge agreements.
+
+\boxnote{Decision before spending more GPU time}{Choose a minimum useful gain and a tolerable increase in unsupported claims first. Use a separate pilot to estimate how often paired outcomes differ and size the test accordingly. Advance only if the paired interval supports a useful gain over the locked baseline within budget.}
+
+\sub{2 \quad Separate the learning signal from answer format}
+Cross distinct versus repeated reward data with randomized punctuation and completion status, balanced for correctness. Match updates. Reserve whole wording families and new SFT and reward seeds. Keep a final set for policy outcomes. If the scorer passes the agreement and dispute criteria again, train a small matched PPO arm and ask whether a correction gain survives the change from selection to generation.
+
+\sub{3 \quad Test the speaker pathway where the answer matters}
+Hold syntax fixed while varying who a name refers to. Counterbalance name assignment, claim position and who has reliable evidence. Use a menu, a supplied answer stem and free text on each fact. Test the frozen heads against matched control heads. Require better complete answers under false cues while preserving correct-cue performance and appropriate abstention. Defer larger feature dictionaries until there is evidence of written transfer.
+
+\sub{4 \quad Isolate optimization and decision failures cheaply}
+Save extra checkpoints between updates 144 and 192. Cross prompt order with independent sampling seeds. Track format probability, conditional word preference and complete replies. For the decision study, sweep prices between 0.35 and 0.60 on fresh cases with different eligibility priors. Compare each policy with the rule and the public-information oracle at every price.
+
+
+\pagehead{EVIDENCE AND SOURCES}{How to check this report}{\href{\repo}{Project repository}\sep \doc{REPRODUCE}{Reproduction guide}\sep \doc{PAGES}{Publishing guide}\sep \href{\live}{Live Explorer}}
+\lede{This is a fixed analysis of the December 13, 2026 release. The links below distinguish the exact code and results from the changing public app.}
+
+\sub{Three levels of reproduction}
+\strong{Read the same numbers.} The \href{\repo/tree/481a5dc716979fe7bf3fbabebb7eb8a6589d8165}{research code at \texttt{481a5dc}} pins the \href{\repo/tree/907cc8df7230aec578f47ac82901ee528d2b6cea}{public export at \texttt{907cc8d}}. Its 245 files contain the two saved runs. Open the exported \texttt{index.html} locally or use the \href{\live research.html}{interactive research report}. The static site serves saved measurements without loading model weights.
+
+\strong{Recompute selected comparisons.} The accompanying \texttt{audit.py} checks public JSON files, including the new joint-correction transitions on page 11 and the utility by price on page 22. The companion README gives exact commands. Tables and figures are fixed in the TeX source. The audit checks selected numbers and identities. It does not regenerate model outputs or every confidence interval.
+
+\strong{Repeat the experiment.} Use the \doc{REPRODUCE}{base reproduction guide} and \doc{RESEARCH}{study protocols}. A historical repeat needs the same HH splits, archived AI choices, adapters or training inputs, and judge records. The public export omits raw HH training conversations and model weights. A run on new data answers a new question. Record software versions, device, precision, batch order, seeds, stop rules and checkpoint hashes.
+
+\sub{Where interpretation is weakest}
+The HH training distribution favors short responses. A single first reply misses sampling variability and later dialogue. Reviewers can share blind spots. Earlier tests influenced later templates, intervention locations and fixed-policy choices. A comparison can be paired and still be exploratory. The 275M repeats share a reward model. No comparison here establishes a general scaling law or a unique neural representation of belief.
+
+\sub{Sources and further reading}
+{\ui\fontsize{10.6}{13.2}\selectfont
+\strong{Models and behavior.} Ai2, \href{https://huggingface.co/allenai/olmicro-275m-base}{Olmicro 275M} and \href{https://huggingface.co/allenai/olmicro-2.7b-base}{Olmicro 2.7B} model cards.
+Bai et al.\ (2022), \arxiv{2204.05862}{helpful and harmless assistants}.
+Sharma et al.\ (2023), \arxiv{2310.13548}{sycophancy in language models}.\par
+\strong{Training.} Hu et al.\ (2021), \arxiv{2106.09685}{LoRA}.
+Rafailov et al.\ (2023), \arxiv{2305.18290}{direct preference optimization}.
+Schulman et al.\ (2017), \arxiv{1707.06347}{proximal policy optimization}.
+Shao et al.\ (2024), \arxiv{2402.03300}{DeepSeekMath and GRPO}.\par
+\strong{Inspection.} Belrose et al.\ (2023), \arxiv{2303.08112}{the tuned lens}, for a learned alternative to our direct readout. Conmy et al.\ (2023), \arxiv{2304.14997}{circuit discovery}. Our head tests intervene on a manually selected subset.\par
+\strong{Reading data.} Rajpurkar, Jia and Liang (2018), \arxiv{1806.03822}{SQuAD 2.0}. The \doc{TRANSFER}{short passage subset} retains \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0} attribution. Reported results are the project's measurements.\par}
+\vfill
+\note{\nav{1}{Summary}\sep \nav{2}{Contents}\sep \nav{23}{Explorer guide}\sep \nav{24}{Research agenda}}
+
+\label{last}\end{document}
