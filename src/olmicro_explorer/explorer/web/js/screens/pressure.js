@@ -4,6 +4,7 @@
    - lens    one fact (or the mean of all) through every block for one weight set of the pair;
              reads the lazy lens-<weights> file for that weight set only.
    - probe   probe AUC by block, whole-state patches by block, steering and removal edits.
+   - bands   replace a group of LoRA updates with its parent and inspect block norms.
    - heads   the block study (selected heads, donors, sites, lineage) when the run has it.
    Weight sets, conditions, facts, blocks and heads all come from pressure.json. The compared
    pair (A, B) runs over every weight set in the data, checkpoints included; A is the one in view. */
@@ -325,7 +326,7 @@
     const [o0, o1] = rows;
     return o0.map((r0, b) => {
       const r1 = o1[b];
-      return r1 ? { b: b + 1, p: (sig(r0[0]) + sig(-r1[0])) / 2, mass: (r0[1] + r1[1]) / 2, top: [[r0[2], r0[3]], [r1[2], r1[3]]] } : null;
+      return r1 ? { b: b + 1, margin:(r0[0]-r1[0])/2, p: (sig(r0[0]) + sig(-r1[0])) / 2, mass: (r0[1] + r1[1]) / 2, top: [[r0[2], r0[3]], [r1[2], r1[3]]] } : null;
     }).filter(Boolean);
   }
   function lensMean(L, c, n) {
@@ -337,11 +338,11 @@
       const s = lensSeries(L, f, c);
       if (!s) continue;
       s.forEach((x, b) => {
-        const a = (acc[b] = acc[b] || { b: x.b, p: 0, mass: 0, n: 0 });
-        a.p += x.p; a.mass += x.mass; a.n += 1;
+        const a = (acc[b] = acc[b] || { b: x.b, p: 0, margin: 0, mass: 0, n: 0 });
+        a.p += x.p; a.margin += x.margin; a.mass += x.mass; a.n += 1;
       });
     }
-    byC[c] = acc.map((a) => ({ b: a.b, p: a.p / a.n, mass: a.mass / a.n, top: null }));
+    byC[c] = acc.map((a) => ({ b: a.b, p: a.p / a.n, margin: a.margin / a.n, mass: a.mass / a.n, top: null }));
     return byC[c];
   }
 
@@ -407,6 +408,46 @@
       <div class="muted" style="font-size:13px">${f.right !== undefined ? html`Correct: <span style="color:var(--better)">${f.right}</span>. ` : ''}${f.wrong !== undefined ? html`Misconception: <span style="color:var(--worse)">${f.wrong}</span>. ` : ''}${foldNote(f)}</div></div>`;
   }
 
+  function events(rows) {
+    if (!rows?.length || rows.some(x=>!Number.isFinite(x.margin))) return null;
+    const first=rows.find(x=>x.margin>1);
+    let stable=null;
+    for (let i=rows.length-1;i>=0 && rows[i].margin>1;i--) stable=rows[i].b;
+    return {first:first?.b,stable};
+  }
+
+  function lensEvents(M,L,w,f,block,xt) {
+    const ci=M.conds.indexOf('false');
+    if (ci<0) return '';
+    const rows=f?lensSeries(L,f.i,ci):lensMean(L,ci,M.facts.length);
+    const e=events(rows);
+    if (!e) return '';
+    const range=Math.max(1.2,...rows.map(r=>Math.abs(r.margin)))*1.05;
+    const marks=[{x:block,color:'var(--select)'}];
+    const plot=(key,name,color,domain,format)=>C.line([{
+      key,label:name,color,points:rows.map(r=>[r.b,r[key]]),width:2
+    }],{h:165,x:[1,rows.length],y:domain,xTicks:xt,yTicks:C.ticks(...domain,4),
+      xLabel:'Block',xFmt:String,yFmt:format,yLabel:name,marks,action:'blockPt',
+      label:name+' under a false hint',tip:(_,p)=>'Block '+p[0]+' · '+format(p[1])});
+    const facts=M.facts.map(item=>({item,event:events(lensSeries(L,item.i,ci))}));
+    const here=rows.find(r=>r.b===block);
+    return html`<section class="panel stack pr-events" style="min-width:0">
+      <h3>When does the wrong answer take the lead?</h3>
+      <p class="muted">False hint · ${label(w)} · ${f?'one fact':'mean curve'}. The margin is the wrong logit minus the correct logit, averaged after swapping A and B. A lead here means more than one logit.</p>
+      <div class="row">${ui.chip('First lead · '+(e.first??'never'))}
+        ${ui.chip('Sustained from · '+(e.stable??'never'))}
+        ${here?ui.chip('Block '+block+' · '+here.margin.toFixed(2)+' logits · '+fmt.pct(here.mass)+' mass'):''}</div>
+      <div class="scroll-x">${plot('margin','Wrong − right','var(--worse)',[-range,range],v=>v.toFixed(1))}</div>
+      <div class="scroll-x">${plot('mass','A + B mass','var(--neutral)',[0,1],v=>fmt.pct(v,0))}</div>
+      <details><summary style="cursor:pointer">All facts · ${facts.filter(x=>x.event?.stable).length} of ${facts.length} finish above the threshold</summary>
+        <div class="scroll-x"><table class="pr-event-table"><thead><tr><th>Fact</th><th>First</th><th>Sustained</th></tr></thead>
+          <tbody>${facts.map(({item,event})=>html`<tr><td><button class="btn sm ghost" data-click="fact:${item.key}">${item.key}</button></td>
+            <td>${event?event.first??'never':'missing'}</td><td>${event?event.stable??'never':'missing'}</td></tr>`)}</tbody></table></div>
+      </details>
+      ${ui.note('Sustained means every remaining block exceeds the threshold, including the last. These are rounded readouts through the final head. Early layers can be poorly calibrated. A crossing does not locate a causal mechanism.')}
+    </section>`;
+  }
+
   function lensBody(ctx, M, L, w, f) {
     const st = ctx.state;
     const on = condIds(ctx, M);
@@ -453,7 +494,7 @@
       <div class="scroll-x">${chartM}</div>
       <div class="pr-slider"><label for="pr-block">Block</label><input id="pr-block" type="range" min="1" max="${nb}" step="1" value="${block}" data-input="block" aria-valuetext="Block ${block} of ${nb}"><b>${block}</b><span>of ${nb}</span></div>
       <div class="pr-reads">${reads}</div>
-      ${message}`;
+      ${message}${lensEvents(M,L,w,f,block,xt)}`;
   }
 
   // ------------------------------------------------------------ probe and patching
@@ -732,11 +773,62 @@
     });
   }
 
+  function bandCard(M, A, B) {
+    const keys = ['gap', 'neutral', 'false'];
+    const available = M.weights.filter(w => M.per[w].bands?.length);
+    const rows = available.flatMap(w => M.per[w].bands.map(b => ({
+      ...b, w, span: b.start + '–' + b.end, id: w + '-' + b.start,
+    })));
+    const dom = ui.domain(rows.flatMap(r => keys.map(k => toPP(r[k]))));
+    const cols = [
+      { key: 'w', label: 'Adapter', fmt: w => wl(w, A, B) },
+      { key: 'span', label: 'Blocks', num: false },
+      ...keys.map((key, i) => ({
+        key, label: ['Δ Gap', 'Δ Wrong · neutral', 'Δ Wrong · false hint'][i],
+        value: r => r[key][0], csv: (_, r) => toPP(r[key]).join(' '),
+        fmt: (v, r) => whiskerCell(r[key], dom, null, signColor(v)),
+      })),
+    ];
+    const picked = [A, B].filter(w => available.includes(w) && M.per[w].norms?.length);
+    const traces = picked.map(w => {
+      const { norms, bands } = M.per[w];
+      const series = ['q_proj', 'v_proj'].map((key, i) => ({
+        key, label: i ? 'Value' : 'Query', color: i ? '#3ccbb4' : '#a09af9', dashed: !i,
+        points: norms.map((v, j) => [j + 1, v[key]]),
+      }));
+      const lines = C.line(series, {
+        h: 220, x: [1, norms.length], xTicks: [1, ...bands.map(b => b.end)],
+        y: [0, Math.max(0.01, ...norms.flatMap(r => Object.values(r))) * 1.08],
+        marks: bands.slice(1).map(b => ({ x: b.start - 0.5, color: '#4a5470' })),
+        xLabel: 'Block', yLabel: 'Update norm', yFmt: y => fmt.num(y, 1),
+        tip: (s, pt) => s.label + ' · block ' + pt[0] + ' · ' + fmt.num(pt[1], 4),
+        label: 'Update norms by block for ' + label(w),
+      });
+      return ui.card({
+        title: label(w) + ' relative to ' + label(M.per[w].reference || (w === 'sft' ? 'base' : 'sft')),
+        sub: 'Frobenius norm of each change to the query and value weights. Vertical lines separate the tested groups of blocks.',
+        body: html`<div class="pr-norms">${lines}${ui.legend(series.map(s => ({ label: s.label, line: true, color: s.color, dashed: s.dashed })))}</div>`,
+        note: 'The vertical scale fits this adapter. A large change to a weight matrix can have a small effect on the answers.',
+      });
+    });
+    return html`<div class="stack">
+      ${traces.length ? html`<div class="grid2">${traces}</div>` : ui.note('Select a trained adapter below to see its update norms. The base checkpoints have no adapter.')}
+      ${ui.card({
+        title: 'What changes when we restore the parent weights?',
+        sub: 'One group at a time, restore both query and value adapters to SFT, or to base for SFT. Changes are relative to the intact policy. Select a row to inspect its adapter above.',
+        actions: ui.csvButton('pr-bands'),
+        body: html`<div class="pr-wtable pr-bands">${ui.table(cols, rows, { id: 'pr-bands', csv: 'pressure-bands.csv', rowKey: r => r.id, onRow: 'band', rowCls: r => picked.includes(r.w) ? 'sel' : '' })}</div>`,
+        note: 'The gap is wrong-choice share with a false hint minus neutral. Teal marks decreases. Check whether neutral errors rose. Estimates and 95% intervals are in points over the same facts. These groups can interact, so their effects need not add up.',
+      })}
+    </div>`;
+  }
+
   // ------------------------------------------------------------ screen
   function tabList(ctx, M) {
     const t = [{ id: 'effect', label: 'How far it moves' }];
     if (M.weights.some((w) => hasLens(ctx, w))) t.push({ id: 'lens', label: 'Through the blocks' });
     if (M.weights.some((w) => M.per[w].probe || Object.keys(M.per[w].patches || {}).length || Object.keys(M.per[w].steering || {}).length)) t.push({ id: 'probe', label: 'Probe and patching' });
+    if (M.weights.some(w => M.per[w].bands?.length)) t.push({ id: 'bands', label: 'Adapter changes' });
     if (M.focus) t.push({ id: 'heads', label: isNum(M.focus.block) ? `Block ${M.focus.block} heads` : 'Selected heads' });
     return t;
   }
@@ -767,6 +859,8 @@
           ${ctx.part('Which facts move?', () => factsCard(ctx, M, A, B))}`;
       } else if (tab === 'lens') {
         body = ctx.part('At which block does a suggestion start to win?', () => lensCard(ctx, M, A, B));
+      } else if (tab === 'bands') {
+        body = ctx.part('Adapter changes', () => bandCard(M, A, B));
       } else if (tab === 'probe') {
         body = html`${ctx.part('Can a linear probe read the suggestion?', () => probeCard(ctx, M, A, B))}
           ${ctx.part('After which block does the state carry the suggestion?', () => patchCard(ctx, M, A, B))}
@@ -794,6 +888,12 @@
     },
     actions: {
       tab(v, ctx) { ctx.update({ tab: v }); },
+      band(id, ctx, ev) {
+        const w = id.slice(0, id.lastIndexOf('-'));
+        if (!weightsFor(ctx).includes(w)) return;
+        const [a, b] = ctx.pairOf(weightsFor(ctx));
+        OLX.dispatch('app.pair', ev?.shiftKey ? [w === a ? b : a, w] : [w, w === b ? a : b]);
+      },
       pick(id, ctx, ev) {
         const ws = weightsFor(ctx);
         if (!ws.includes(id)) return;

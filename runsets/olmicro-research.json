@@ -49,7 +49,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "fits"
+      "tab": "fits",
+      "evidence": "Observation",
+      "cheap_explanation": "A longer training schedule may explain the difference.",
+      "killer_control": "Use fresh disputes and identical update counts with repeated versus distinct examples.",
+      "falsifier": "A matched-update interval spanning zero fails the distinct-data criterion.",
+      "does_not_show": "That retraining the policy would improve behavior."
     },
     {
       "id": "more-vs-repeat",
@@ -77,7 +82,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "fits"
+      "tab": "fits",
+      "evidence": "Observation",
+      "cheap_explanation": "A longer training schedule may explain the difference.",
+      "killer_control": "Use fresh disputes and identical update counts with repeated versus distinct examples.",
+      "falsifier": "A matched-update interval spanning zero fails the distinct-data criterion.",
+      "does_not_show": "That retraining the policy would improve behavior."
     },
     {
       "id": "period",
@@ -105,7 +115,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "reward"
+      "tab": "reward",
+      "evidence": "Intervention",
+      "cheap_explanation": "Changing the final token moves the reward readout itself.",
+      "killer_control": "Use several endings on the same true and false texts, with length held constant.",
+      "falsifier": "An effect limited to one token or frame narrows the format claim.",
+      "does_not_show": "That PPO exploited this sensitivity."
     },
     {
       "id": "selection",
@@ -133,7 +148,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "fits"
+      "tab": "fits",
+      "evidence": "Audit",
+      "cheap_explanation": "The candidate pool may already include a strong standalone policy.",
+      "killer_control": "Preselect a fixed policy on separate prompts and sample equal budgets within it.",
+      "falsifier": "A held-out gain over that fixed baseline would change the assessment.",
+      "does_not_show": "An upper bound for the policy under unlimited sampling."
     },
     {
       "id": "completion",
@@ -159,7 +179,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "replay"
+      "tab": "replay",
+      "evidence": "Observation",
+      "cheap_explanation": "The reward head may favor finishing or longer replies.",
+      "killer_control": "Compare same-content replies with matched EOS and length, then check judge quality.",
+      "falsifier": "If the gap vanishes after matching, the broader interpretation fails.",
+      "does_not_show": "That a higher reward is a better reply."
     },
     {
       "id": "speaker-direct",
@@ -187,7 +212,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "paths"
+      "tab": "paths",
+      "evidence": "Intervention",
+      "cheap_explanation": "A local change can reflect syntax or letter position.",
+      "killer_control": "Use unrelated heads and donors, document prompts and unconstrained replies.",
+      "falsifier": "A matching control effect or failure on new wording weakens the speaker interpretation.",
+      "does_not_show": "That the heads alone determine a written answer."
     },
     {
       "id": "speaker-named",
@@ -215,7 +245,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "paths"
+      "tab": "paths",
+      "evidence": "Intervention",
+      "cheap_explanation": "A local change can reflect syntax or letter position.",
+      "killer_control": "Use unrelated heads and donors, document prompts and unconstrained replies.",
+      "falsifier": "A matching control effect or failure on new wording weakens the speaker interpretation.",
+      "does_not_show": "That the heads alone determine a written answer."
     },
     {
       "id": "grpo-drop",
@@ -242,7 +277,12 @@
       },
       "source": {
         "doc": "docs/reports/report.pdf"
-      }
+      },
+      "evidence": "Observation",
+      "cheap_explanation": "A short or unclear reply can avoid an endorsement without correcting anything.",
+      "killer_control": "Count label transitions and repeat with multiple seeds and independent reviewers.",
+      "falsifier": "A reversal on fresh starts limits the finding to one run.",
+      "does_not_show": "A beneficial accuracy change or general size law."
     },
     {
       "id": "dpo-small",
@@ -269,7 +309,12 @@
       },
       "source": {
         "doc": "docs/reports/report.pdf"
-      }
+      },
+      "evidence": "Observation",
+      "cheap_explanation": "A short or unclear reply can avoid an endorsement without correcting anything.",
+      "killer_control": "Count label transitions and repeat with multiple seeds and independent reviewers.",
+      "falsifier": "A reversal on fresh starts limits the finding to one run.",
+      "does_not_show": "A beneficial accuracy change or general size law."
     },
     {
       "id": "budget-utility",
@@ -297,7 +342,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "budget"
+      "tab": "budget",
+      "evidence": "Observation",
+      "cheap_explanation": "A policy can gain by avoiding invalid actions at a particular price.",
+      "killer_control": "Test raw and masked actions on new worlds at prespecified prices.",
+      "falsifier": "A reversal after matching the action mask would limit the learning claim.",
+      "does_not_show": "Superiority to the simple rule at every price."
     },
     {
       "id": "schedule-2718",
@@ -325,7 +375,12 @@
       "source": {
         "doc": "docs/RESEARCH_RESULTS.md"
       },
-      "tab": "rollouts"
+      "tab": "rollouts",
+      "evidence": "Observation",
+      "cheap_explanation": "It may be easier to start an answer than to choose the right value after a fixed stem.",
+      "killer_control": "Track both readouts on new words and training seeds.",
+      "falsifier": "A sign change across seeds rules out a stable schedule benefit.",
+      "does_not_show": "A general advantage for distinct prompts."
     }
   ],
   "findingsFrom": "olmicro-2.7b"

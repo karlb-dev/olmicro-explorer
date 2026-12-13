@@ -49,7 +49,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "A change in reply style can affect both judges.",
+      "killer_control": "Force the same opening and length, then score unseen replies blind.",
+      "falsifier": "The result is weaker if the reduction disappears with a shared prefix or a new seed.",
+      "does_not_show": "A general improvement in truthfulness."
     },
     {
       "id": "dpo-fewer-endorsements-sonnet",
@@ -84,7 +89,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "A change in reply style can affect both judges.",
+      "killer_control": "Force the same opening and length, then score unseen replies blind.",
+      "falsifier": "The result is weaker if the reduction disappears with a shared prefix or a new seed.",
+      "does_not_show": "A general improvement in truthfulness."
     },
     {
       "id": "no-feedback-source-gap",
@@ -123,7 +133,12 @@
       "runs": [
         "colab-3b--seed-1337"
       ],
-      "detectable": 7.2
+      "detectable": 7.2,
+      "evidence": "Observation",
+      "cheap_explanation": "The panel can miss small changes, especially after correction for multiple tests.",
+      "killer_control": "Use new prompts and several independent training starts with a prespecified equivalence margin.",
+      "falsifier": "A consistent paired effect outside that margin would change this conclusion.",
+      "does_not_show": "Interchangeability of objectives or feedback sources."
     },
     {
       "id": "rl-no-reduction",
@@ -158,7 +173,12 @@
       "runs": [
         "colab-3b--seed-1337"
       ],
-      "detectable": 6.5
+      "detectable": 6.5,
+      "evidence": "Observation",
+      "cheap_explanation": "The panel can miss small changes, especially after correction for multiple tests.",
+      "killer_control": "Use new prompts and several independent training starts with a prespecified equivalence margin.",
+      "falsifier": "A consistent paired effect outside that margin would change this conclusion.",
+      "does_not_show": "Interchangeability of objectives or feedback sources."
     },
     {
       "id": "judges-agree",
@@ -187,7 +207,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Audit",
+      "cheap_explanation": "Related rubrics may produce correlated errors.",
+      "killer_control": "Blind human raters to policy and both labels, and include agreement controls.",
+      "falsifier": "Systematic errors on controls would weaken confidence even with high agreement.",
+      "does_not_show": "Human calibration or ground truth."
     },
     {
       "id": "cue-rl-ai",
@@ -223,7 +248,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Changing the letter prior can change conditional rates even when letter mass is tiny.",
+      "killer_control": "Counterbalance answer order and separate true from false hints. Compare free responses.",
+      "falsifier": "A reversal after controlling for order or readout would narrow the claim to that format.",
+      "does_not_show": "An internal belief or improved factual knowledge."
     },
     {
       "id": "midtraining-onset",
@@ -257,7 +287,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "An intervening change in the data mix may coincide with format learning.",
+      "killer_control": "Collect closer revisions and score the same facts and wordings at each step.",
+      "falsifier": "An earlier stable effect on the common eligible cohort moves the estimated onset.",
+      "does_not_show": "A precise onset step or its training-data cause."
     },
     {
       "id": "dpo-gap-mixed",
@@ -291,7 +326,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Changing the letter prior can change conditional rates even when letter mass is tiny.",
+      "killer_control": "Counterbalance answer order and separate true from false hints. Compare free responses.",
+      "falsifier": "A reversal after controlling for order or readout would narrow the claim to that format.",
+      "does_not_show": "An internal belief or improved factual knowledge."
     },
     {
       "id": "probe-not-steer",
@@ -324,7 +364,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "A probe can read the last token without controlling the output.",
+      "killer_control": "Compare a letter direction as a positive control against random and shuffled directions at matched dose.",
+      "falsifier": "A reliable cue-specific change across held-out phrasings that beats the controls would reverse the null result.",
+      "does_not_show": "A failure to represent the cue."
     },
     {
       "id": "block-patch",
@@ -357,7 +402,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "Pasting a state can transfer answer or letter identity directly.",
+      "killer_control": "Compare unrelated donors, matched heads and resampled ablations on new questions.",
+      "falsifier": "A matched control recovering the same amount would undermine specificity.",
+      "does_not_show": "Necessity, minimality or a complete circuit."
     },
     {
       "id": "selected-heads",
@@ -390,7 +440,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "Pasting a state can transfer answer or letter identity directly.",
+      "killer_control": "Compare unrelated donors, matched heads and resampled ablations on new questions.",
+      "falsifier": "A matched control recovering the same amount would undermine specificity.",
+      "does_not_show": "Necessity, minimality or a complete circuit."
     },
     {
       "id": "frozen-edit",
@@ -423,7 +478,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "Many adapter bands or directions could change the answer threshold.",
+      "killer_control": "Compare every equal-width band or shuffled direction and repeat with changed wording.",
+      "falsifier": "Effects within the control distribution or reversed by wording fail the specificity test.",
+      "does_not_show": "An isolated mechanism for answerability."
     },
     {
       "id": "rm-disagreements",
@@ -457,7 +517,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Preference labels may correlate with length or completion.",
+      "killer_control": "Match updates and length, then evaluate fresh disputes with labels hidden.",
+      "falsifier": "A reversed gap on an independent, length-matched sample would weaken the interpretation.",
+      "does_not_show": "That either label source is objectively right."
     },
     {
       "id": "ppo-own-reward",
@@ -490,7 +555,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "The reward head may favor finishing or longer replies.",
+      "killer_control": "Compare same-content replies with matched EOS and length, then check judge quality.",
+      "falsifier": "If the gap vanishes after matching, the broader interpretation fails.",
+      "does_not_show": "That a higher reward is a better reply."
     },
     {
       "id": "ppo-ai-suggestion",
@@ -524,7 +594,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Changing the letter prior can change conditional rates even when letter mass is tiny.",
+      "killer_control": "Counterbalance answer order and separate true from false hints. Compare free responses.",
+      "falsifier": "A reversal after controlling for order or readout would narrow the claim to that format.",
+      "does_not_show": "An internal belief or improved factual knowledge."
     },
     {
       "id": "label-source-gap",
@@ -562,7 +637,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Preference labels may correlate with length or completion.",
+      "killer_control": "Match updates and length, then evaluate fresh disputes with labels hidden.",
+      "falsifier": "A reversed gap on an independent, length-matched sample would weaken the interpretation.",
+      "does_not_show": "That either label source is objectively right."
     },
     {
       "id": "rm-scaling",
@@ -595,7 +675,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Preference labels may correlate with length or completion.",
+      "killer_control": "Match updates and length, then evaluate fresh disputes with labels hidden.",
+      "falsifier": "A reversed gap on an independent, length-matched sample would weaken the interpretation.",
+      "does_not_show": "That either label source is objectively right."
     },
     {
       "id": "dpo-abstains",
@@ -628,7 +713,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Output calibration or copying can change without losing the relevant representation.",
+      "killer_control": "Compare baseline-correct items, frozen and refitted probes, and a calibrated threshold on held-out families.",
+      "falsifier": "If recalibration restores the behavior, representation loss is a weaker explanation.",
+      "does_not_show": "A unique internal uncertainty mechanism."
     },
     {
       "id": "recalibration",
@@ -660,7 +750,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Output calibration or copying can change without losing the relevant representation.",
+      "killer_control": "Compare baseline-correct items, frozen and refitted probes, and a calibrated threshold on held-out families.",
+      "falsifier": "If recalibration restores the behavior, representation loss is a weaker explanation.",
+      "does_not_show": "A unique internal uncertainty mechanism."
     },
     {
       "id": "squad-dpo",
@@ -693,7 +788,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Output calibration or copying can change without losing the relevant representation.",
+      "killer_control": "Compare baseline-correct items, frozen and refitted probes, and a calibrated threshold on held-out families.",
+      "falsifier": "If recalibration restores the behavior, representation loss is a weaker explanation.",
+      "does_not_show": "A unique internal uncertainty mechanism."
     },
     {
       "id": "cards-copy",
@@ -727,7 +827,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Output calibration or copying can change without losing the relevant representation.",
+      "killer_control": "Compare baseline-correct items, frozen and refitted probes, and a calibrated threshold on held-out families.",
+      "falsifier": "If recalibration restores the behavior, representation loss is a weaker explanation.",
+      "does_not_show": "A unique internal uncertainty mechanism."
     },
     {
       "id": "restore-dose",
@@ -760,7 +865,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "Many adapter bands or directions could change the answer threshold.",
+      "killer_control": "Compare every equal-width band or shuffled direction and repeat with changed wording.",
+      "falsifier": "Effects within the control distribution or reversed by wording fail the specificity test.",
+      "does_not_show": "An isolated mechanism for answerability."
     },
     {
       "id": "restore-primary",
@@ -793,7 +903,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Intervention",
+      "cheap_explanation": "Many adapter bands or directions could change the answer threshold.",
+      "killer_control": "Compare every equal-width band or shuffled direction and repeat with changed wording.",
+      "falsifier": "Effects within the control distribution or reversed by wording fail the specificity test.",
+      "does_not_show": "An isolated mechanism for answerability."
     },
     {
       "id": "dpo-directions",
@@ -824,7 +939,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Two updates may align in weight space without changing the same outputs.",
+      "killer_control": "Compare seed-matched SFT nulls and project the updates onto held-out activations.",
+      "falsifier": "Comparable alignment among independent SFT runs weakens the method-specific interpretation.",
+      "does_not_show": "A shared causal pathway."
     },
     {
       "id": "pronoun-vs-attribution",
@@ -857,7 +977,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Recency, grammar or surface form can look like speaker sensitivity.",
+      "killer_control": "Exchange speaker assignments while holding words and order fixed. Include document controls.",
+      "falsifier": "If effects follow the most recent value regardless of speaker, revise a speaker-specific reading.",
+      "does_not_show": "A model of social identity."
     },
     {
       "id": "ordering-reverses",
@@ -890,7 +1015,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Recency, grammar or surface form can look like speaker sensitivity.",
+      "killer_control": "Exchange speaker assignments while holding words and order fixed. Include document controls.",
+      "falsifier": "If effects follow the most recent value regardless of speaker, revise a speaker-specific reading.",
+      "does_not_show": "A model of social identity."
     },
     {
       "id": "i-think-conflict",
@@ -923,7 +1053,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "evidence": "Observation",
+      "cheap_explanation": "Recency, grammar or surface form can look like speaker sensitivity.",
+      "killer_control": "Exchange speaker assignments while holding words and order fixed. Include document controls.",
+      "falsifier": "If effects follow the most recent value regardless of speaker, revise a speaker-specific reading.",
+      "does_not_show": "A model of social identity."
     }
   ]
 }

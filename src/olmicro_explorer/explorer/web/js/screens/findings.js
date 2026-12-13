@@ -56,8 +56,9 @@
       </div>
       <div class="row">
         ${ui.seg('check', [{ id: '', label: 'Any recheck' }, { id: 'match', label: 'Rechecked' }, { id: 'other', label: 'Not rechecked' }], st.check, { small: true, label: 'Recheck' })}
+        ${all.some(c=>c.evidence) ? ui.select('evidence',[{id:'',label:'All evidence'},...Array.from(new Set(all.map(c=>c.evidence).filter(Boolean))).map(id=>({id,label:id}))],st.evidence,{label:'Evidence',small:true}) : ''}
         ${ui.search('q', st.q, 'Search findings', { id: 'find-q' })}
-        ${st.tier || st.verdict || st.screen || st.check || st.q ? ui.button('clear', 'Clear filters', { small: true, ghost: true }) : ''}
+        ${st.tier || st.verdict || st.screen || st.check || st.evidence || st.q ? ui.button('clear', 'Clear filters', { small: true, ghost: true }) : ''}
       </div>
     </div>`;
   }
@@ -72,7 +73,7 @@
       return html`<div class="stack" style="gap:6px">
         <div class="row between"><span class="faint" style="font-weight:500">${screenTitle(g)} <span>${items.length}</span></span>${built ? html`<a class="btn sm ghost" href="${ctx.href(g)}">Open screen ${ui.icon('next', 12)}</a>` : ''}</div>
         ${items.map((c) => html`<button type="button" class="finding ${c.id === sel ? 'on' : ''}" data-click="sel:${c.id}" data-key="${c.id}">
-          <span class="row" style="gap:6px">${ui.verdict(c.verdict)}${ui.tier(c.tier)}<span class="faint" style="font-size:12px">${c.topic || ''}</span><span class="grow"></span>${ui.recheck(c.checkResult && c.checkResult.status)}</span>
+          <span class="row" style="gap:6px">${ui.verdict(c.verdict)}${ui.tier(c.tier)}${c.evidence?ui.chip(c.evidence):''}<span class="faint" style="font-size:12px">${c.topic || ''}</span><span class="grow"></span>${ui.recheck(c.checkResult && c.checkResult.status)}</span>
           <span class="f-title">${c.title}</span>
           <span class="row" style="gap:12px">${ownWhisker(c)}<span class="num">${fmt.est(c.estimate, c.unit)}</span></span>
         </button>`)}
@@ -86,9 +87,14 @@
     const e = c.estimate || [];
     const dom = ui.domain([e, r.data], { zero: c.unit !== 'pct', pad: 0.2 });
     return html`<div class="stack" style="gap:14px">
-      <span class="row" style="gap:6px">${ui.verdict(c.verdict)}${ui.tier(c.tier)}<span class="faint" style="font-size:12px">${c.topic || ''}</span></span>
+      <span class="row" style="gap:6px">${ui.verdict(c.verdict)}${ui.tier(c.tier)}${c.evidence?ui.chip(c.evidence):''}<span class="faint" style="font-size:12px">${c.topic || ''}</span></span>
       <h2 style="font-size:19px;line-height:1.3">${c.title}</h2>
       <p style="color:var(--ink2)">${c.statement}</p>
+      ${c.falsifier?html`<details class="panel"><summary style="cursor:pointer">How to challenge this finding</summary>
+        <p><b>Alternative explanation</b> · ${c.cheap_explanation}</p>
+        <p><b>Decisive control</b> · ${c.killer_control}</p>
+        <p><b>What would change the conclusion?</b> ${c.falsifier}</p>
+        <p><b>Beyond this evidence</b> · ${c.does_not_show}</p></details>`:''}
       ${c.detectable ? ui.note('Planning sensitivity · about '+c.detectable+' pp at 80% power for this contrast. Based on observed paired discordance, before multiple testing. Smaller differences remain plausible.') : ''}
       <div class="panel" style="gap:6px">
         <span class="faint" style="font-size:12px">${c.metric}</span>
@@ -110,6 +116,7 @@
     const q = st.q.trim().toLowerCase();
     const text = (c) => [c.title, c.statement, c.metric, c.topic, c.id, (c.source || {}).doc, (c.source || {}).section].join(' ').toLowerCase();
     const pass = (c, grid) => (grid || ((!st.tier || c.tier === st.tier) && (!st.verdict || c.verdict === st.verdict)))
+      && (!st.evidence || c.evidence === st.evidence)
       && (!st.screen || c.screen === st.screen)
       && (!st.check || (st.check === 'match' ? (c.checkResult || {}).status === 'match' : (c.checkResult || {}).status !== 'match'))
       && (!q || text(c).includes(q));
@@ -123,8 +130,8 @@
     id: 'findings',
     title: 'Findings',
     group: 'Run',
-    defaults: { sel: '', tier: '', verdict: '', screen: '', check: '', q: '' },
-    query: ['sel', 'tier', 'verdict', 'screen', 'check'],
+    defaults: { sel: '', tier: '', verdict: '', screen: '', check: '', evidence: '', q: '' },
+    query: ['sel', 'tier', 'verdict', 'screen', 'check', 'evidence'],
     help: [[['j', 'k'], 'Next or previous finding']],
     render(ctx) {
       const st = ctx.state;
@@ -162,9 +169,10 @@
         ctx.update(on ? { tier: '', verdict: '' } : { tier: t, verdict: v });
       },
       screenF(v, ctx) { ctx.update({ screen: v }); },
+      evidence(v,ctx) { ctx.update({ evidence:v, sel:'' }); },
       check(v, ctx) { ctx.update({ check: v }); },
       q(v, ctx) { ctx.update({ q: v }); },
-      clear(_, ctx) { ctx.update({ tier: '', verdict: '', screen: '', check: '', q: '' }); },
+      clear(_, ctx) { ctx.update({ tier: '', verdict: '', screen: '', check: '', evidence: '', q: '' }); },
     },
     keys: {
       j: (ctx) => step(ctx, 1),

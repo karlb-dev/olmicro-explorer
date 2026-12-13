@@ -40,6 +40,16 @@ def run(site):
                         page.screenshot(
                             path=str(site.parent / f"reward-new-{width}.png")
                         )
+                page.goto(base + "pressure?tab=bands")
+                bands = page.locator(".pr-bands tbody tr")
+                expect(bands).to_have_count(35)
+                bands.first.click()
+                expect(page.locator(".pr-norms").first).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth") <= width
+                page.goto(base + "pressure?tab=lens")
+                expect(page.locator(".pr-events")).to_contain_text("Sustained from")
+                page.locator(".pr-events summary").click()
+                expect(page.locator(".pr-event-table tbody tr")).to_have_count(40)
                 page.goto(base + "compare?tab=replication")
                 expect(page.locator(".cmp-stack").first).to_be_visible()
                 if r is meta["runs"][0]:
@@ -47,6 +57,7 @@ def run(site):
                         "replication",
                         "styles",
                         "pressure",
+                        "signals",
                         "selection",
                         "dynamics",
                         "costs",
@@ -80,6 +91,10 @@ def run(site):
                 ).to_contain_text("Classic report")
                 page.goto(base + "findings")
                 expect(page.locator(".page")).to_contain_text("Inspect in")
+                evidence = page.locator('select[data-change="evidence"]')
+                evidence.select_option(index=1)
+                expect(page.locator(".page")).to_contain_text("How to challenge this finding")
+                assert "evidence=" in page.url
                 assert not errors, errors
         browser.close()
     print("Research tabs and comparisons passed on desktop and phone")
