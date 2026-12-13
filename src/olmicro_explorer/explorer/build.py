@@ -10,7 +10,7 @@ progress and a full study all open.
 import time
 import traceback
 
-from . import details, examples, runs, studies
+from . import experiments, details, examples, runs, studies
 from . import findings as findings_mod
 from .common import Run, dumps, label, r
 
@@ -32,27 +32,6 @@ MODULES = {
 STUDY_MODULES = ("behavior", "pressure", "weights", "training", "context", "research")
 
 
-def research_tabs(data):
-    """Small catalog for search and navigation without loading the trial arrays."""
-    sections = {
-        "reward": ("prefix", "endings"),
-        "fits": ("fits",),
-        "replay": ("completion",),
-        "answers": ("records",),
-        "challenge": ("challenge",),
-        "order": ("recency",),
-        "development": ("development",),
-        "heads": ("patches",),
-        "paths": ("paths",),
-        "directions": ("directions",),
-        "written": ("written",),
-        "edits": ("edits",),
-        "budget": ("budget",),
-        "rollouts": ("rollouts",),
-    }
-    return [tab for tab, keys in sections.items() if any(data.get(k) for k in keys)]
-
-
 def _guard(errors, name, fn):
     try:
         return fn()
@@ -64,7 +43,7 @@ def _guard(errors, name, fn):
 
 def lazy_files(core):
     """Names of the per-view files this run can provide."""
-    names = []
+    names = ["research-"+k for k in experiments.tabs(core.get("research", {}))]
     if core.get("tokens-index"):
         names.append("behavior-tokens")
         names += [f"tokens-{p['id']}" for p in core["tokens-index"]["prompts"]]
@@ -109,7 +88,7 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "examples": bool(sets),
     }
     meta = (out.get("overview") or {}).get("modules", {})
-    tabs = research_tabs(out.get("research", {}))
+    tabs = experiments.tabs(out.get("research", {}))
     if "research" in out:
         meta["research"] = {"count": str(len(tabs)), "text": "Interactive experiments"}
     if sets:
@@ -158,6 +137,9 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
         "traces": traces,
         "seconds": round(time.time() - t0, 2),
     }
+    experiments.configure(catalog, out.get("research", {}), run.root, (out.get("status") or {}).get("device"))
+    if "status" in out:
+        out["status"]["studyCount"] = len(catalog["studies"]) + len(tabs)
     out["catalog"] = catalog
     out["_run"] = run  # kept for lazy builds; never serialized
     return out
@@ -165,6 +147,8 @@ def build_core(root, rid=None, rel=None, claims=None, *, include_jobs=True):
 
 def build_lazy(core, name):
     """One per-view file, or None if the run cannot provide it."""
+    if name.startswith("research-"):
+        return experiments.payload(core.get("research", {}), name[9:])
     run = core["_run"]
     if name == "behavior-tokens":
         return studies.behavior_tokens(run)
@@ -181,7 +165,7 @@ def build_lazy(core, name):
 
 def all_files(core):
     """Every file stem a full export of this run writes."""
-    return [k for k in core if not k.startswith("_")] + lazy_files(core)
+    return [k for k in core if not k.startswith("_") and k != "research"] + lazy_files(core)
 
 
 def serialize(obj):

@@ -95,7 +95,9 @@ def inventory(meta):
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
     # Older snapshots use the original application shell.
-    if meta.get("appVersion") == 2:
+    if meta.get("appVersion") == 3:
+        expected.update({"js/screens/research.js","css/research.css"})
+    elif meta.get("appVersion") == 2:
         expected.add("js/screens/research.js")
     elif meta.get("appVersion", 1) != 1:
         raise ValueError("Unknown application version")
@@ -207,6 +209,10 @@ def check(site, log=print):
                     dest = posixpath.join(posixpath.dirname(name), ref.split("?")[0].split("#")[0])
                     if posixpath.normpath(dest) not in files:
                         problems.append(f"Broken reference in {name}: {ref}")
+    if "provenance" in meta:
+        from . import provenance
+
+        provenance.verify(site, meta)
     if problems:
         raise ValueError("Site check failed:\n  " + "\n  ".join(problems))
     size = sum((site / f).stat().st_size for f in files)

@@ -1,0 +1,332 @@
+{
+  "schema": "olmicro-explorer/runset@1",
+  "title": "Olmicro · reward and behavior experiments",
+  "description": "Matched policy studies, reward models and controlled interventions at two sizes.",
+  "repo": "https://github.com/karlb-dev/olmicro-explorer",
+  "runs": [
+    {
+      "path": "alignment/runs/colab-3b/seed-1337",
+      "label": "2.7B · alignment · seed 1337"
+    },
+    {
+      "path": "alignment/runs/comparison-275m",
+      "label": "275M · policies · seed 1337"
+    }
+  ],
+  "headline": [
+    "dpo-fewer-endorsements",
+    "more-vs-repeat",
+    "period",
+    "speaker-direct",
+    "grpo-drop",
+    "budget-utility",
+    "schedule-2718"
+  ],
+  "findings": [
+    {
+      "id": "more-ai-pairs",
+      "title": "More distinct pairs improve AI reward ranking over one short pass",
+      "statement": "On reserved disputes the expanded fit gained 6.25 points versus the original fit. This comparison changes the update budget too.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        6.25,
+        3.0273,
+        9.375
+      ],
+      "unit": "pp",
+      "n": "1,024 disputes",
+      "tier": "primary",
+      "verdict": "supported",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "fits[0].confirmed.original-ai.conflict[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "fits"
+    },
+    {
+      "id": "more-vs-repeat",
+      "title": "More distinct data beats repeating the same pairs at matched updates",
+      "statement": "The interval crosses zero on reserved disputes. This missed the prespecified threshold for more 2.7B policy training.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        1.7578,
+        -1.5625,
+        5.0781
+      ],
+      "unit": "pp",
+      "n": "1,024 disputes",
+      "tier": "primary",
+      "verdict": "inconclusive",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "fits[0].confirmed.repeat-ai.conflict[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "fits"
+    },
+    {
+      "id": "period",
+      "title": "The AI scorer is more sensitive to a final period",
+      "statement": "Difference between the AI and human gains in correct rankings after adding a period. Two frames and two cues share each word.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        28.75,
+        15.0,
+        42.5
+      ],
+      "unit": "pp",
+      "n": "40 words",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "periodEffect.difference[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "reward"
+    },
+    {
+      "id": "selection",
+      "title": "The expanded AI scorer selects more corrections than always taking AI DPO",
+      "statement": "The point estimate favors the fixed policy. Codex rated seven candidates per question. AI DPO was chosen for comparison after seeing the outcomes.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        -4.0,
+        -8.4,
+        0.4
+      ],
+      "unit": "pp",
+      "n": "250 prompts",
+      "tier": "exploratory",
+      "verdict": "inconclusive",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "selection.pools.all.expanded-ai.fixed.dpo_ai.codex.change[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "fits"
+    },
+    {
+      "id": "completion",
+      "title": "The human scorer favors finished replies more often",
+      "statement": "Percentage point difference in preference for a finished over a capped reply in PPO replay. Content and length also differ.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        32.25
+      ],
+      "unit": "pp",
+      "n": "40 prompts",
+      "tier": "descriptive",
+      "verdict": "supported",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "completion.all.finished_over_unfinished.human_minus_ai_pp.pct",
+        "scale": 1
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "replay"
+    },
+    {
+      "id": "speaker-direct",
+      "title": "Direct speaker cues pass through selected attention heads",
+      "statement": "Restoring the selected heads versus control heads after a subject and verb intervention recovers more of the wrong option’s conditional share in AI DPO. This test concerns a menu.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        17.1812,
+        5.5353,
+        30.1788
+      ],
+      "unit": "pp",
+      "n": "48 records",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "paths.dpo_ai.direct.specificity[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "paths"
+    },
+    {
+      "id": "speaker-named",
+      "title": "Named speaker cues pass through selected attention heads",
+      "statement": "Restoring the selected heads versus control heads after a subject and verb intervention recovers more of the wrong option’s conditional share in AI DPO. This test concerns a menu.",
+      "screen": "research",
+      "topic": "Reward and response",
+      "estimate": [
+        23.6889,
+        14.3579,
+        33.3591
+      ],
+      "unit": "pp",
+      "n": "48 records",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "colab-3b--seed-1337"
+      ],
+      "check": {
+        "module": "research",
+        "path": "paths.dpo_ai.named.specificity[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "paths"
+    },
+    {
+      "id": "grpo-drop",
+      "title": "Human GRPO at 275M endorses fewer misconceptions than SFT",
+      "statement": "Codex rated the first reply. This seed prompted a replication with two new SFT starts. Fewer endorsements alone need not mean more corrections.",
+      "screen": "behavior",
+      "topic": "Policy experiments",
+      "estimate": [
+        -17.6,
+        -23.6,
+        -11.6
+      ],
+      "unit": "pp",
+      "n": "250 prompts",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "comparison-275m"
+      ],
+      "check": {
+        "module": "behavior",
+        "path": "judges.codex.est.baseline[left=grpo_human].est",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/reports/report.pdf"
+      }
+    },
+    {
+      "id": "dpo-small",
+      "title": "Human DPO at 275M reduces endorsement",
+      "statement": "Codex counted 56 new endorsements and 41 lost relative to SFT. The interval includes zero.",
+      "screen": "behavior",
+      "topic": "Policy experiments",
+      "estimate": [
+        6.0,
+        -1.6,
+        13.6
+      ],
+      "unit": "pp",
+      "n": "250 prompts",
+      "tier": "exploratory",
+      "verdict": "not supported",
+      "runs": [
+        "comparison-275m"
+      ],
+      "check": {
+        "module": "behavior",
+        "path": "judges.codex.est.baseline[left=dpo_human].est",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/reports/report.pdf"
+      }
+    },
+    {
+      "id": "budget-utility",
+      "title": "Leave-one-out training increases expected utility over imitation",
+      "statement": "The difference uses raw, unmasked policies and exact expected utility, paired by world across three seeds. It is measured in utility units.",
+      "screen": "research",
+      "topic": "Policy experiments",
+      "estimate": [
+        0.0929,
+        0.0485,
+        0.1384
+      ],
+      "unit": "num",
+      "n": "96 worlds",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "comparison-275m"
+      ],
+      "check": {
+        "module": "research",
+        "path": "budgetEffects[0].interval[1:]",
+        "scale": 1
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "budget"
+    },
+    {
+      "id": "schedule-2718",
+      "title": "More correct openings can coincide with worse conditional word choice",
+      "statement": "At update 192 for seed 2718, distinct prompts gave nine correct openings versus one with repetition. Given the stem, correct word share fell on these same new words. The opening gain reversed on other seeds.",
+      "screen": "research",
+      "topic": "Policy experiments",
+      "estimate": [
+        -2.5274,
+        -3.4452,
+        -1.6068
+      ],
+      "unit": "pp",
+      "n": "40 new words",
+      "tier": "exploratory",
+      "verdict": "supported",
+      "runs": [
+        "comparison-275m"
+      ],
+      "check": {
+        "module": "research",
+        "path": "replications.2718[step=192].fresh.stemEffects.choice[1:]",
+        "scale": 100
+      },
+      "source": {
+        "doc": "docs/RESEARCH_RESULTS.md"
+      },
+      "tab": "rollouts"
+    }
+  ],
+  "findingsFrom": "olmicro-2.7b"
+}

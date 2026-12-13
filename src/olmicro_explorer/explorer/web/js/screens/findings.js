@@ -89,6 +89,7 @@
       <span class="row" style="gap:6px">${ui.verdict(c.verdict)}${ui.tier(c.tier)}<span class="faint" style="font-size:12px">${c.topic || ''}</span></span>
       <h2 style="font-size:19px;line-height:1.3">${c.title}</h2>
       <p style="color:var(--ink2)">${c.statement}</p>
+      ${c.detectable ? ui.note('Planning sensitivity · about '+c.detectable+' pp at 80% power for this contrast. Based on observed paired discordance, before multiple testing. Smaller differences remain plausible.') : ''}
       <div class="panel" style="gap:6px">
         <span class="faint" style="font-size:12px">${c.metric}</span>
         <span class="row" style="gap:10px;align-items:baseline"><span style="font-size:24px;font-weight:600">${fmt.est([e[0]], c.unit)}</span><span class="muted">${e.length >= 3 ? fmt.est(e, c.unit).replace(/^[^[]*/, '') : 'no interval stated'}</span></span>
@@ -101,7 +102,7 @@
         <dt>Source</dt><dd>${sourceLink(ctx, c)}</dd>
         <dt>Recheck</dt><dd><div class="stack" style="gap:4px">${ui.recheck(r.status, r.error)}<span class="note">${checkNote(c)}</span></div></dd>
       </dl>
-      ${ctx.has(c.screen) ? html`<a class="btn primary" style="align-self:flex-start" href="${ctx.href(c.screen)}">Inspect in ${screenTitle(c.screen)} ${ui.icon('next', 12)}</a>` : ''}
+      ${ctx.has(c.screen) ? html`<a class="btn primary" style="align-self:flex-start" href="${ctx.href(c.screen, c.tab ? {tab:c.tab} : {})}">Inspect in ${screenTitle(c.screen)} ${ui.icon('next', 12)}</a>` : ''}
     </div>`;
   }
 

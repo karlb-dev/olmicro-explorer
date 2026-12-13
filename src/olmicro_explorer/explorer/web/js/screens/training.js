@@ -323,7 +323,7 @@
   function heldout(ctx, d, stages, sel) {
     const rows = stages.filter((s) => Object.values(s.heldout).some(fmt.isNum));
     if (!rows.length) {
-      return ui.card({ title: 'Where did each stage end up on held-out pairs?', body: ui.empty('No stage has finished yet', 'Held-out results appear when a stage writes its completion file.') });
+      return ui.card({ title: 'Where did each stage end up on held-out pairs?', body: ui.empty('No held-out results yet', 'This panel fills in when a stage records held-out scores.') });
     }
     const found = [];
     rows.forEach((s) => Object.keys(s.heldout).forEach((k) => { if (!found.includes(k) && rows.some((r) => fmt.isNum(r.heldout[k]))) found.push(k); }));

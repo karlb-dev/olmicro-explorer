@@ -118,6 +118,20 @@ class Workspace:
             return []
         return sorted(p for p in self.sets_dir.glob("*.json") if SET_ID.fullmatch(p.stem))
 
+    def read_set(self, f):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        parent = data.get("findingsFrom")
+        if parent:
+            if not isinstance(parent, str) or not SET_ID.fullmatch(parent) or parent == f.stem:
+                raise ValueError("Invalid findings source")
+            source = json.loads((self.sets_dir / (parent + ".json")).read_text(encoding="utf-8"))
+            if source.get("findingsFrom"):
+                raise ValueError("Nested findings sources are not supported")
+            data["findings"] = source.get("findings", []) + data.get("findings", [])
+            if len(set(c["id"] for c in data["findings"])) != len(data["findings"]):
+                raise ValueError("Duplicate finding IDs")
+        return data
+
     def sets(self):
         """Every set: the implicit local set first, then saved sets by file name."""
         known = self.runs()
@@ -137,7 +151,7 @@ class Workspace:
         ]
         for f in self.set_files():
             try:
-                data = json.loads(f.read_text(encoding="utf-8"))
+                data = self.read_set(f)
             except (OSError, ValueError) as e:
                 out.append({"id": f.stem, "title": f.stem, "error": f"Cannot read {f.name}: {e}", "runs": [], "saved": True})
                 continue
@@ -175,7 +189,7 @@ class Workspace:
         f = self.sets_dir / f"{set_id}.json"
         if not f.is_file():
             return None
-        data = json.loads(f.read_text(encoding="utf-8"))
+        data = self.read_set(f)
         summary = next(s for s in self.sets() if s["id"] == set_id)
         return {**summary, "findings": data.get("findings", []), "headline": data.get("headline", []), "default": data.get("default")}
 
@@ -201,7 +215,7 @@ class Workspace:
             raise ValueError(f"Unknown runs: {', '.join(missing)}")
         self.sets_dir.mkdir(parents=True, exist_ok=True)
         f = self.sets_dir / f"{set_id}.json"
-        data = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {"schema": SCHEMA, "findings": []}
+        data = self.read_set(f) if f.is_file() else {"schema": SCHEMA, "findings": []}
         old = {}
         for entry in data.get("runs", []):
             for rid in self.ids_for([entry]):

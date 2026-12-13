@@ -42,7 +42,7 @@ def metric(metric, title, body, tab):
     return f'<a href="{link(tab)}"><small>{title} <b>↗</b></small><strong>{metric}</strong><span>{body}</span></a>'
 
 
-def render(src):
+def render(src, revision='main'):
     from markdown_it import MarkdownIt
 
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -53,7 +53,7 @@ def render(src):
     for doc in ("RESEARCH.md", "REWARDS.md"):
         out = out.replace(
             f'href="{doc}"',
-            f'href="https://github.com/karlb-dev/olmicro-explorer/blob/main/docs/{doc}"',
+            f'href="https://github.com/karlb-dev/olmicro-explorer/blob/{revision}/docs/{doc}"',
         )
     titles = [
         "Reward data",
@@ -133,7 +133,7 @@ def render(src):
     @media(max-width:850px){main{display:block;margin-top:24px}aside{position:static;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:7px 18px}aside a{margin:0}aside small{display:none}.deck{grid-template-columns:1fr;gap:10px}.deck a{padding:13px 16px}.deck strong{font-size:25px}.logo{margin-bottom:18px}header{padding-bottom:27px}h2{font-size:26px}.table{font-size:13px}td{min-width:88px}}
     @media print{aside,nav,.logo a{display:none}main{display:block;margin:2em auto}header,.deck a{background:white;color:black}header small,.deck span,.deck strong{color:black}table,.deck{break-inside:avoid}}
     </style><body>"""
-    page += f"""<header><div class="logo"><span>Olmicro Explorer &nbsp; / &nbsp; Research notes</span>
+    page += f"""<header><div class="logo"><span><a href="index.html" style="color:inherit"><img src="favicon.svg" width="22" height="22" alt=""> Back to Explorer</a> &nbsp; / &nbsp; Research notes</span>
     <a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></div>
     <small>13 December 2026 &nbsp; · &nbsp; Olmicro 275M and 2.7B</small>
     <h1>What changes when we train a better reward model?</h1>
@@ -147,6 +147,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export", type=Path)
     root = parser.parse_args().export
+    attach(root)
+
+
+def attach(root):
     manifest = root / "explorer.json"
     meta = json.loads(manifest.read_text(encoding="utf-8"))
     if meta.get("legacyRun") != "colab-3b--seed-1337" or "researchReport" in meta:
@@ -163,7 +167,8 @@ def main():
         if not expected.issubset(catalog.get("experiments", [])):
             raise ValueError(f"Missing research tabs for {rid}")
     source = Path(__file__).resolve().parents[1] / "docs" / "RESEARCH_RESULTS.md"
-    report = render(source.read_text(encoding="utf-8")).encode("utf-8")
+    revision = meta.get("provenance", {}).get("commit", "main")
+    report = render(source.read_text(encoding="utf-8"), revision).encode("utf-8")
     with (root / "research.html").open("xb") as f:
         f.write(report)
     meta["researchReport"] = hashlib.sha256(report).hexdigest()

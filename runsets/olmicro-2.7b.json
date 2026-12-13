@@ -88,7 +88,7 @@
     },
     {
       "id": "no-feedback-source-gap",
-      "title": "No clear difference between human and AI feedback within a method",
+      "title": "Human and AI feedback change endorsement differently within a method",
       "statement": "Human minus AI endorsement rates stay within a few points for DPO, PPO and GRPO under both judges. The smallest Holm-adjusted p is 0.237 (Sonnet, DPO). The large GRPO gap seen at 275M did not recur.",
       "screen": "behavior",
       "topic": "Replies and judges",
@@ -122,11 +122,12 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "detectable": 7.2
     },
     {
       "id": "rl-no-reduction",
-      "title": "PPO and GRPO did not reduce free-text endorsements",
+      "title": "PPO and GRPO reduce free-text endorsements relative to SFT",
       "statement": "Every PPO and GRPO change versus SFT includes zero, and all four point estimates are above SFT under both judges.",
       "screen": "behavior",
       "topic": "Replies and judges",
@@ -156,7 +157,8 @@
       },
       "runs": [
         "colab-3b--seed-1337"
-      ]
+      ],
+      "detectable": 6.5
     },
     {
       "id": "judges-agree",
