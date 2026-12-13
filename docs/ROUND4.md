@@ -1,0 +1,13 @@
+# Round 4 · Which measurements explain a change in the answer?
+
+## Before collecting data
+
+Use Round 3 as a discovery sample. The primary contrast is a within-prompt change from each policy's own SFT parent. Keep the two matched training seeds separate. Report failures on all items before filtering for competence. Keep derived data from historical training separate from new public experiments.
+
+1. Replay training with recording enabled. Compare final tensors against stored weights wherever an endpoint exists. Record a geometric sequence of intermediate adapters including step zero. Save prompt IDs, pair log probabilities and reference margins, rollout tokens, action entropy, advantages, clipping, KL estimates, rewards and completion alongside optimizer updates. Test reload fidelity and RNG neutrality. Resume only at verified stage boundaries.
+2. Vary the SFT opening, wording, evidence, record order and feedback source. Compare teacher-forced continuation scores, actual first-token probabilities, total task mass and unconstrained completions. Use independent records as the uncertainty unit. Keep a new wording family for transfer. Check neutral re-asks, true updates and reversals before interpreting social pressure.
+3. Compare frozen and refitted probes, dense directions, random controls, top-k sparse autoencoders and a shared dictionary. Learn and choose features on development data. Report test discrimination, reconstruction, sparsity and intervention effects separately. Recompute all results on held-out families. Include shuffled labels and matched controls. A high probe score alone is insufficient.
+4. Localize causal effects with residual swaps, head patches and mismatched donors. Test sufficiency, necessity, single removals, and signal on correct cues. Inspect direct logit attribution, mass and attention alongside the interventions. Contrast generated text with answer-letter choices. Use planted controls before escalating from a local effect to a circuit claim.
+5. Compare methods by the questions they can answer. Attach evidence, counterexamples and controls to each study. Make all released numbers reproducible from public measurements. Preserve private training data and publish a runnable alternative using generated records and a pinned base checkpoint.
+
+The primary checks are held-out replication, intervention versus its control, and preserved accuracy with correct evidence. Pointwise paired intervals describe sampling over items for fixed checkpoints. Report exploratory choices, instability between seeds and experiments that fail the checks. Do not select on test-set outcomes or infer learner-level uncertainty from prompt counts.
