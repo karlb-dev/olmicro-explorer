@@ -53,6 +53,7 @@ def interval(vals):
 
 def load(root, size="3b", device="auto", revision=None):
     import torch
+
     from ..loader import load_model
     from ..model import Model
 

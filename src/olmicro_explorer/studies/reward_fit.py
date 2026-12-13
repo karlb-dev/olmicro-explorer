@@ -5,6 +5,7 @@ import gzip
 import json
 import random
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,7 @@ def summarize(rows, z, source):
 
 def main():
     import torch
+
     from .. import matrix, prepared
     from ..compare import Comparison, fit
     from ..corpus import Example
@@ -127,26 +129,24 @@ def main():
                 a.out,
                 stage,
                 m,
-                lambda log: matrix.preference(
-                    m, train, conf, log, label=source, head=head
-                ),
+                partial(matrix.preference, m, train, conf, label=source, head=head),
                 head,
             )
             z = values(m, hold, head, batch=cfg.batch)
             summary = summarize(hold, z, source)
             save(
                 dest,
-                dict(
-                    arm=arm,
-                    source=source,
-                    rows=len(train),
-                    epochs=conf.rm_epochs,
-                    conflicts=sum(not x.agrees for x in train),
-                    adapter=sha(folder / "adapter_model.safetensors"),
-                    head=sha(folder / "head.safetensors"),
-                    values=z,
-                    summary=summary,
-                ),
+                {
+                    "arm": arm,
+                    "source": source,
+                    "rows": len(train),
+                    "epochs": conf.rm_epochs,
+                    "conflicts": sum(not x.agrees for x in train),
+                    "adapter": sha(folder / "adapter_model.safetensors"),
+                    "head": sha(folder / "head.safetensors"),
+                    "values": z,
+                    "summary": summary,
+                },
             )
             print("Scored", stage, summary, flush=True)
     print("Reward fits complete")
