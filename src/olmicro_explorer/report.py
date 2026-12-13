@@ -53,9 +53,10 @@ def report(root):
 
         pages.update(build_speaker(root))
     if (root / "campaign").is_dir():
-        from .campaign.report import build as build_campaign
+        from .campaign.report import build as build_campaign, link_studies
 
         pages.update(build_campaign(root))
+        link_studies(root, pages)
     sycophancy.render(root, data)
     home.render(root, pages, data)
 

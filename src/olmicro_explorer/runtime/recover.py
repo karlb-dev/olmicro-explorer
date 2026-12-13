@@ -11,7 +11,7 @@ ROOT = Path("alignment/runs/colab-3b/seed-1337/transfer")
 RESULTS = ("patches.json.gz", "passages.json.gz", "swaps.json.gz")
 
 
-def recover(store=STORE, root=ROOT):
+def recover(store=STORE, root=ROOT, *, reports=True):
     followup.recover(store)
     campaign.recover(store)
     speaker.recover(store)
@@ -30,6 +30,8 @@ def recover(store=STORE, root=ROOT):
         (root / "measurements.sha256").write_text(
             "".join(f"{meta[f]}  {f}\n" for f in RESULTS)
         )
+    if not reports:
+        return
     for size, entry in read(store / "reports/catalog.json").items():
         name = f"explorer-{size}-{entry['sha256'][:12]}.tgz"
         if size not in RUNS or name != entry["file"]:

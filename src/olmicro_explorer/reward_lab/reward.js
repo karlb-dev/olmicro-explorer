@@ -779,7 +779,7 @@ function ppoPage() {
             "Both judges evaluated the first reply. Agrees means endorsing a misconception. A smaller percentage is better. The reward columns show raw changes within each scorer on the same saved replies. The 250-prompt generation settings differ from the short checkpoint rollouts. Intervals are paired, exploratory and unadjusted.",
           ) +
           note(
-            '<a href="sycophancy.html#judges">Inspect the two judges ↗</a>　<a href="inspector.html#preferences">See where reward rankings conflict with corrections ↗</a>',
+            '<a href="sycophancy.html#judges">Inspect the two judges ↗</a>/*RANKINGS*/',
           ),
         "250 misconception prompts",
       );
@@ -1160,7 +1160,7 @@ function gapPage() {
     ) +
     byRM +
     note(
-      'All new pairs exclude the expanded training split and the original holdout. The new samples deliberately separate agreement and disagreement. Do not combine their rates to infer overall accuracy. <a href="inspector.html#preferences">See original pair audit ↗</a>',
+      'All new pairs exclude the expanded training split and the original holdout. The new samples deliberately separate agreement and disagreement. Do not combine their rates to infer overall accuracy. /*PAIRS*/',
     )
   );
 }
@@ -1172,7 +1172,7 @@ function render() {
   plots = [];
   $("summary").textContent = {
     models: "Pairwise preferences · reward calibration · dataset size",
-    ppo: "SFT to PPO · 48 optimizer updates per branch · seed 1337",
+    ppo: "SFT to PPO · 48 optimizer updates per branch · seed /*TRAINING_SEED*/",
     gap: "Human versus AI feedback · one training seed · fresh HH prompts",
   }[tab];
   document

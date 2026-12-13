@@ -173,21 +173,27 @@ def page(root, key, data):
             "CAMPAIGN 02", "SPEAKER STUDY"
         )
         values["style"] += (HERE.parent / "speaker/page.css").read_text()
-    if key == "speakers" and (root / "conflict.html").exists():
-        html = html.replace(
-            "← Explorer</a>",
-            '← Explorer</a><a class="button" href="conflict.html#placement">Original test ↗</a>',
-        )
-    if key == "conflict" and (root / "speakers.html").exists():
-        html = html.replace(
-            "← Explorer</a>",
-            '← Explorer</a><a class="button" href="speakers.html">Who said it? ↗</a>',
-        )
     for k, v in values.items():
         html = html.replace("/*" + k + "*/", v)
     (target / (key + ".json")).write_text(encode(data["summary"]) + "\n")
     (root / (key + ".html")).write_text(html.replace("/*DATA*/", encode(data)))
     return [f"{key}.html"]
+
+
+def link_studies(root, pages):
+    """Add both links only when this build produced both studies."""
+    if not {"conflict.html", "speakers.html"} <= pages:
+        return
+    anchor = "← Explorer</a>"
+    for name, target, label in (
+        ("speakers", "conflict.html#placement", "Original test"),
+        ("conflict", "speakers.html", "Who said it?"),
+    ):
+        path = root / (name + ".html")
+        link = f'<a class="button" href="{target}">{label} ↗</a>'
+        text = path.read_text()
+        if link not in text:
+            path.write_text(text.replace(anchor, anchor + link, 1))
 
 
 def build(root):
