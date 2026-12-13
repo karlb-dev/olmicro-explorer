@@ -4,20 +4,21 @@ The [public explorer](https://karlb-dev.github.io/olmicro-explorer/) is a static
 
 ## Publish the two-model research site
 
-The [research report](https://karlb-dev.github.io/olmicro-explorer/research.html) accompanies the December 2026 snapshot. Follow [Build the two-run Explorer](RESEARCH.md#build-the-two-run-explorer) to produce the matching export. Keep the 2.7B comparison first in the public set. The app opens that run by default and retains the existing study and download URLs. Check for 23 studies on 2.7B and 11 on 275M, including 12 and two Experiment lab views respectively.
-
-The following step uses Markdown rendering only when preparing the report. It reads the measured results in `docs/RESEARCH_RESULTS.md` and checks that each study is available. The public workflow validates the report digest and all local links using the standard library. Only attach this report to its matching data.
+The [live Round 3 results](https://karlb-dev.github.io/olmicro-explorer/research.html#round3) combine the historical two-run export with the new measurements in `runsets/results/round3.json`. Start in a clean checkout at the source commit you want the site to identify. The [public builder](explorer/README.md#rebuild-the-public-research-explorer) includes both sets of research notes, verifies all 38 findings, and generates the nine comparison tabs. It uses Python 3.13 and Git. No model weights, private run folders or judge credentials are needed.
 
 ```sh
-python -m pip install "markdown-it-py==4.3.0"
-PYTHONPATH=src python scripts/research_report.py "$PRIVATE/explorer"
 stage=$(mktemp -d)
-cp -R "$PRIVATE/explorer" "$stage/site"
+export PYTHONPATH=src
+python -m pip install 'numpy>=2,<3' 'markdown-it-py>=3,<5'
+git fetch --no-tags --depth=1 origin 907cc8df7230aec578f47ac82901ee528d2b6cea
+python scripts/publish_explorer.py "$stage/site"
+python scripts/check_report_links.py "$stage/site"
+python docs/reports/audit.py "$stage/site"
 python -m olmicro_explorer.pages check "$stage/site"
 python -m http.server --bind 127.0.0.1 --directory "$stage/site" 8000
 ```
 
-Open [the report](http://127.0.0.1:8000/research.html) and try the study links. Review embedded data as described below, then proceed to [Publish](#publish).
+The fetch is optional if the historical export is already in your clone. Its revision stays fixed when `pages-revision.txt` advances. Open [the report](http://127.0.0.1:8000/research.html#round3) and try [Compare experiments](http://127.0.0.1:8000/#/colab-3b--seed-1337/compare?tab=replication). Check both runs, review the embedded data as described below and stop the server. Proceed to [Publish](#publish).
 
 ## Prepare a standalone 2.7B export
 

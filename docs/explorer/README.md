@@ -92,7 +92,7 @@ python -m http.server --bind 127.0.0.1 --directory /tmp/olx-site 8000   # or as 
 
 The export holds the app, `explorer.json` (the set and its runs), and `data/<run>/<file>.json`, each with a `.js` twin for opening from disk. The `studies/<run>/` directory holds the interactive reports and reviewed CSV and JSON downloads. It drops absolute paths, job log lines and tracebacks. The check then rejects symbolic links, unlisted or missing files, invalid JSON, broken references, external scripts, and anything that looks like a home path, key or e-mail address. **The check has limited coverage.** The data includes prompts, generated replies, passages and ratings. Read the site before you publish it.
 
-To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish-an-explorer-run-set) with the exported folder as the site. `python -m olmicro_explorer.pages check` recognizes an explorer site and applies these checks, so the existing workflow and `pages-snapshot` branch work unchanged.
+To publish on GitHub Pages, follow the [publishing guide](../PAGES.md#publish) with the exported folder as the site. `python -m olmicro_explorer.pages check` recognizes an explorer site and applies these checks, so the existing workflow and `pages-snapshot` branch work unchanged.
 
 ## Using the app
 

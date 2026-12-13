@@ -14,7 +14,7 @@ Olmicro Explorer is a browser lab for studying how preference training changes A
 
 In [two new L4 replications](docs/ROUND3_RESULTS.md), DPO changed endorsement in opposite directions. Both reviewers saw fewer endorsements at 2.7B and more at 275M for both sources of preference labels. The smaller model's GRPO responses often became shorter and harder to classify. In a separate reward-model test, two changes to the prompt each worked well on their own but caused errors together.
 
-Open **Compare experiments** in the [reproducible build](docs/explorer/README.md#rebuild-the-public-research-explorer) to switch seeds and judges, inspect which replies changed labels, and test whether high scores transfer to different wordings. Its nine tabs also cover training dynamics, interventions and query costs.
+Open [**Compare experiments**](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication) to switch seeds and judges, inspect which replies changed labels, and test whether high scores transfer to different wordings. Its nine tabs also cover training dynamics, interventions and query costs.
 
 ## Experiment lab
 
