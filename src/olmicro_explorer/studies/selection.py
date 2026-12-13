@@ -33,6 +33,29 @@ def choose(rows, scores, policies):
     return np.array(chosen)
 
 
+def compare_fixed(rows, scores, policies, selected):
+    """Compare offline selection to always taking each eligible policy's reply."""
+    share = {k: 0.0 for k in policies}
+    for group in rows.values():
+        z = {
+            k: scores[rerank.identifier(group[k]["prompt"], group[k]["text"])]
+            for k in policies
+        }
+        winners = [k for k in z if z[k] == max(z.values())]
+        for k in winners:
+            share[k] += 1 / len(winners)
+    result = {}
+    for k in policies:
+        result[k] = {"share": share[k] / len(rows)}
+        for j, judge in enumerate(("codex", "sonnet")):
+            direct = np.array([r[k]["labels"][j] == "correct" for r in rows.values()])
+            result[k][judge] = {
+                "rate": float(direct.mean()),
+                "change": interval(selected[:, 2 * j] - direct),
+            }
+    return result
+
+
 def report(root, folder, plan):
     rows = audit.probe_rows(root)
     items = rerank.candidates(rows)
@@ -76,6 +99,7 @@ def report(root, folder, plan):
             stats[key] = {
                 "mean": dict(zip(keys, y.mean(axis=0).tolist(), strict=True)),
                 "change": change,
+                "fixed": compare_fixed(rows, scores[key], policies, y),
             }
         result["pools"][pool] = stats
     for pid in sorted(rows, key=int):

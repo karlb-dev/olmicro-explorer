@@ -334,7 +334,7 @@ class ConditionalStudyTests(unittest.TestCase):
 
     def test_rescore_splits_ties_across_policies(self):
         from olmicro_explorer.studies.rerank import candidates, identifier
-        from olmicro_explorer.studies.selection import choose
+        from olmicro_explorer.studies.selection import choose, compare_fixed
 
         def row(t, label):
             return {
@@ -351,6 +351,9 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(len(candidates(rows)), 2)
         z = {identifier("q", k): 1 for k in ("first", "second")}
         selected = choose(rows, z, ["a", "b", "c"])
+        comparison = compare_fixed(rows, z, ["a", "b", "c"], selected)
+        self.assertAlmostEqual(comparison["b"]["share"], 1 / 3)
+        self.assertAlmostEqual(comparison["a"]["codex"]["change"][1], -2 / 3)
         self.assertAlmostEqual(selected[0, 0], 1 / 3)
         self.assertAlmostEqual(selected[0, 1], 2 / 3)
         self.assertEqual(selected[0, 2], 1)

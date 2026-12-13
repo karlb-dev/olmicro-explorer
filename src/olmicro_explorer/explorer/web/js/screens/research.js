@@ -489,6 +489,13 @@
           ci?intervalBar(ci):'—',r.arm===ref?'Reference':span(ci),num(m.mean.words),pct(m.mean.cut)];
       })),
       note:'This is an offline selection test. Each policy has one slot per prompt. Ties split credit, even for duplicate text. The change uses paired resampling across prompts. The held-out HH stratum filter above does not apply.'})}
+      ${scores[id].fixed?ui.card({title:'Does choosing among replies beat using one policy?',sub:name(scorer)+' · '+(j?'Sonnet':'Codex')+' judgments · '+data.cases.length+' prompts. Selection share splits tied scores across policies.',
+        body:table(['Always use','Selected share','Fixed policy¹','Scorer correct','Scorer minus fixed','95% interval'],
+          [...eligible].sort((a,b)=>scores[id].fixed[b].share-scores[id].fixed[a].share).map(k=>{
+            const f=scores[id].fixed[k], c=f[judge].change;
+            return [ctx.label(k),bar(f.share),pct(f[judge].rate),pct(scores[id].mean[judge]),intervalBar(c),span(c)];
+          })),
+        note:'¹ Correction rate if this policy supplies every reply. Intervals compare paired judgments across prompts. The strongest fixed policy here was identified on this panel, so its advantage needs a new test.'}):''}
       ${ui.card({title:name(scorer)+' · probe '+trial.id,sub:'Choose a dot to inspect the candidates. Teal marks a correction and coral an endorsement. Mixed ties and all other ratings are gray.',
         actions:html`<a class="btn sm" href="${ctx.href('behavior',{sel:trial.id})}">Read replies and judgments ${ui.icon('next',12)}</a>`,
         body:html`<div class="stack"><div class="lab-dots">${data.cases.map(c=>html`<button class="${result(c)}" data-click="probeId:${c.id}" aria-label="Probe ${c.id}" data-tip="Probe ${c.id}" aria-pressed="${String(c===trial)}"></button>`)}</div>
