@@ -11,3 +11,7 @@ Report fixed-model paired uncertainty over independent problems and separate the
 ## Follow-up after inspecting the first training start
 
 The first run with a correct-key bonus produced questions and apologies that quoted the right keyword. Add a separate fourth arm with the same bonus magnitude and rollout schedule. Award it for a bare correct answer or “The answer is …” or “The keyword is …” with the correct value, with optional terminal punctuation. Measure this pattern on every arm alongside the original lexical rule and paired requests. The follow-up uses the same panel and was designed after inspecting one result. It cannot serve as independent confirmation.
+
+## Localization follow-up
+
+After seeing that the small supervised model was sensitive to unrelated state donors at block 8, patch the outputs of all heads together at every full-attention block, on the same 64 neutral test pairs. Keep the three donors separate. Inspect all blocks and both starts without selecting the largest effect as a confirmation. The recurrent blocks and other token positions remain outside this test.
