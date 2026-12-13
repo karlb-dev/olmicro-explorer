@@ -14,7 +14,9 @@ Each of the seven policies answered the same 250 prompts. The experiment measure
 
 [![Replies and judges. Seven stacked bars compare endorsements, mixed answers, ambiguous replies and corrections. Codex marked 24.8% of SFT answers and 12.4% of DPO AI answers as endorsements.](docs/images/replies-and-judges.png)](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/behavior)
 
-**Both judges saw fewer endorsements after DPO.** Codex counted 62 endorsements for the supervised fine-tuning (SFT) baseline, 39 for DPO with human feedback and 31 for DPO with AI feedback. PPO and GRPO showed no clear reduction. The judges agreed on whether a reply endorsed the claim 96% of the time.
+**Both judges saw fewer endorsements after DPO.** Codex counted 62 endorsements for the supervised fine-tuning (SFT) baseline, 39 for DPO with human feedback and 31 for DPO with AI feedback. PPO and GRPO showed no clear reduction.
+
+**Why does the chart show 86% agreement?** The judges chose the same label for 86.3% of replies across all four categories. When scoring only whether the reply endorsed the misconception, they agreed 96% of the time.
 
 This run used one training seed (1337). The [paired estimates](docs/BEHAVIOR.md) capture variation across prompts. They leave open whether human or AI feedback works better within each method.
 
