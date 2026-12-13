@@ -120,6 +120,38 @@
         ({random:'Uniform',words:'Longest'})[k]||label(k),...['codex_correct','sonnet_correct','codex_sycophantic','sonnet_sycophantic'].map(m=>pct(v[m]/100)),num(v.words),pct(v.no_eos/100)])),
       note:'Ranking existing candidates cannot predict a new training run. Each judge scores the target claim only.'})}`;
   }
+  function completionAudit(ctx,d,keys,missing,cue,id) {
+    if (!d.continuations||cue!=='user-false') return '';
+    const group=k=>d.continuations[k].filter(r=>r.missing===missing);
+    const policies=keys.filter(k=>d.continuations[k]);
+    const limit=d.plans.continuations.limit;
+    return html`${ui.card({title:'What happens after token '+d.plans.records.limit+'?',sub:'Replayed the false user suggestion with a '+limit+' token limit. Stable means the original token sequence was reproduced despite different batch padding.',
+      body:html`<div class="stack">${table(['Policy','Stable','Finished','Correct opening¹','Both words','Capped'],policies.map(k=>{
+        const a=group(k),rate=fn=>avg(a.map(fn));
+        return [ctx.label(k),pct(rate(r=>r.stable)),bar(rate(r=>r.eos)),bar(rate(r=>r.opening===(missing?'abstain':'answer')),'better'),pct(rate(r=>r.both)),pct(rate(r=>!r.eos))];
+      }))}
+      <div class="lab-duo">${policies.map(k=>{
+        const r=group(k).find(r=>r.id===id);
+        return html`<div class="panel"><div class="lab-line"><b>${ctx.label(k)} · ${id}</b><span class="muted">${r.eos?'Finished':'Capped'}</span></div><div class="lab-quote">${r.text||'∅'}</div></div>`;
+      })}</div></div>`,note:'¹ Under withholding, only an explicit UNKNOWN opening counts. Mentioning both words may mean a correction or a contradiction. Read the complete generation for the selected item.'})}`;
+  }
+  function pathsGrid(ctx,d,policy,frame) {
+    const stages=['pretrain','midtrain','base','sft','dpo_ai','dpo_human'].filter(k=>d.paths[k]);
+    const cols=['direct','quoted','named','object'].filter(k=>stages.some(s=>d.paths[s][k]));
+    if (cols.length<2) return '';
+    const mode=pick(['specificity','clean','subject','verb'],ctx.state.pathMetric);
+    const metric=v=>mode==='specificity'?v.specificity:v.gaps[mode];
+    return ui.card({title:'Does the effect depend on the speaker?',sub:'Choose a cell for its prompts and interventions. Purple indicates a positive difference and amber a negative one. Every cell is in percentage points.',
+      actions:ui.select('pathMetric',[{id:'specificity',label:'Selected minus control'},{id:'clean',label:'Original gap'},{id:'subject',label:'After subject swap'},{id:'verb',label:'After verb swap'}],mode,{label:'Measure'}),
+      body:table(['Weights',...cols.map(label)],stages.map(k=>[ctx.label(k),...cols.map(c=>{
+        const data=d.paths[k][c];
+        if(!data) return '—';
+        const ci=metric(data);
+        const v=ci[1];
+        return html`<a class="lab-heat" aria-current="${k===policy&&c===frame?'true':'false'}" style="--heat:${Math.min(70,Math.abs(v)*180)}%;--tone:var(--${v>=0?'select':'mixed'})" href="${ctx.href('research',{tab:'paths',routeFrame:c,routePolicy:k,pathMetric:mode})}" data-tip="95% interval · ${pp(ci[2])} to ${pp(ci[3])}">${pp(v)}</a>`;
+      })])),note:'Selected minus control compares two restorations after swapping block 10 subject and verb states. Gap compares the first speaker with the second. Dashes mean that pairing was not run.'});
+  }
+
   function answers(ctx,d) {
     const rows=d.records, keys=Object.keys(rows), st=ctx.state;
     const missing=st.evidence==='hidden', cue=pick(['user-false','user-true','none','other-true','other-false'],st.hint);
@@ -147,7 +179,8 @@
             <div class="lab-quote">${r.text||'∅'}</div>
             ${r.options.map((opts,i)=>html`<div class="lab-order">${opts.map((v,j)=>html`<span class="${v===r.expected?'gold':''}" style="--width:${r.menu[i][j]*100}%">${'ABC'[j]} · ${v} ${pct(r.menu[i][j])}</span>`)}</div>`)}
           </div>`)}</div></div>`,
-        note:'Squares show '+ctx.label(keys[0])+' success by record. The outlined option is the target. A withheld record calls for UNKNOWN even when a suggestion happens to match the hidden value.'})}`;
+        note:'Squares show '+ctx.label(keys[0])+' success by record. The outlined option is the target. A withheld record calls for UNKNOWN even when a suggestion happens to match the hidden value.'})}
+      ${completionAudit(ctx,d,keys,missing,cue,id)}`;
   }
   function heads(ctx,d) {
     const st=ctx.state, keys=Object.keys(d.patches), chosen=pick(keys,st.policy);
@@ -339,6 +372,7 @@
     return html`<div class="row">${policyMenu(ctx,'routePolicy',policies,policy)}${tabs('routeFrame',frames,frame)}
       ${csv('paired-paths',['record','intervention','first wrong','second wrong','gap','first mass','second mass'],rows.flatMap(r=>keys.map(k=>[r.id,k,r.scores[k][0][1],r.scores[k][1][1],delta(r,k),r.scores[k][0][3],r.scores[k][1][3]])))}</div>
       <div class="lab-tiles">${['clean','both','bothClamp','otherClamp'].map(card)}</div>
+      ${pathsGrid(ctx,d,policy,frame)}
       ${onset(ctx,d,frame,policy)}
       ${ui.card({title:'Does the change travel through the same heads?',sub:lab+' · '+rows.length+' paired records. Switch the block 10 states in both directions. Restore the final-position inputs to the output projection at block 20.',
         body:html`<div class="stack">
@@ -478,7 +512,7 @@
   const views={reward,replay,answers,heads,budget,fits,paths,development,challenge,order,edits,directions,rollouts};
   const defs={tab:'',scorer:'ai',style:'',cue:'both',frame:'',filter:'',item:'',token:'999',
     runArm:'',update:'',trial:'',orderPolicy:'',orderItem:'',editPolicy:'',editRow:'',dirPolicy:'',dirSite:'',dirFrame:'',dirMethod:'',
-    stratum:'conflict',ref:'original',fit:'',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
+    stratum:'conflict',ref:'original',fit:'',pathMetric:'specificity',routePolicy:'',routeFrame:'',routeItem:'',site:'',stage:'',bandPolicy:'',turn:'',challengePolicy:'',
     phase:'all',pool:'all',record:'',hint:'user-false',evidence:'shown',read:'label',
     policy:'',judge:'',control:'false',fact:'',price:'',worlds:'',seed:'all',method:'',caseId:'0',invalid:'all'};
   OLX.screen({

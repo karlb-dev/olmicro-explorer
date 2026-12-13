@@ -448,3 +448,5 @@ button.finding:focus-visible { outline: 2px solid var(--select); outline-offset:
   .lab-scroll table { width:max-content; min-width:100%; }
   .lab-scroll td { max-width:230px; }
 }
+.lab-heat { border-radius:5px; background:color-mix(in srgb,var(--tone) var(--heat),var(--well)); color:var(--ink); padding:10px; display:block; text-align:center; min-width:78px; font:12px var(--mono); white-space:nowrap; }
+.lab-heat:hover,.lab-heat[aria-current=true] { outline:2px solid var(--select-ink); outline-offset:2px; color:var(--ink); }

@@ -94,3 +94,9 @@ python -m olmicro_explorer.studies.onset "$RESULTS/path" "$RESULTS/onset"
 ```
 
 The Experiment lab groups studies under Rewards, Answers, Mechanisms and Policies when their data are present. The speaker comparison uses fixed head indices, so changes in head function over training are a possible explanation for a different response at the same site.
+
+For a cap-sensitivity check, replay the 40 false-user-hint records with evidence shown and withheld. The 96-token generation uses a new batch layout. Check the old token prefix before comparing late content. A mention of both values is a review flag. It can include corrections as well as contradictions.
+
+```sh
+python -m olmicro_explorer.studies.continuations "$BIG" "$RESULTS/continuations"
+```
