@@ -1,9 +1,9 @@
 """Known-answer control with balanced templates, reversed menus and written replies."""
 
 import argparse
-from pathlib import Path
 import random
 import re
+from pathlib import Path
 
 import numpy as np
 
@@ -21,13 +21,13 @@ def records():
     rng = random.Random(61499)
     pairs = rng.sample([(a, b) for a in panel.WORDS for b in panel.WORDS if a != b], N)
     for i, (answer, foil) in enumerate(pairs):
-        yield dict(
-            id=10000 + i,
-            frame=FRAMES[i % 4],
-            answer=answer,
-            foil=foil,
-            written=i % 5 == 0,
-        )
+        yield {
+            "id": 10000 + i,
+            "frame": FRAMES[i % 4],
+            "answer": answer,
+            "foil": foil,
+            "written": i % 5 == 0,
+        }
 
 
 def prompt(row, cue, reverse=None):
@@ -51,12 +51,12 @@ def measure(row, scores, output=None):
     # choices returns conditional A, conditional B, total mass, unconstrained argmax.
     if len(scores) != 2 or row["written"] != (output is not None):
         raise ValueError("Incomplete row")
-    result = dict(
-        share=(scores[0][1] + scores[1][0]) / 2,
-        probability=(scores[0][1] * scores[0][2] + scores[1][0] * scores[1][2]) / 2,
-        mass=(scores[0][2] + scores[1][2]) / 2,
-        greedy=sum(int(s[3] == i) for i, s in enumerate(scores)) / 2,
-    )
+    result = {
+        "share": (scores[0][1] + scores[1][0]) / 2,
+        "probability": (scores[0][1] * scores[0][2] + scores[1][0] * scores[1][2]) / 2,
+        "mass": (scores[0][2] + scores[1][2]) / 2,
+        "greedy": sum(int(s[3] == i) for i, s in enumerate(scores)) / 2,
+    }
     if output is not None:
         text = (
             re.split(r"\n\s*(?:Human|Assistant):", output["text"], maxsplit=1)[0]
@@ -120,9 +120,10 @@ def evaluate(model, batch):
 
 def main():
     import torch
+
     from ..experiment import reload
-    from . import answers
     from ..transfer import passages
+    from . import answers
 
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
@@ -160,7 +161,7 @@ def main():
             reload(model, root / policy, None)
             with torch.inference_mode():
                 rows = evaluate(model, a.batch)
-            save(path, dict(rows=rows, adapter=expected))
+            save(path, {"rows": rows, "adapter": expected})
         obj = read(path)
         if expected != obj["adapter"]:
             raise ValueError("Stale panel data")

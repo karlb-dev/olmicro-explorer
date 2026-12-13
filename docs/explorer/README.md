@@ -174,7 +174,7 @@ python scripts/check_report_links.py /tmp/olmicro-study
 python -m olmicro_explorer.pages check /tmp/olmicro-study
 ```
 
-Skip the fetch when that object is already in the clone. To use an existing checkout of the reviewed Pages artifact, pass its root with `--snapshot`. Use a new output directory. The builder preserves legacy URLs, uses the current web app and notes, records the source commit, and splits each research pack into on-demand tab files. The checker reconstructs the packs and compares their SHA-256 digests with the original release, including any fields shared by several tabs. See [the study plan](../ROUND3.md) for what was measured again. This route rebuilds the presentation from published measurements. It does not train models.
+Skip the fetch when that object is already in the clone. To use an existing checkout of the reviewed Pages artifact, pass its root with `--snapshot`. Use a new output directory. The builder preserves legacy URLs, uses the current web app and notes, records the source commit, and splits each research pack into on-demand tab files. The checker reconstructs the packs and compares their SHA-256 digests with the original release, including any fields shared by several tabs. The report also includes the [round 3 results](../ROUND3_RESULTS.md) and a shared **Compare experiments** screen with nine tabs. See [the study plan](../ROUND3.md) for what was measured again. This route rebuilds the presentation from published measurements. It does not train models.
 
 ### Private runs
 

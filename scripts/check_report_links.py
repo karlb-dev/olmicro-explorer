@@ -48,7 +48,13 @@ def check(root):
         if name != "studies" and name not in mods:
             raise ValueError(f"Missing screen {link}")
         for tab in parse_qs(path.query, keep_blank_values=True).get("tab", []):
-            if name == "pressure":
+            if name == "compare":
+                if (
+                    tab not in catalog.get("comparisons", {})
+                    or "compare" not in mods[name]["files"]
+                ):
+                    raise ValueError(f"Unknown comparison tab {link}")
+            elif name == "pressure":
                 if tab not in ("effect", "lens") or (
                     tab == "lens"
                     and not any(f.startswith("lens-") for f in mods[name]["files"])

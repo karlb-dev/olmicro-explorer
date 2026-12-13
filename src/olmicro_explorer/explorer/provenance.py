@@ -41,29 +41,33 @@ def verify(site, meta):
             "comparison"
         ):
             raise ValueError(f"Comparison data changed for {rid}")
-        cat = json.loads((data / "catalog.json").read_bytes())
-        pack = {}
-        for tab in cat["experiments"]:
-            if tab not in experiments.PANELS:
-                raise ValueError(f"Unknown experiment {tab}")
-            obj = json.loads((data / f"research-{tab}.json").read_bytes())
-            if experiments.payload(obj, tab) != obj:
-                raise ValueError(f"Unexpected fields in {rid}/{tab}")
-            for k, v in obj.items():
-                if pack.setdefault(k, v) != v:
-                    raise ValueError(f"Inconsistent {k} in {rid}/{tab}")
-        keys = p["order"][rid]
-        if (
-            len(keys) != len(pack)
-            or set(keys) != pack.keys()
-            or experiments.tabs(pack) != cat["experiments"]
-        ):
-            raise ValueError(f"Incomplete pack for {rid}")
-        raw = json.dumps(
-            {k: pack[k] for k in keys},
-            ensure_ascii=False,
-            allow_nan=False,
-            separators=(",", ":"),
-        )
-        if sha256(raw.encode()).hexdigest() != expected["research"]:
+        raw = reassemble(data, rid, p["order"][rid])
+        if sha256(raw).hexdigest() != expected["research"]:
             raise ValueError(f"Experiment data changed for {rid}")
+
+
+def reassemble(data, rid, keys):
+    """Recover the byte stream checked against the historical pack digest."""
+    cat = json.loads((data / "catalog.json").read_bytes())
+    pack = {}
+    for tab in cat["experiments"]:
+        if tab not in experiments.PANELS:
+            raise ValueError(f"Unknown experiment {tab}")
+        obj = json.loads((data / f"research-{tab}.json").read_bytes())
+        if experiments.payload(obj, tab) != obj:
+            raise ValueError(f"Unexpected fields in {rid}/{tab}")
+        for k, v in obj.items():
+            if pack.setdefault(k, v) != v:
+                raise ValueError(f"Inconsistent {k} in {rid}/{tab}")
+    if (
+        len(keys) != len(pack)
+        or set(keys) != pack.keys()
+        or experiments.tabs(pack) != cat["experiments"]
+    ):
+        raise ValueError(f"Incomplete pack for {rid}")
+    return json.dumps(
+        {k: pack[k] for k in keys},
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+    ).encode("utf-8")

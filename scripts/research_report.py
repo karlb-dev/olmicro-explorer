@@ -2,8 +2,10 @@
 
 import argparse
 import hashlib
+import html
 import json
 from pathlib import Path
+from urllib.parse import urljoin
 
 from olmicro_explorer.explorer import site
 
@@ -42,7 +44,45 @@ def metric(metric, title, body, tab):
     return f'<a href="{link(tab)}"><small>{title} <b>↗</b></small><strong>{metric}</strong><span>{body}</span></a>'
 
 
-def render(src, revision='main'):
+COMPARISONS = {
+    "replication": "Replications",
+    "styles": "Reward transfer",
+    "signals": "Reward signals",
+    "controls": "Evidence control",
+    "pressure": "Suggestion gap",
+    "selection": "Candidate pools",
+    "dynamics": "Training dynamics",
+    "costs": "Query cost",
+    "transfer": "Interventions",
+}
+
+
+def round3_article(src, md, revision):
+    """Render the follow-up in the same offline page, retaining legacy part IDs."""
+    title, _, body = src.partition("\n")
+    if not title.startswith("# "):
+        raise ValueError("Missing replication title")
+    base = f"https://github.com/karlb-dev/olmicro-explorer/blob/{revision}/docs/"
+    tokens = md.parse(body)
+    for token in tokens:
+        if token.tag in ("h2", "h3"):
+            token.tag = "h3" if token.tag == "h2" else "h4"
+        for child in token.children or ():
+            if child.type == "link_open":
+                child.attrSet("href", urljoin(base, child.attrGet("href")))
+    tools = "".join(
+        f'<a class="btn" href="index.html#/colab-3b--seed-1337/compare?tab={k}">{label} ↗</a>'
+        for k, label in COMPARISONS.items()
+    )
+    return (
+        '<section id="round3"><small>Round 3 · Matched runs</small>'
+        f"<h2>{html.escape(title[2:])}</h2><nav>{tools}</nav>"
+        + md.renderer.render(tokens, md.options, {})
+        + "</section>"
+    )
+
+
+def render(src, revision="main", followup=None):
     from markdown_it import MarkdownIt
 
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -76,6 +116,8 @@ def render(src, revision='main'):
             + body
             + "</section>"
         )
+    if followup:
+        main += round3_article(followup, md, revision)
     main = main.replace("<table>", '<div class="table"><table>').replace(
         "</table>", "</table></div>"
     )
@@ -105,9 +147,13 @@ def render(src, revision='main'):
         f'<a href="#part-{i}">{str(i + 1).zfill(2)}&nbsp; {v}</a>'
         for i, v in enumerate(titles)
     )
+    latest = ""
+    if followup:
+        toc += '<a href="#round3">07&nbsp; Matched runs</a>'
+        latest = '<a class="primary" href="#round3">Round 3 results ↓</a>'
     page = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
     <title>Olmicro Explorer · Reward and behavior experiments</title>
     <style>
     :root{--ink:#172237;--muted:#4d5d74;--rule:#d6dde6;--link:#3446a6}
@@ -134,7 +180,7 @@ def render(src, revision='main'):
     @media print{aside,nav,.logo a{display:none}main{display:block;margin:2em auto}header,.deck a{background:white;color:black}header small,.deck span,.deck strong{color:black}table,.deck{break-inside:avoid}}
     </style><body>"""
     page += f"""<header><div class="logo"><span><a href="index.html" style="color:inherit"><img src="favicon.svg" width="22" height="22" alt=""> Back to Explorer</a> &nbsp; / &nbsp; Research notes</span>
-    <a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></div>
+    <nav>{latest}<a class="primary" href="index.html#/colab-3b--seed-1337/studies">Open Study library &nbsp; ↗</a></nav></div>
     <small>13 December 2026 &nbsp; · &nbsp; Olmicro 275M and 2.7B</small>
     <h1>What changes when we train a better reward model?</h1>
     <div class="deck">{cards}</div></header>
@@ -168,7 +214,12 @@ def attach(root):
             raise ValueError(f"Missing research tabs for {rid}")
     source = Path(__file__).resolve().parents[1] / "docs" / "RESEARCH_RESULTS.md"
     revision = meta.get("provenance", {}).get("commit", "main")
-    report = render(source.read_text(encoding="utf-8"), revision).encode("utf-8")
+    followup = None
+    if meta.get("provenance", {}).get("comparison"):
+        followup = source.with_name("ROUND3_RESULTS.md").read_text(encoding="utf-8")
+    report = render(source.read_text(encoding="utf-8"), revision, followup).encode(
+        "utf-8"
+    )
     with (root / "research.html").open("xb") as f:
         f.write(report)
     meta["researchReport"] = hashlib.sha256(report).hexdigest()

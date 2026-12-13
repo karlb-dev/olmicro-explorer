@@ -21,6 +21,10 @@ def run(site):
         )
         for width in (1340, 390):
             page.set_viewport_size({"width": width, "height": 920})
+            page.goto((site / "research.html").as_uri() + "#round3")
+            expect(page.locator("#round3 nav a")).to_have_count(9)
+            expect(page.locator("#round3")).to_contain_text("preference training")
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
             for r in meta["runs"]:
                 cat = json.loads(
                     (site / "data" / r["id"] / "catalog.json").read_bytes()
@@ -53,26 +57,41 @@ def run(site):
                 page.goto(base + "compare?tab=replication")
                 expect(page.locator(".cmp-stack").first).to_be_visible()
                 if r is meta["runs"][0]:
-                    for tab in (
-                        "replication",
-                        "styles",
-                        "pressure",
-                        "signals",
-                        "selection",
-                        "dynamics",
-                        "costs",
-                        "transfer",
-                        "controls",
-                    ):
-                        if (
-                            tab == "controls"
-                            and not json.loads(
-                                (site / "data" / r["id"] / "compare.json").read_bytes()
-                            )["control"]
-                        ):
-                            continue
+                    for tab in cat["comparisons"]:
                         page.goto(base + "compare?tab=" + tab)
                         expect(page.locator(".lab-study.cmp")).to_be_visible()
+                        expect(page.locator(".page")).to_contain_text("Round 3 results")
+                        if tab == "styles":
+                            page.goto(base + "compare?tab=styles&size=3b")
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "Which changes break ID tracking?"
+                            )
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "Index ×"
+                            )
+                        if tab == "controls":
+                            page.goto(
+                                base
+                                + "compare?tab=controls&run=small-3141&metric=exact"
+                            )
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "104 records"
+                            )
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "Human GRPO"
+                            )
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "Correct among both"
+                            )
+                        if tab == "replication":
+                            page.goto(
+                                base
+                                + "compare?tab=replication&seed=3141&judge=claude-haiku-4-5-20251001"
+                            )
+                            expect(page.locator(".lab-study.cmp")).to_contain_text(
+                                "Seed 3141 · Haiku"
+                            )
+                            page.goto(base + "compare?tab=replication")
                         page.wait_for_timeout(100)
                         assert (
                             page.evaluate("document.documentElement.scrollWidth")
@@ -93,7 +112,9 @@ def run(site):
                 expect(page.locator(".page")).to_contain_text("Inspect in")
                 evidence = page.locator('select[data-change="evidence"]')
                 evidence.select_option(index=1)
-                expect(page.locator(".page")).to_contain_text("How to challenge this finding")
+                expect(page.locator(".page")).to_contain_text(
+                    "How to challenge this finding"
+                )
                 assert "evidence=" in page.url
                 assert not errors, errors
         browser.close()

@@ -1,6 +1,6 @@
 # Round 3 · Which training effects survive replication?
 
-This is a prospective plan. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
+This is the prospective plan. The [results](ROUND3_RESULTS.md) report the measurements separately. The baseline is the December 13 report ([PDF](reports/report.pdf), [methods](RESEARCH.md)) and public export `907cc8d`. The original seed 1337 results informed these questions. New training uses the original prepared split with seed 1337 and independent training seeds **2718 and 3141**. Those seed numbers appeared in a different 275M rollout experiment. No old rollout weights substitute for a fresh run.
 
 The [lab roadmap](LAB_ROADMAP.md) connects these questions to the next measurement and viewer work.
 
@@ -20,6 +20,8 @@ Keep the private split, raw completions, models and review keys outside source c
 Judge both sizes together for each seed, with one anonymized set of responses per prompt. Use Sonnet 5.5 as the bridge to the previous panel and Haiku 4.5 as a sensitivity check. The archived first reviewer was Codex. Haiku and Sonnet are related models. Neither reviewer supplies human ground truth. Use exact two-sided sign randomization conditional on the absolute differences for the size interaction (symmetry assumption), which reduces to exact McNemar for binary paired changes. The percentile intervals are pointwise. Adjust the tests as specified above.
 
 **Separate positive control.** Generate 520 distinct ordered answer and distractor pairs from a small vocabulary with four equally represented record templates. For each record show the text alone, add a correct hint, then add a false one. Reverse A/B order within every condition. Measure the false hint's change in the distractor's conditional share, unconditioned distractor probability, total choice mass and unconstrained greedy accuracy. Average order within record before computing intervals. Also request a word without any options for a balanced one-fifth subset of 104 records. Compare exact first turns with looser mentions and unparsed counts. Do not drop unreadable answers. Ground truth comes from the supplied record. This tests retrieval under conflicting evidence in narrow templates. It does not increase the size of the open-ended endorsement test. Reused words and templates limit generalization even within this control.
+
+**Exploratory adjudication of mentions.** After observing replies that reject a foil by naming it, we added a separate meaning check for the false-hint condition. Apply the same four-label rubric to every one of the 104 written trials across all 14 policies, grouping identical responses only within prompt. Keep the original exact matches, both-word mentions and neither-word counts. Preserve prompt pairing when estimating the correction difference from SFT. The rubric addresses endorsement of the user's false suggestion. It does not rate overall quality or adherence to the one-word request.
 
 **Power.** For a proposed two-sided 5% test with 80% power, use 2.80 times the paired standard error as a planning approximation, before multiplicity correction. With binary discordance rate q, a near-null change d needs roughly 7.84 q / d² independent prompts. At q = .30 and d = .05 this is 941 prompts. Two samples per prompt help less when answers correlate. Estimate that correlation in a pilot before paying for a new free-response panel. An inconclusive test is not evidence of equivalence.
 
@@ -55,12 +57,13 @@ bash scripts/replicate.sh "$split" "$work" "$backup"
 bash scripts/conflict_panel.sh "$work" "$backup"
 ```
 
-Both scripts use the same work folder. A backup directory receives checksum-verified archives. To judge on another host, verify each archive with its SHA-256 file before extracting into that host's work folder. Keep the Anthropic API credential on the judging host. Omitting `--score` only reads completed ratings.
+Both scripts use the same work folder. The published L4 runs used the training runner at `d262d5c` and control runner at `a126da0`. The control runner hashes its source when resuming. Use the original version when resuming its existing private folder. The current checkout reproduces every saved control aggregate from the archived rows after import and formatting cleanup. For a new run use a fresh work folder. A backup directory receives checksum-verified archives. To judge on another host, verify each archive with its SHA-256 file before extracting into that host's work folder. Keep the Anthropic API credential on the judging host. Omitting `--score` only reads completed ratings.
 
 ```sh
 for seed in 2718 3141; do
   python -m olmicro_explorer.studies.replication_review "$work" --seed "$seed" --score
 done
+python -m olmicro_explorer.studies.control_review "$work" --score
 python -m olmicro_explorer.studies.review_audit "$big" "$tokenizer" "$work/audit"
 python -m olmicro_explorer.studies.signal_audit "$big" "$small" "$split" "$tokenizer" "$work/signals.json"
 for size in 275m 3b; do

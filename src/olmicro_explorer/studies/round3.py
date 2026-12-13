@@ -106,6 +106,17 @@ def collect(folder, partial=False):
                     raise ValueError("Incomplete controls")
                 results["control"][root.name] = cells
         results["runs"].append(group)
+    posthoc = folder / "control-review/aggregate.json"
+    if posthoc.exists() or not partial:
+        reviewed = read(posthoc)
+        hashes = {
+            f"{group}/{arm}": cell["data"]
+            for group, arms in results["control"].items()
+            for arm, cell in arms.items()
+        }
+        if reviewed["inputs"] != hashes or reviewed["agreement"]["n"] != 1456:
+            raise ValueError("Mismatched control review")
+        results["controlReview"] = reviewed
     return results
 
 

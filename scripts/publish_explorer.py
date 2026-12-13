@@ -8,7 +8,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from research_report import attach
+from research_report import COMPARISONS, attach
 
 from olmicro_explorer.explorer import experiments, export, findings, site
 from olmicro_explorer.explorer.common import dumps
@@ -53,6 +53,7 @@ def update_run(root, run, registry, label, comparison):
     cat, status, pack = core["catalog"], core["status"], core["research"]
     cat["run"]["label"] = label
     cat["headline"] = registry["headline"]
+    cat["comparisons"] = COMPARISONS
     experiments.configure(cat, pack, root / "studies" / rid, status.get("device"))
     status["studyCount"] = len(cat["studies"]) + len(cat["experiments"])
     cat["modules"].insert(

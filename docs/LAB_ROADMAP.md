@@ -14,7 +14,13 @@ This roadmap extends the [round 3 protocol](ROUND3.md). Its first priority is to
 | Interventions → Directions → Written transfer | Is a change specific to one pathway and one output format? | Compare the donor and random controls, then check free responses. The same head indices across checkpoints need not play the same role. |
 | Findings | Which conclusion is justified? | Filter observations, audits and interventions independently of the tier and verdict. Open the alternative explanation, decisive control, falsifier and limit. |
 
-The [checkpoint PDF](reports/report.pdf) retains its December 13 study boundary. Its errata pass covers the masked decision comparisons, the post hoc fixed policy, matched updates, wrong-option menu share, overlapping head tests, restoration controls and all nine prefix styles. The audit now verifies the latter two directly. The [research notes](RESEARCH_RESULTS.md) include joint correction transitions and price splits. New training results belong in a separate round 3 account.
+The [checkpoint PDF](reports/report.pdf) retains its December 13 study boundary. Its errata pass covers the masked decision comparisons, the post hoc fixed policy, matched updates, wrong-option menu share, overlapping head tests, restoration controls and all nine prefix styles. The audit now verifies the latter two directly. The [research notes](RESEARCH_RESULTS.md) include joint correction transitions and price splits. The [round 3 results](ROUND3_RESULTS.md) cover the fresh runs and reward transfer tests.
+
+## Which result changes the priority?
+
+- Both fresh DPO replications moved the two sizes in opposite directions. Start with a same-prompt likelihood profile across the two SFT parents and their DPO branches. Check which change persists when the opening tokens are held fixed.
+- The GRPO reduction depended on the seed and largely tracked ambiguous replies. Require a correction gain on a reserved panel before extending the rollout budget. Measure answer length and end-of-sequence probability alongside reward.
+- The 2.7B paired scorer lost 23.1 points more than the sum of two isolated prompt changes on reserved words. Compare request wording crossed with record position, typography and distractor count. Use fresh templates and test the unchanged head before paying to train against it.
 
 ## 1 · Finish the saved-data work first
 

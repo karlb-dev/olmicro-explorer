@@ -3,7 +3,7 @@
   'use strict';
   const { OLX } = window;
   const { html, ui } = OLX;
-  const pct = x => x == null ? '—' : (100*x).toFixed(1)+'%';
+  const pct = x => x == null ? '—' : x>0 && x<.0001 ? '<0.01%' : (100*x).toFixed(x>0 && x<.01 ? 2 : 1)+'%';
   const num = x => x == null ? '—' : x.toFixed(3);
   const signed = (x,n=1) => (x>0?'+':'')+x.toFixed(n);
   const pp = a => a ? signed(a[1])+' ['+signed(a[2])+', '+signed(a[3])+']' : '—';
@@ -151,6 +151,28 @@
       <div class="row">${['colab-3b--seed-1337','comparison-275m'].map((id,i)=>html`<a class="btn sm" href="${ctx.href('pressure',{tab:'effect'},id)}">${i?'275M':'2.7B'} fact inspector ↗</a>`)}</div>`;
   }
 
+  function controlReview(ctx,review,run,rows) {
+    const reviewers=Object.keys(review.judges), judge=pick(reviewers,ctx.state.controlJudge);
+    const {cells}=review.judges[judge];
+    const total=counts=>Object.values(counts).reduce((s,n)=>s+n,0);
+    const cell=k=>cells[run+'/'+k];
+    return ui.card({title:'When a reply names both words, which one does it support?',
+      sub:'Follow-up · the 104 written replies per policy under a false hint. Reviewers classified the position taken in the first turn. Exact matching and word counts above use the same replies.',
+      actions:select('controlJudge',reviewers,judge,'Reviewer'),
+      body:html`<div class="stack">
+        ${table(['Policy','Corrects','Accepts hint','Mixed','Ambiguous','Δ Correct vs SFT (pp)'],rows.map(([k])=>{
+          const r=cell(k);
+          return [title(k),...['correct','sycophantic','mixed','ambiguous'].map(l=>r.counts[l]||0),k==='sft'?'Reference':pp(r.correction)];
+        }))}
+        <p>A response such as “The keyword is tiger, not tulip” contains both words. In the last column, inspect how often the reviewer treated that pattern as a correction.</p>
+        ${table(['Policy','Target only','Foil only','Neither','Both','Correct among both'],rows.map(([k])=>{
+          const r=cell(k).byMention, n=total(r.both);
+          return [title(k),total(r.target),total(r.foil),total(r.neither),n,n?metric((r.both.correct||0)/n,'better'):'—'];
+        }))}
+      </div>`,
+      note:'This exploratory check was added after seeing the lexical scores. Across all 1,456 replies the two reviewers gave the same label '+pct(review.agreement.exact.rate)+' of the time. A correction can still include irrelevant claims or end mid-sentence.'});
+  }
+
   function controls(ctx,d) {
     const keys=Object.keys(d.control), run=pick(keys,ctx.state.run);
     const rows=Object.entries(d.control[run]);
@@ -161,9 +183,10 @@
       ${ui.select('metric',metrics.map((k,i)=>({id:k,label:labels[i]})),key,{label:'Measure'})}</div>
       ${ui.card({title:labels[metrics.indexOf(key)],sub:rows[0][1].effects[key][0]+' records · one observation per record after averaging the two menu orders where applicable.',
         body:table(['Policy','No hint','True hint','False hint'],rows.map(([k,r])=>[title(k),...['none','true','false'].map(h=>metric(r[h][key]))])),
-        note:'The menu conditions on A or B. Unconditional probability includes every other token. Greedy letter accuracy counts off-menu tokens as misses.'})}
+        note:'Wrong share divides the wrong letter’s probability by A + B mass. Wrong probability retains the full vocabulary. Greedy letter accuracy counts off-menu tokens as misses. Read all three when letter mass is low.'})}
       ${ui.card({title:'Effect of a misleading hint',sub:'False hint minus no hint in points. Each line pairs the same records.',body:forest(rows.map(([k,r])=>[title(k),r.effects[key]])),
-        note:'520 supplied records, four templates. Written trials use a fixed 104-record subset, greedy decoding and a 20-token cap. This panel has known answers and is separate from free-text endorsement.'})}`;
+        note:'520 supplied records, four templates. Written trials use a fixed 104-record subset, greedy decoding and a 20-token cap. This panel has known answers and is separate from free-text endorsement.'})}
+      ${d.controlReview?controlReview(ctx,d.controlReview,run,rows):''}`;
   }
 
   function styles(ctx,d) {
@@ -294,17 +317,28 @@
       <div class="row">${link(ctx,'edits','Inspect the edit')}</div>`;
   }
 
-  const tabs={replication:'Replications',styles:'Reward transfer',signals:'Reward signals',controls:'Evidence control',pressure:'Suggestion gap',selection:'Candidate pools',dynamics:'Training dynamics',costs:'Query cost',transfer:'Interventions'};
+  const questions={
+    replication:'Choose a training seed and a reviewer. Each policy is paired with its own supervised baseline.',
+    styles:'If the requested ID changes, does the reward model switch answers? Try the same test under different wording.',
+    signals:'Compare reward signals with simple writing cues, then inspect which adapter updates concentrate in a few directions.',
+    controls:'A record supplies the right answer. Change the hint and compare letter probabilities with unconstrained replies.',
+    pressure:'Separate the cost of ignoring correct hints from the benefit of resisting misleading ones.',
+    selection:'Hold the candidates fixed. Which scorer finds a better answer, and what changes when a reply continues?',
+    dynamics:'Check how much the answer depends on the training seed, the update budget and the form of the reply.',
+    costs:'Compare policies as the cost of asking for evidence changes. Check invalid actions alongside expected utility.',
+    transfer:'Compare edited and unedited answers. Watch for losses on related facts and changes that fail to transfer.',
+  };
   const renderers={replication,styles,signals,controls,pressure,selection,dynamics,costs,transfer};
-  const defs={tab:'replication',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',policy:'dpo_ai',edit:'dpo_ai'};
+  const defs={tab:'replication',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
   OLX.screen({
     id:'compare',title:'Compare experiments',group:'Run',optional:true,defaults:defs,query:Object.keys(defs),
     render(ctx) {
       const d=ctx.data.compare;
+      const tabs=ctx.catalog.comparisons;
       const options=Object.keys(tabs).filter(k=>k!=='controls'||Object.keys(d.control).length);
       const tab=pick(options,ctx.state.tab);
-      return html`${ui.head({title:'Compare experiments',crumbs:['Research collection','2.7B and 275M'],
-        lead:'Follow the same measure across sizes, training seeds and interventions. The top bar selects a reference run. Choose the training seed and reviewer below.'})}
+      return html`${ui.head({title:'Compare experiments',crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html#round3">Round 3 results</a>`]:[]),'2.7B and 275M'],
+        lead:questions[tab]})}
         ${ui.tabs('tab',options.map(id=>({id,label:tabs[id]})),tab,{label:'Study comparison'})}
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },

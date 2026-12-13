@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
@@ -38,7 +39,16 @@ def check(label, value, expected):
 
 def load(site, run, kind):
     path = site / "data" / run / f"{kind}.json"
-    raw = path.read_bytes()
+    if kind == "research" and not path.exists():
+        # Current reports load individual tabs. Keep the original standalone
+        # four-file audit path usable outside the repository as well.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+        from olmicro_explorer.explorer.provenance import reassemble
+
+        meta = json.loads((site / "explorer.json").read_bytes())
+        raw = reassemble(path.parent, run, meta["provenance"]["order"][run])
+    else:
+        raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGESTS[run, kind]:
         raise ValueError(f"Expected the December 13 export at 907cc8d for {path}")
     print(f"OK  {run}/{kind}  SHA-256 {DIGESTS[run, kind]}")
