@@ -39,16 +39,19 @@
     if (a.nodeType !== 1) return true;
     return a.nodeName === b.nodeName && a.getAttribute('data-key') === b.getAttribute('data-key');
   }
+  // A <details> keeps the open state the reader chose; markup only sets its initial state.
+  const ownState = (a, name) => name === 'open' && a.nodeName === 'DETAILS';
   function syncAttrs(a, b) {
     const ba = b.attributes;
     for (let i = 0; i < ba.length; i++) {
       const { name, value } = ba[i];
+      if (ownState(a, name)) continue;
       if (a.getAttribute(name) !== value) a.setAttribute(name, value);
     }
     const aa = a.attributes;
     for (let i = aa.length - 1; i >= 0; i--) {
       const name = aa[i].name;
-      if (!b.hasAttribute(name)) a.removeAttribute(name);
+      if (!b.hasAttribute(name) && !ownState(a, name)) a.removeAttribute(name);
     }
   }
   function syncForm(a, b) {

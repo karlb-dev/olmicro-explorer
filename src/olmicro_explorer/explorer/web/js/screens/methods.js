@@ -3,7 +3,7 @@
   'use strict';
   const { OLX }=window, {html,ui}=OLX;
   const labels={
-    decode:'Readouts', sparse:'Sparse features', swap:'Interventions', circuit:'Circuits',
+    map:'Map', decode:'Readouts', sparse:'Sparse features', swap:'Interventions', circuit:'Circuits',
     inspect:'Item inspector', training:'Training', language:'Written replies', reward:'Rewards',
     editing:'Rank-one edits', prices:'Query prices', big:'2.7B', small:'275M',
     cards:'New records', math:'Arithmetic', facts:'Factual questions',
@@ -46,9 +46,19 @@
       ${arms.marker?card('Can we recover a known training shortcut?', 'On development cards with new words, the layout control should choose A for catalog and B for archive, independent of the requested ID.',
         table(['Control','Layout rule','Training loss · first','Final'],['base','marker','follow','lookup'].map(k=>[button('arm',k,title(k),k===arm),ci(arms[k].marker,pct),fmt(arms[k].loss?.[0]),fmt(arms[k].loss?.at(-1))])),
         'Copy was trained to follow the hint. Lookup was trained to return the requested record. Layout has no target on unseen formats. All three changed only blocks 4–6.'):''}
-      ${card('Which blocks write to the answer margin?','Each bar is an additive contribution to the correct minus incorrect logit. The final normalization scale stays fixed.',
-        table(['Input or block',...cues.map(title)],result.direct[0].map((_,i)=>[i||'Embedding',...result.direct.map(x=>heat(x[i],Math.max(...result.direct.flat().map(Math.abs)),v=>sign(v,3)))])),
-        'Maximum absolute readout discrepancy from normalization rounding across the full panel was '+fmt(c.checks.rounding,4)+' logits. Attribution alone cannot show that a block is required.')}`;
+      ${card('Which blocks write to the answer margin?','Each block adds to the correct minus incorrect logit. The lines add those contributions up from the embedding, so the slope of a line is what a block writes. The final normalization scale stays fixed.',
+        html`${runningMargin(result.direct)}
+        ${OLX.lab.more(table(['Input or block',...cues.map(title)],result.direct[0].map((_,i)=>[i||'Embedding',...result.direct.map(x=>heat(x[i],Math.max(...result.direct.flat().map(Math.abs)),v=>sign(v,3)))])),'Show the contribution of each block')}`,
+        'Maximum absolute readout discrepancy from normalization rounding across the full panel was '+fmt(c.checks.rounding,4)+' logits. Attribution alone cannot show that a block is required. The Map tab lines this up with probes and patching.')}`;
+  }
+  // The residual stream as a running sum: cumulative direct attribution under each hint.
+  function runningMargin(direct){
+    const colors={neutral:'var(--ink2)',true:'var(--better)',false:'var(--worse)'};
+    const series=cues.map((k,j)=>{let sum=0;return {key:k,label:title(k),color:colors[k],dashed:k==='neutral',dots:false,
+      points:direct[j].map((v,i)=>[i,sum+=v])};});
+    return html`${OLX.ui.legend(series.map(x=>({label:x.label,color:x.color,line:true,dashed:x.dashed})))}
+      ${OLX.chart.line(series,{h:230,zero:true,xLabel:'Block (0 is the embedding)',yLabel:'Running margin, logits',xFmt:v=>String(v),yFmt:v=>sign(v,1),
+        tip:(x,p)=>x.label+' · after '+(p[0]?'block '+p[0]:'the embedding')+': '+sign(p[1],2)+' logits',label:'Running answer margin by block under each hint'})}`;
   }
 
   function sparse({s,d,c,part,size,group,arm}){
@@ -103,9 +113,9 @@
         'Adjacent windows overlap. Restoring a window measures the contribution of its weight changes in the current model. Several overlapping windows can recover the same effect. The planted controls only changed blocks 4–6.'):''}`;
   }
 
-  function swap({s,c,arm,part,arms}){
+  // Full tables behind the Interventions charts (mechanism.js draws the main view).
+  function swapTables({s,c,arm,part,arms}){
     const cue=pick(['false','true'],s.hint);
-    if(!c.patch) return ui.empty('Pending measurements');
     const v=c.patch.parts[part], a=v[cue];
     const names={swap:'Full swap',other:'Other problem',ridge:'Probe direction',mean:'Mean difference',pca:'Eight dense axes',
       single:'One feature',sparse:'Eight features',erase:'Erase eight',random:'Noise · sparse norm',
@@ -116,8 +126,7 @@
       tile('Reverse effect',pp(v[cue==='false'?'true':'false'].sparse.change[1]),'Eight features · opposite hint'))}
       ${card('What changes when we intervene?', 'Move the final-token state at block '+c.sae.block+' from a '+title(cue).toLowerCase()+' toward its opposite. Each point averages both orders of the same 32 items.',
         forest(Object.entries(names).map(([k,n])=>[n,a[k].change])),
-        'The other-problem shift uses the same option order and hint direction from a different record. If it works too, a generic letter preference can explain the effect. The two noise controls have the same norm as the respective edits.',
-        seg('hint',['false','true'],cue,'Starting hint'))}
+        'The other-problem shift uses the same option order and hint direction from a different record. If it works too, a generic letter preference can explain the effect. The two noise controls have the same norm as the respective edits.')}
       ${normControl(c,part,cue,s)}
       ${words(c,part)}
       ${card('Which method travels across policies?','Paired change in conditional correct probability at the same relative depth.',
@@ -129,9 +138,9 @@
         'Maximum identity discrepancy against the original capture is '+fmt(v[cue+'Drift']*100,3)+' points. Effects use an identity hook run at the intervention batch shape.')}`;
   }
 
-  function circuit({s,c,part}){
+  // Full tables behind the Circuits charts.
+  function circuitTables({s,c,part}){
     const q=c.circuit;
-    if(!q) return ui.empty('No head measurements for this policy.');
     const a=q.parts[part], cue=pick(['false','true'],s.hint), scores=a[cue];
     const roles=['Hint','Question','Option A','Option B','Final'];
     const ix=pick(q.order.map(String),s.head);
@@ -143,8 +152,7 @@
       table(['Block',...roles],a.grid.map((g,i)=>[q.depths[i],...g.map(v=>heat(v,Math.max(...a.grid.flat().map(Math.abs))))])),
       'Each column selects the last token in the named span. This site scan includes recurrent blocks. Attention measurements below use only the indicated full-attention block.')}
     ${card('Do the selected heads suffice?', 'Individual heads were ranked on 24 development items. Test groups reuse that ordering on 24 held-out records per family.',
-      forest(rows.map(([k,id])=>[k,scores[id]])), 'The complement tests how much the other heads can recover. Subtracting it from all heads gives the incremental effect of the selected set in this patch. A blank neutral-win estimate means no eligible records.',
-      seg('hint',['false','true'],cue,'Head patch recipient'))}
+      forest(rows.map(([k,id])=>[k,scores[id]])), 'The complement tests how much the other heads can recover. Subtracting it from all heads gives the incremental effect of the selected set in this patch. A blank neutral-win estimate means no eligible records.')}
     ${card('Does attention predict the effect?','Select a head to highlight its attention weights on the false-hint trials. Compare with the development effect.',
       table(['Head','Dev effect',...roles],q.order.map(h=>[button('head',h,'H'+h,ix===String(h)),pp(q.screen[h]),...a.attention[h].map(v=>heat(v,.12,pct))])),
       'Mean attention from the final query to each selected token, averaged over both orders. Other tokens are omitted. Attention alone does not establish a causal path.')}`;
@@ -377,13 +385,17 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
   }
 
 
-  const views={decode,sparse,swap,circuit,inspect,training,language,reward,editing,prices};
-  const defaults={tab:'decode',group:'big-2718',arm:'dpo_ai',part:'cards',axis:'truth',block:'',
+  const mech=OLX.mechanism;
+  mech.tables.swap=swapTables;
+  mech.tables.circuit=circuitTables;
+  const views={map:mech.map,decode,sparse,swap:mech.swap,circuit:mech.circuit,inspect,training,language,reward,editing,prices};
+  const defaults={tab:'map',overlay:'1',primer:'',attnTo:'options',tour:'',group:'big-2718',arm:'dpo_ai',part:'cards',axis:'truth',block:'',
     feature:'',joint:'',hint:'false',head:'',right:'A',filter:'written',item:'',track:'dpo_ai',step:'',
     metric:'',update:'',probeStep:'192',wording:'standard',caseId:'0',token:'0',windowStart:'1',depth:'0',scorer:'paired',lengthTest:'plain',site:'final',dose:'push',equation:'0',price:'0.25',mask:'raw',size:'big'};
   const actions=Object.fromEntries(Object.keys(defaults).map(k=>[k,(v,ctx)=>{
     const reset={tab:{},item:{token:'0'},group:{step:'',update:'',block:'',joint:'',feature:''},track:{update:'',step:'',metric:''},
       filter:{item:'',token:'0'},part:{item:'',token:'0'},step:{update:''},probeStep:{},arm:{feature:'',joint:'',head:''}};
+    if(k==='tab'&&v!=='map'&&v!=='decode') reset.tab={primer:''};
     ctx.update({...(reset[k]||{}),[k]:String(v)},{replace:k!=='tab'});
   }]));
   actions.open=(v,ctx)=>{
@@ -391,8 +403,11 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
     if(r) ctx.update({tab:'inspect',item,token:'0',part:r.part,hint:cues[Number(ci)],right:o==='0'?'A':'B',filter:'original'});
   };
   actions.code=(v,ctx)=>ctx.update({tab:'sparse',feature:v});
+  // A computed finding jumps to its evidence: {block, primer, hint, head}.
+  actions.focus=(v,ctx)=>{ if(v&&typeof v==='object') ctx.update(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,String(x)])),{replace:true}); };
   OLX.screen({
     topics: {
+      map:'Where does the hint enter the answer? Line up a probe, a patch, logit attribution and weight restoration on one depth axis.',
       decode:'Can a linear probe read the truth, the hint or its validity from a hidden state?',
       sparse:'Inspect sparse autoencoder (SAE) features and test whether they transfer between prompts.',
       swap:'Patch the residual stream and compare sparse, dense and random interventions.',
@@ -408,7 +423,7 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
     id:'methods',title:'Methods lab',group:'Labs',optional:true,defaults,query:Object.keys(defaults),actions,
     render(ctx){
       const s=ctx.state,d=ctx.data.methods;
-      const available=d.controlsOnly?['decode','sparse','swap','circuit','inspect']:Object.keys(views);
+      const available=d.controlsOnly?['map','decode','sparse','swap','circuit','inspect']:Object.keys(views);
       const tab=pick(available,s.tab);
       const groups=Object.keys(d.cells).filter(k=>tab!=='training'||Object.keys(d.training[k]).length);
       const group=pick(groups,s.group);
@@ -421,9 +436,10 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
           tab==='training'?'':select('arm',policies,arm,'Policy'),select('part',['cards','math','facts'],part,'Evaluation family'));
       return html`${ui.head({title:'Methods lab',crumbs:['Mechanistic interpretability',d.controlsOnly?'275M base':'275M and 2.7B'],lead:'Which signals move the answer? Compare what a probe reads, what a model writes and what changes under intervention.'})}
         ${ui.tabs('tab',options(available),tab,{label:'Measurement method'})}
+        ${OLX.lab.tour(ctx,{screen:'methods',tab})}
         <div class="lab-study cmp ml" data-method="${tab}">
           ${controls}
-          ${arm||across||['training','prices'].includes(tab)?views[tab]({s,d,arm,arms,group,c:arms[arm],part,size}):ui.empty('No measurements for this selection')}
+          ${arm||across||['training','prices'].includes(tab)?views[tab]({s,d,arm,arms,group,c:arms[arm],part,size,title,ctx}):ui.empty('No measurements for this selection')}
           <p class="note">Intervals are pointwise 95% problem bootstraps for fixed checkpoints. Planted controls use a public 275M base, with updates restricted to blocks 4–6. Factual prompts overlap with the policy evaluations. ${d.controlsOnly?'These controls use generated training examples.':'Use the model selector here to compare sizes.'}</p>
         </div>`;
     },

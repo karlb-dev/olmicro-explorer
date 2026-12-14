@@ -26,6 +26,7 @@ def run(site):
             page.set_viewport_size({"width": width, "height": 880})
             base = (site / "index.html").as_uri() + "#/" + run["id"] + "/methods?tab="
             for tab in [
+                "map",
                 "decode",
                 "inspect",
                 "sparse",
@@ -40,6 +41,15 @@ def run(site):
                 page.goto(base + tab + "&group=small-2718&size=small")
                 region = page.locator(f'[data-method="{tab}"]')
                 expect(region.locator(".card").first).to_be_visible()
+                if tab == "map":
+                    region.locator('[data-click="hint:true"]').click()
+                    expect(region).to_contain_text("a true hint")
+                    region.locator('rect[data-click="block:3"]').click()
+                    expect(region.locator(".dm-insp-head h2")).to_have_text("Block 3")
+                    finding = region.locator(".insight[data-click=focus]").first
+                    block = json.loads(finding.get_attribute("data-arg"))["block"]
+                    finding.click()
+                    expect(region.locator(".dm-insp-head h2")).to_have_text("Block " + block)
                 if tab == "decode":
                     region.locator('select[data-change="block"]').select_option("3")
                     expect(region).to_contain_text("Block 3 · shuffled")
@@ -62,6 +72,7 @@ def run(site):
                 if tab == "swap":
                     region.locator('[data-click="hint:true"]').click()
                     expect(region).to_contain_text("from a true hint")
+                    region.locator(".lab-more > summary").click()
                     region.locator('select[data-change="windowStart"]').select_option(
                         "3"
                     )
@@ -99,6 +110,7 @@ def run(site):
         out = Path(temp) / "offline.html"
         write(data, out)
         page.goto(out.as_uri())
+        expect(page.locator('[data-method="map"] svg.dm')).to_be_visible()
         page.locator('[data-click="tab:training"]').click()
         expect(page.locator('[data-method="training"]')).to_contain_text(
             "When did the policy move?"

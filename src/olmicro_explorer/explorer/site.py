@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import pages
 from . import details
 
-APP_VERSION = 5
+APP_VERSION = 6
 SITE_SCHEMA = "olmicro-explorer/site@1"
 LIMIT = 50_000_000
 PRIVATE = re.compile(
@@ -96,11 +96,14 @@ def inventory(meta):
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
     # Older snapshots use the original application shell.
-    if meta.get("appVersion") == 5:
+    if meta.get("appVersion") == 6:
+        # Shared lab components, the mechanism views of the Methods lab and the replication view.
+        expected.update({"js/lab.js", "css/lab.css", "js/screens/mechanism.js", "js/screens/replication.js"})
+    if meta.get("appVersion") in (5, 6):
         expected.add("js/screens/answers.js")
-    if meta.get("appVersion") in (4, 5):
+    if meta.get("appVersion") in (4, 5, 6):
         expected.add("js/screens/methods.js")
-    if meta.get("appVersion") in (3, 4, 5):
+    if meta.get("appVersion") in (3, 4, 5, 6):
         expected.update({"js/screens/research.js","css/research.css", "js/screens/compare.js"})
     elif meta.get("appVersion") == 2:
         expected.add("js/screens/research.js")

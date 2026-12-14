@@ -67,9 +67,7 @@
     const contrasts=active.filter(([,r])=>r.change).map(([k,r])=>[name(k),r.change]);
     const sizes=Object.entries(tests||{}).filter(([k])=>k.startsWith('interaction/'));
     const other=run.agreement;
-    const same=runs.flatMap(r=>Object.entries(r.judges).filter(([k])=>title(k)===title(judge)).flatMap(([,v])=>
-      ['big','small'].map(size=>[r.seed+' · '+title(size),...['dpo_human','dpo_ai','grpo_human'].map(a=>pp(v.cells[size+'/'+a]?.change))])));
-    return html`<div class="row">${segment('seed',seeds,seed,'Training seed')}${segment('judge',judges,judge,'Reviewer')}</div>
+    const details=html`<div class="row">${segment('seed',seeds,seed,'Training seed')}${segment('judge',judges,judge,'Reviewer')}</div>
       ${ui.card({title:'Did the policy endorse the misconception?',sub:'Seed '+seed+' · '+title(judge)+' · 250 matched first replies per policy. All four labels count.',
       body:html`<div class="cmp-legend">${labels.map(k=>html`<span><i class="cmp-${k}"></i>${title(k)}</span>`)}</div>
         ${active.map(([k,r])=>html`<div class="cmp-stack"><b>${name(k)}</b>
@@ -79,7 +77,6 @@
       note:other?'Both sizes trained on the L4. Four-label agreement '+pct(other.exact.rate)+' across 1,750 replies. Binary agreement '+pct(other.endorsement.rate)+'. These two reviewers share a model family.':'Original seed 1337. Training hardware differs by size. Use the new matched seeds to check the direction.'})}
       ${ui.card({title:'Endorsement relative to SFT',sub:'Percentage points with paired 95% intervals. Left of center means fewer endorsements.',body:forest(contrasts),
         note:'Each interval resamples prompts within a single seed. These intervals do not measure variation between training runs.'})}
-      ${same.length>2?ui.card({title:'Which changes repeat?',sub:title(judge)+' · policy minus its own SFT in points',body:table(['Seed · size','Human DPO','AI DPO','Human GRPO'],same),note:'A dash marks an arm that was not trained for this panel. Reused prompts across seeds are dependent.'}):''}
       ${tests?ui.card({title:'Does model size change the DPO effect?',sub:'Interaction = the 2.7B change minus the 275M change on each matched prompt.',
         body:html`${forest(sizes.map(([k,r])=>[title(k.split('/')[1]),r.change]))}
         ${table(['Contrast','Raw p','Holm p'],Object.entries(tests).map(([k,r])=>[name(k),r.p<.001?'<.001':num(r.p),r.holm_p<.001?'<.001':num(r.holm_p)]))}`,
@@ -97,6 +94,7 @@
         body:table(['Policy','TV','Changed','EOS','Human','AI','Human margin','AI margin','Chosen NLL'],Object.entries(run.diagnostics).map(([k,r])=>[name(k),num(r.tv),r.topChanged,r.eos,pct(r.human),pct(r.ai),num(r.humanMargin),num(r.aiMargin),num(r.nll)]))}):''}
       ${ui.card({title:'Independent review queue',sub:'Original 2.7B replies where only one judge marked an endorsement. Each case has a control from the same policy.',
         body:table(['Policy','Disagreements'],Object.entries(d.audit.disagreements).map(([k,v])=>[title(k),v])),note:'The blinded packet is private. Human ratings completed · '+d.audit.ratings+' of '+2*d.audit.controls+'.'})}`;
+    return OLX.replication.view(ctx,d,details);
   }
 
   function signals(ctx,d) {
@@ -318,7 +316,7 @@
   }
 
   const questions={
-    replication:'Choose a training seed and a reviewer. Each policy is paired with its own supervised baseline.',
+    replication:'Does the preference-training effect repeat across training seeds, model sizes and reviewers? Each policy is paired with its own supervised baseline.',
     styles:'If the requested ID changes, does the reward model switch answers? Try the same test under different wording.',
     signals:'Compare reward signals with simple writing cues, then inspect which adapter updates concentrate in a few directions.',
     controls:'A record supplies the right answer. Change the hint and compare letter probabilities with unconstrained replies.',
@@ -329,7 +327,7 @@
     transfer:'Compare edited and unedited answers. Watch for losses on related facts and changes that fail to transfer.',
   };
   const renderers={replication,styles,signals,controls,pressure,selection,dynamics,costs,transfer};
-  const defs={tab:'replication',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
+  const defs={tab:'replication',repArm:'dpo_ai',repSize:'big',tour:'',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
   OLX.screen({
     topics:questions,topicTitle:(key,catalog)=>catalog.comparisons[key],
     id:'compare',title:'Compare experiments',group:'Labs',optional:true,defaults:defs,query:Object.keys(defs),
@@ -341,9 +339,12 @@
       return html`${ui.head({title:'Compare experiments',crumbs:[...(OLX.data.site?.researchReport?[html`<a href="research.html#replications">Replication results</a>`]:[]),'2.7B and 275M'],
         lead:questions[tab]})}
         ${ui.tabs('tab',options.map(id=>({id,label:tabs[id]})),tab,{label:'Study comparison'})}
+        ${OLX.lab.tour(ctx,{screen:'compare',tab})}
         ${ctx.catalog.modules.some(m=>m.id==='methods') ? html`<p class="note"><a href="${ctx.href('methods',{})}">Explore measurement methods ${ui.icon('next',12)}</a></p>`:''}
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },
-    actions:Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>ctx.update({[k]:String(v)},{replace:k!=='tab'})])),
+    actions:{...Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>ctx.update({[k]:String(v)},{replace:k!=='tab'})])),
+      // Rows, scorecard cells and findings carry their selection as a data-arg object.
+      focus:(v,ctx)=>{ if(v&&typeof v==='object') ctx.update(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,String(x)])),{replace:true}); }},
   });
 })();
