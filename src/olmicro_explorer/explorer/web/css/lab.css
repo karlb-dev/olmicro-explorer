@@ -326,3 +326,20 @@ button.stack-row:hover { background: var(--raised); }
 /* ------------------------------------------------------------ intervention matrix groups */
 .dotm-group { padding: 0 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: center; border-bottom: 1px solid var(--edge); margin-bottom: 4px; }
 .dotm-div { align-self: stretch; border-left: 1px dashed var(--edge); margin-left: 6px; }
+
+/* ---- step lines (feature/web-methods-a): lines over blocks, checkpoints or updates */
+.sl-legend b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+svg.sl { display: block; font-family: var(--font); user-select: none; }
+.sl text { fill: var(--ink3); font-size: 10.5px; }
+.sl text.on { fill: var(--ink); font-weight: 600; }
+.sl text.lbl { fill: var(--ink2); font-size: 11px; }
+.sl .grid { stroke: var(--hair); }
+.sl .zero { stroke: var(--axis); }
+.sl .ref { stroke: var(--ink4); stroke-width: 1.2; }
+.sl .ref-t { fill: var(--ink2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.sl .sel { stroke: var(--ink3); stroke-dasharray: 3 3; }
+.sl .val { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.sl .hit { fill: transparent; }
+.sl .hit[data-click] { cursor: pointer; }
+.sl .hit:hover { fill: rgba(179, 164, 255, 0.06); }
+.sl .hit:focus-visible { outline: none; stroke: var(--select); stroke-width: 1.5px; }

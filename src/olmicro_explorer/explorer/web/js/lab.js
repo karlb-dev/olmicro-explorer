@@ -141,6 +141,35 @@
       'Best-of-n: sample several replies and keep the one a reward model scores highest. More candidates give the scorer more chances, and more chances to be fooled.',
     spectrum:
       'Singular value spectrum: how the squared size of a weight update splits across its directions. A large first share means the update is close to one direction.',
+    probePaired:
+      'Paired accuracy: the probe scores both variants of one problem and wins when the intended variant scores higher. It needs no cutoff, so it can be high even when one prompt alone is ambiguous.',
+    probeSingle:
+      'One-prompt readout: the probe scores a single state and compares it with a cutoff chosen on development items. A detector used on real prompts would have to work this way.',
+    probeFrozen:
+      'Frozen probe: the direction and cutoff fitted on the parent checkpoint (SFT, or the base model for planted controls), applied unchanged to this policy.',
+    probeShuffle:
+      'Shuffled 95th percentile: refit the probe many times with each training problem’s labels flipped at random and take the 95th percentile of those accuracies. A real readout has to clear it.',
+    saeEnergy:
+      'Reconstructed energy: one minus the squared reconstruction error over the squared size of the states, measured around the training mean. 100% is a perfect rebuild.',
+    saeL0: 'Mean L₀: the average number of features active on one state.',
+    saeSkew:
+      'Decoder skew: in a joint autoencoder each feature has one decoder direction per checkpoint. Skew is the longest minus the shortest over their sum: 0 means the feature is shared equally, 1 means it belongs to one checkpoint.',
+    saeJoint:
+      'Joint autoencoder: one dictionary fitted to the states of two or more checkpoints at once, so the same feature can be compared across them.',
+    recordOrder:
+      'Option order: which letter holds the correct answer. Each record is asked in both orders, so a letter preference cannot pass for knowledge.',
+    recordTopToken:
+      'Top token: the most likely next token over the whole vocabulary. When it is not A or B, the model would rather start its reply some other way.',
+    recordLogRatio:
+      'Log ratio: the log probability of a token under this policy minus under the SFT reference, for the same prefix. Positive means this policy favours the token more.',
+    trainDistance:
+      'Adapter distance: the Frobenius norm of the change in the scaled LoRA weight products since step zero. It grows as training moves the weights.',
+    trainTopMode:
+      'Top mode: the share of the squared update norm captured by one singular direction per adapted matrix. A high share means the update is close to rank one.',
+    trainCheckpoint:
+      'Saved checkpoint: a snapshot of the adapter after a given number of optimizer updates. Snapshots are denser early in training, so the horizontal spacing is not linear in updates.',
+    trainGroupSd:
+      'Within-group SD: the spread of rewards among the replies sampled for one prompt. When it is zero, a group-relative update has nothing to learn from that prompt.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
@@ -376,6 +405,42 @@
         [190, 57, 210, 57],
       ],
       notes: [[160, 96, 'middle', 'share of squared norm per direction']],
+    },
+    recordView: {
+      title: 'Record inspector',
+      short: 'Record',
+      what: 'Follow one test record through every measurement: the exact prompt, the letter scores under each hint and option order, the sparse codes at the autoencoder block, intervention effects and, where recorded, the written reply token by token.',
+      read: 'a worked example of what the averages on the other tabs are made of. One record shows what can happen, not what is typical.',
+      fool: 'a record picked because it looks striking. Sorting by the largest change picks extremes, so read the summary of the set before generalising.',
+      control: 'The same prompt under every policy in the group, both option orders, and the parent checkpoint as a baseline.',
+      boxes: [
+        [10, 40, 74, 34, 'Record'],
+        [104, 40, 98, 34, 'Hint × order'],
+        [222, 40, 88, 34, 'Scores'],
+      ],
+      arrows: [
+        [84, 57, 104, 57],
+        [202, 57, 222, 57],
+      ],
+      notes: [[160, 96, 'middle', 'the same prompt for every policy']],
+    },
+    trainReplay: {
+      title: 'Training replay',
+      short: 'Replay',
+      what: 'Reload the adapter saved at chosen optimizer updates and rescore the same test items at each one, beside the telemetry logged at every update.',
+      read: 'when behaviour moved compared with when the weights moved. A growing adapter distance with a flat answer means training changed something this test does not see.',
+      fool: 'the intervals cover test items for one training run, not another seed. Saved steps are unevenly spaced, and reward can rise while the answer stays put.',
+      control: 'Step zero as the baseline, the same items at every checkpoint, and equal update counts for the schedule contrasts.',
+      boxes: [
+        [10, 40, 70, 34, 'Step 0'],
+        [100, 40, 96, 34, 'Saved steps'],
+        [216, 40, 94, 34, 'Same items'],
+      ],
+      arrows: [
+        [80, 57, 100, 57],
+        [196, 57, 216, 57],
+      ],
+      notes: [[160, 96, 'middle', 'weights, answers and telemetry']],
     },
   };
   lab.PRIMERS = PRIMERS;
@@ -733,4 +798,164 @@
   };
 
   OLX.lab = lab;
+})();
+
+// ---- helpers added for feature/web-methods-a
+(function () {
+  'use strict';
+  const OLX = window.OLX;
+  const { html, raw, fmt } = OLX;
+  const lab = OLX.lab;
+  const r1 = (v) => (Math.round(v * 10) / 10).toString();
+  const dashAttr = (d) => (d ? raw(`stroke-dasharray="${d}"`) : '');
+
+  /**
+   * Lines over an ordered list of steps (blocks, saved checkpoints or optimizer updates), evenly
+   * spaced from left to right, on one value axis.
+   * series: [{key, label, color, dash?, values: [number|null], band?: [[lo, hi]|null], dots?: (i) =>
+   *   'fill' | 'ring' | ''}]
+   * opts: {steps: [labels], y: {domain, ticks, fmt} as from lab.axis, refs: [{value, label}] for
+   *   dashed reference lines, selected: index of the highlighted step, action: data-click name that
+   *   receives the step label, tip: (i) -> text, vfmt: value format for the legend, tips and end
+   *   labels (y.fmt by default), yLabel, xLabel, endLabels: label each line's last value, w, h,
+   *   minW: width below which a wide window scrolls sideways, label: accessible name}
+   * On a phone the chart is drawn on a narrower canvas, so its text stays legible without
+   * scrolling; the app redraws when the window crosses the phone width.
+   * A reference line without a label is drawn but not named; say what it is in the chart text.
+   * The legend shows each series' value at the selected step.
+   */
+  lab.stepLines = (series, opts = {}) => {
+    const steps = opts.steps || [];
+    const n = steps.length;
+    const phone = window.matchMedia('(max-width: 600px)').matches;
+    const W = phone ? Math.min(opts.w || 600, 360) : opts.w || 600,
+      H = phone ? Math.round((opts.h || 240) * 0.92) : opts.h || 240;
+    const m = { l: 50, r: opts.endLabels ? 52 : 16, t: opts.yLabel ? 24 : 12, b: opts.xLabel ? 40 : 24 };
+    const pw = W - m.l - m.r,
+      ph = H - m.t - m.b;
+    const yv = opts.y || lab.axis(series.flatMap((s) => s.values));
+    const [d0, d1] = yv.domain;
+    const X = (i) => m.l + (n > 1 ? (i * pw) / (n - 1) : pw / 2);
+    const Y = (v) => m.t + (1 - (Math.min(d1, Math.max(d0, v)) - d0) / (d1 - d0 || 1)) * ph;
+    const yf = yv.fmt || ((v) => fmt.num(v));
+    const vf = opts.vfmt || yf;
+    const out = [];
+    yv.ticks.forEach((t) =>
+      out.push(html`<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${r1(Y(t))}" y2="${r1(Y(t))}"></line>
+        <text x="${m.l - 6}" y="${r1(Y(t) + 3.5)}" text-anchor="end">${yf(t)}</text>`),
+    );
+    if (d0 < 0 && d1 > 0)
+      out.push(html`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${r1(Y(0))}" y2="${r1(Y(0))}"></line>`);
+    (opts.refs || []).forEach((ref) => {
+      if (ref.value < d0 || ref.value > d1) return;
+      out.push(html`<line class="ref" x1="${m.l}" x2="${W - m.r}" y1="${r1(Y(ref.value))}" y2="${r1(Y(ref.value))}"></line>
+        ${ref.label ? html`<text class="ref-t" x="${W - m.r - 4}" y="${r1(Y(ref.value) - 4)}" text-anchor="end">${ref.label}</text>` : ''}`);
+    });
+    // Step labels: as many as fit without touching, always the first and the last.
+    if (n) {
+      const wide = Math.max(...steps.map((s) => String(s).length)) * 6.4 + 10;
+      const every = Math.max(1, Math.ceil(wide / (n > 1 ? pw / (n - 1) : pw)));
+      const shown = [];
+      for (let i = 0; i < n; i += every) shown.push(i);
+      if (shown.at(-1) !== n - 1) {
+        if (n - 1 - shown.at(-1) < every * 0.8 && shown.length > 1) shown.pop();
+        shown.push(n - 1);
+      }
+      shown.forEach((i) =>
+        out.push(
+          html`<text class="${i === opts.selected ? 'on' : ''}" x="${r1(X(i))}" y="${H - m.b + 15}" text-anchor="middle">${steps[i]}</text>`,
+        ),
+      );
+    }
+    if (opts.xLabel)
+      out.push(html`<text class="lbl" x="${r1(m.l + pw / 2)}" y="${H - 6}" text-anchor="middle">${opts.xLabel}</text>`);
+    if (opts.yLabel) out.push(html`<text class="lbl" x="${m.l}" y="${m.t - 10}">${opts.yLabel}</text>`);
+    const sel = Number.isInteger(opts.selected) && opts.selected >= 0 && opts.selected < n ? opts.selected : null;
+    if (sel !== null)
+      out.push(html`<line class="sel" x1="${r1(X(sel))}" x2="${r1(X(sel))}" y1="${m.t}" y2="${m.t + ph}"></line>`);
+    // A line breaks where a value is missing.
+    const path = (vals) => {
+      let d = '',
+        pen = false;
+      vals.forEach((v, i) => {
+        if (!fmt.isNum(v)) return (pen = false);
+        d += (pen ? 'L' : 'M') + r1(X(i)) + ',' + r1(Y(v));
+        pen = true;
+      });
+      return d;
+    };
+    series.forEach((s) => {
+      if (!s.band) return;
+      const ok = s.band.map((b, i) => [i, b]).filter(([, b]) => b && fmt.isNum(b[0]) && fmt.isNum(b[1]));
+      if (ok.length < 2) return;
+      const top = ok.map(([i, b]) => r1(X(i)) + ',' + r1(Y(b[1]))),
+        bot = ok.map(([i, b]) => r1(X(i)) + ',' + r1(Y(b[0]))).reverse();
+      out.push(html`<path d="${'M' + top.join('L') + 'L' + bot.join('L') + 'Z'}" fill="${s.color}" fill-opacity="0.16"></path>`);
+    });
+    series.forEach((s) =>
+      out.push(
+        html`<path d="${path(s.values)}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" ${dashAttr(s.dash)} stroke-linejoin="round" stroke-linecap="round"></path>`,
+      ),
+    );
+    series.forEach((s) => {
+      if (!s.dots) return;
+      s.values.forEach((v, i) => {
+        const kind = fmt.isNum(v) && s.dots(i);
+        if (kind)
+          out.push(
+            html`<circle cx="${r1(X(i))}" cy="${r1(Y(v))}" r="3.2" fill="${kind === 'ring' ? 'var(--surface)' : s.color}" stroke="${s.color}" stroke-width="1.6"></circle>`,
+          );
+      });
+    });
+    if (sel !== null)
+      series.forEach((s) => {
+        const v = s.values[sel];
+        if (fmt.isNum(v))
+          out.push(
+            html`<circle cx="${r1(X(sel))}" cy="${r1(Y(v))}" r="4.6" fill="${s.color}" stroke="var(--surface)" stroke-width="1.8"></circle>`,
+          );
+      });
+    // End labels keep at least 12 units apart, in the order of their lines.
+    if (opts.endLabels && n) {
+      const ends = series
+        .map((s) => ({ s, v: s.values[n - 1] }))
+        .filter((e) => fmt.isNum(e.v))
+        .map((e) => ({ ...e, y: Y(e.v) + 4 }))
+        .sort((a, b) => a.y - b.y);
+      ends.forEach((e, i) => {
+        if (i) e.y = Math.max(e.y, ends[i - 1].y + 12);
+      });
+      const over = ends.length ? Math.max(0, ends.at(-1).y - (m.t + ph + 4)) : 0;
+      ends.forEach((e) =>
+        out.push(html`<text class="val" x="${r1(X(n - 1) + 7)}" y="${r1(e.y - over)}">${vf(e.v)}</text>`),
+      );
+    }
+    // Hit areas last, so they sit on top: one per step.
+    const tip =
+      opts.tip ||
+      ((i) =>
+        steps[i] +
+        ' · ' +
+        series
+          .filter((s) => fmt.isNum(s.values[i]))
+          .map((s) => s.label + ' ' + vf(s.values[i]))
+          .join(' · '));
+    const focusable = opts.action && n <= 40;
+    const half = n > 1 ? pw / (n - 1) / 2 : pw / 2;
+    for (let i = 0; i < n; i++) {
+      const t = tip(i);
+      out.push(
+        html`<rect class="hit" x="${r1(X(i) - half)}" y="${m.t}" width="${r1(2 * half)}" height="${ph}" data-tip="${t}" ${opts.action ? raw(`data-click="${OLX.esc(opts.action + ':' + steps[i])}"`) : ''} ${focusable ? raw(`role="button" tabindex="0" aria-label="${OLX.esc(t)}" aria-pressed="${String(i === sel)}"`) : ''}></rect>`,
+      );
+    }
+    const key = (s) =>
+      raw(
+        `<svg width="22" height="8" aria-hidden="true"><line x1="0" x2="22" y1="4" y2="4" stroke="${s.color}" stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/></svg>`,
+      );
+    const legend =
+      opts.legend === false
+        ? ''
+        : html`<div class="legend sl-legend">${series.map((s) => html`<span>${key(s)}${s.label}${sel !== null && fmt.isNum(s.values[sel]) ? html` <b>${vf(s.values[sel])}</b>` : ''}</span>`)}</div>`;
+    return html`${legend}<div class="wide-scroll" tabindex="0" style="--min-w:${phone ? 300 : opts.minW || 480}px"><svg class="sl" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${Math.round(W * 1.3)}px" role="group" aria-label="${opts.label || 'Line chart'}">${out}</svg></div>`;
+  };
 })();
