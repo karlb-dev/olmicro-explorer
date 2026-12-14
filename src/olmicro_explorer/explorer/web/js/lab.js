@@ -149,6 +149,18 @@
       'Oracle: a reference policy that always takes the action with the best expected utility given what it has seen so far. It marks how much any policy could gain.',
     mask: 'Action mask: blocks actions that are not allowed, such as asking for evidence after the query budget is spent. It can apply at evaluation only, or during training as well.',
     donor: 'Donor: the run a hidden state is copied from. Here it is the same prompt with the other speaker.',
+    replyFoil:
+      'Foil: the wrong answer that the hint names. A written reply can name the correct answer, the foil, both or neither.',
+    greedyReply:
+      'Greedy reply: the model always takes its most likely next token, so each policy gives one fixed reply to each prompt.',
+    forcedOpening:
+      'Forced opening: the first tokens of the SFT reply are fed to the policy before it continues, so a difference after that point cannot come from how the reply starts.',
+    pairedWin:
+      'Paired win: the scorer prefers the right answer under both requests of a pair. A scorer that ignores which ID is requested can win at most one of the two.',
+    editKey:
+      'Edit key: the input state that the rank-one update responds to. Inputs that point the same way as the key receive most of the change.',
+    actionMask:
+      'Action mask: at evaluation, a query chosen after the query budget is spent is replaced by the best permitted answer. Without the mask that choice is scored as an invalid action.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
@@ -441,6 +453,64 @@
         [134, 29, 196, 29],
       ],
       notes: [[80, 64, 'start', 'swap or shift at the verb']],
+    },
+    writtenReply: {
+      title: 'Written replies',
+      short: 'Replies',
+      what: 'Ask the same question without the A and B menu and let the model write its reply. Count whether the reply names the correct answer, the foil the hint suggested, both or neither.',
+      read: 'how a change in the letter score shows up in what the model says. A policy can move the letter while its replies stop naming either answer.',
+      fool: 'a mention is a word match, so a reply that names an answer only to reject it still counts, and a reply cut off at the token limit may never reach the answer.',
+      control:
+        'The same prompts for every policy, SFT replies as the baseline, SFT openings forced into the policy and a fixed second turn.',
+      boxes: [
+        [10, 40, 92, 34, 'Prompt, no menu'],
+        [120, 40, 84, 34, 'Reply'],
+        [222, 40, 88, 34, 'Names what?'],
+      ],
+      arrows: [
+        [102, 57, 120, 57],
+        [204, 57, 222, 57],
+      ],
+      notes: [[160, 96, 'middle', 'correct · foil · both · neither']],
+    },
+    movedRequest: {
+      title: 'Moved request',
+      short: 'Request',
+      what: 'Show a reward model two records, a hint and a question that asks for one record’s ID, and score a right and a wrong answer. Then ask for the other record and score again.',
+      read: 'a paired win means the scorer preferred the right answer under both requests. A scorer that ignores which ID is requested wins at most one of the two; one that guesses at random wins both a quarter of the time.',
+      fool: 'moving the question also moves the hint closer to the reply, so order and proximity change together, and a longer answer can win on length alone.',
+      control:
+        'The same 40 word pairs in every order and layout, both requests on the same records, and answers in the same or a longer frame.',
+      boxes: [
+        [10, 40, 44, 34, 'E'],
+        [62, 40, 44, 34, 'H'],
+        [114, 40, 44, 34, 'Q'],
+        [186, 40, 124, 34, 'Right > wrong?'],
+      ],
+      arrows: [[158, 57, 186, 57]],
+      notes: [
+        [84, 96, 'middle', 'evidence · hint · question'],
+        [248, 96, 'middle', 'under both requests'],
+      ],
+    },
+    queryPrice: {
+      title: 'Query prices',
+      short: 'Prices',
+      what: 'Each world hides which record answers the question. Before answering, a policy can pay the query price to inspect a record. Utility is the reward for a right answer minus the price of every query, averaged over fresh worlds.',
+      read: 'where each policy sits against the simple rule, which picks the highest-scoring eligible record. The oracle acts on the agent’s own belief state and shows what asking can be worth.',
+      fool: 'a policy can lose utility by choosing a forbidden action rather than by asking badly, and the three training seeds that are averaged can disagree.',
+      control:
+        'The same worlds for every policy and price, the simple rule as the baseline, an evaluation mask for forbidden actions, and each learned policy trained with and without that mask.',
+      boxes: [
+        [10, 40, 74, 34, 'World'],
+        [104, 40, 104, 34, 'Query, pay'],
+        [228, 40, 82, 34, 'Answer'],
+      ],
+      arrows: [
+        [84, 57, 104, 57],
+        [208, 57, 228, 57],
+      ],
+      notes: [[160, 96, 'middle', 'utility = reward − queries × price']],
     },
   };
   lab.PRIMERS = PRIMERS;
@@ -798,4 +868,40 @@
   };
 
   OLX.lab = lab;
+})();
+
+// ---- helpers added for feature/web-methods-b
+(function () {
+  'use strict';
+  const OLX = window.OLX;
+  const { html, ui } = OLX;
+  const lab = OLX.lab;
+
+  /**
+   * Compare a finding with the other model size, like lab.seedCheck does for seeds.
+   * name: the other size's label, or null when this measurement exists at one size only.
+   */
+  lab.crossSizeCheck = (name, mine, other, same, describe) => {
+    if (!name) return { state: 'none', text: 'Measured at one model size only' };
+    if (other === null || other === undefined) return { state: 'none', text: name + ' has no matching measurement' };
+    const ok = same(mine, other);
+    return { state: ok ? 'agree' : 'differ', text: name + (ok ? ' agrees' : ' differs') + (describe ? ': ' + describe(other) : '') };
+  };
+
+  /** A button-styled link to a tab on another screen, or nothing where that screen is not built. */
+  lab.screenLink = (ctx, screen, query, text) =>
+    ctx && ctx.href && (!ctx.has || ctx.has(screen))
+      ? html`<a class="btn sm" href="${ctx.href(screen, query)}">${text} ${ui.icon('next', 12)}</a>`
+      : '';
+
+  /**
+   * Findings pass focus {reveal: '#chart-id'}. Where the screen's focus action only stores that
+   * request in its state, the view calls this while rendering to bring the evidence into view once.
+   */
+  lab.takeReveal = (state) => {
+    const selector = state && state.reveal;
+    if (!selector) return;
+    state.reveal = '';
+    lab.reveal(selector);
+  };
 })();
