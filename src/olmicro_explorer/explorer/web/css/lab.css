@@ -330,3 +330,8 @@ button.stack-row:hover { background: var(--raised); }
 /* ---- added for feature/web-methods-b: Methods written replies, rewards, rank-one edits, prices */
 /* Long policy names in the price gap chart wrap rather than truncate. */
 #qp-gap .dots-label { white-space: normal; line-height: 1.25; }
+/* The held-out reply chart carries an interval in its value column; give it room on phones. */
+@media (max-width: 620px) {
+  #wr-reserve .stack-row { grid-template-columns: minmax(64px, 92px) minmax(0, 1fr) 82px; }
+  #wr-reserve .stack-val small { display: block; }
+}
