@@ -404,7 +404,11 @@ Assistant: The answer is</p>`,'Teal indicates higher conditional correct probabi
   };
   actions.code=(v,ctx)=>ctx.update({tab:'sparse',feature:v});
   // A computed finding jumps to its evidence: {block, primer, hint, head}.
-  actions.focus=(v,ctx)=>{ if(v&&typeof v==='object') ctx.update(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,String(x)])),{replace:true}); };
+  actions.focus=(v,ctx)=>{
+    if (!v || typeof v !== 'object') return;
+    ctx.update(v,{replace:true});
+    OLX.lab.reveal(v.head !== undefined ? '.hb-detail' : '.dm-insp');
+  };
   OLX.screen({
     topics: {
       map:'Where does the hint enter the answer? Line up a probe, a patch, logit attribution and weight restoration on one depth axis.',

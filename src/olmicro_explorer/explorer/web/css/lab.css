@@ -154,6 +154,8 @@ svg.dm { display: block; font-family: var(--font); user-select: none; }
 .dm .dm-end { fill: var(--ink); font-size: 10.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .dm-band { fill: var(--neutral); fill-opacity: 0.18; }
 .dm-hit { fill: transparent; cursor: pointer; }
+.dm-head:focus-visible .dm-name { fill: var(--select-ink); text-decoration: underline; }
+.dm-hit:focus-visible { stroke: var(--select); stroke-width: 2px; outline: none; }
 .dm-hit:hover { fill: rgba(179, 164, 255, 0.06); }
 .dm-insp { display: flex; flex-direction: column; gap: 12px; }
 .dm-insp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -232,7 +234,7 @@ svg.pg { display: block; font-family: var(--font); }
   .rep-axis, .rep-row { gap: 8px; }
   .rep-row { padding: 3px 4px; }
   .rep-val { white-space: normal; line-height: 1.2; }
-  .rep-val small { display: block; font-size: 10.5px; color: var(--ink3); }
+  .rep-val small { display: block; white-space: nowrap; font-size: 10px; color: var(--ink3); }
 }
 .rep-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; font-size: 12px; color: var(--ink2); }
 .rep-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -244,14 +246,14 @@ svg.pg { display: block; font-family: var(--font); }
 .rep-details { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
 .rep-details > .ins-head { margin-bottom: -8px; }
 .score { display: grid; gap: 4px; font-size: 11px; min-width: 720px; }
-.score-wrap { overflow-x: auto; }
+.score-wrap { overflow-x: auto; padding: 2px; }
 .score-group { text-align: center; color: var(--ink2); font-size: 12px; padding: 2px 0; border-bottom: 1px solid var(--edge); }
 .score-col { text-align: center; color: var(--ink3); line-height: 1.25; }
 .score-arm { align-self: center; font-size: 12.5px; color: var(--ink2); }
 .score-cell { height: 30px; border: 0; border-radius: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--ink); background: transparent; }
 .score-cell.sure { color: #0e111b; font-weight: 600; }
 .score-cell.none { cursor: default; color: var(--ink4); box-shadow: inset 0 0 0 1px var(--hair); }
-.score-cell[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--select); }
+.score-cell[aria-pressed="true"] { outline: 2px solid var(--select); outline-offset: 0; }
 .score-cell:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
 svg.flow { display: block; font-family: var(--font); }
 .flow text { fill: var(--ink); font-size: 11px; }

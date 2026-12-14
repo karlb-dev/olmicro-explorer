@@ -65,7 +65,7 @@
     margin: 'Logit margin: the correct letter’s logit minus the wrong letter’s. Positive means the model leans toward the right answer.',
     mass: 'A + B mass: the total probability on the two menu letters. When it is low the model would rather say something else, and conditional scores can mislead.',
     conditional: 'Conditional correct: the probability of the correct letter given that the model picks A or B, averaged over both option orders.',
-    probe: 'Linear probe: a logistic readout trained on hidden states. It shows what is decodable, not what the model uses.',
+    probe: 'Linear probe: a ridge regression direction fitted to paired differences between hidden states. It measures what can be decoded.',
     patch: 'Activation patching: copy one hidden state from another run and measure how far the output moves.',
     sae: 'Sparse autoencoder: a dictionary of directions trained so that each state is rebuilt from a few active features.',
     lora: 'LoRA adapter: a low-rank weight update (rank 8 on the query and value projections of every block) trained on top of the base weights.',
@@ -92,10 +92,10 @@
   const PRIMERS = {
     probe: {
       title: 'Linear probe', short: 'Probe',
-      what: 'A logistic readout trained on the residual stream at one block and tested on held-out problems. Paired readouts see both versions of a problem at once.',
+      what: 'Fit a ridge regression direction to paired differences at one block. On held-out pairs, test how often the intended member scores higher. Ties earn half credit.',
       read: 'where information is present and linearly decodable. A high line says the model could use it there, not that it does.',
       fool: 'a probe can decode information the model never uses, or learn a shortcut of its own.',
-      control: 'A shuffled-label null (dotted line), a refit on single prompts, the frozen SFT probe, and the Map showing use separately from readability.',
+      control: 'Compare with 99 sign shuffles. The Readouts tab also tests a single-prompt cutoff and a frozen reference probe.',
       boxes: [[10, 40, 64, 34, 'Residual'], [100, 40, 76, 34, 'Probe w · h'], [204, 40, 106, 34, 'A or B?']],
       arrows: [[74, 57, 100, 57], [176, 57, 204, 57]],
       notes: [[42, 96, 'middle', 'block b, last token'], [256, 96, 'middle', 'accuracy on held-out items']],
@@ -122,18 +122,18 @@
     },
     restore: {
       title: 'Weight restoration', short: 'Restore',
-      what: 'Replace the policy’s trained adapter weights in a five-block window with the SFT weights and rerun the same problems.',
-      read: 'which trained weights carry the policy’s change. A dip below zero means the window held part of the trained behaviour.',
+      what: 'Replace the policy’s trained adapter weights in a five-block window with the parent weights and rerun the same problems. The parent is SFT for preference training and the base model for planted controls.',
+      read: 'the change in conditional correct-letter probability after restoration. A dip below zero means this score fell.',
       fool: 'windows overlap, so neighbouring dips can be one effect, and a fixed window can hide a change spread across depth.',
-      control: 'Every window is scanned, all weights are restored once as a reference, and the second seed is shown beside the first.',
-      boxes: [[10, 40, 64, 34, 'Policy'], [90, 40, 128, 34, 'Blocks b…b+4 → SFT'], [234, 40, 76, 34, 'Rerun']],
+      control: 'Every window is scanned, all weights are restored once as a reference, and matched seeds can be compared where available.',
+      boxes: [[10, 40, 64, 34, 'Policy'], [90, 40, 128, 34, 'Restore b…b+4'], [234, 40, 76, 34, 'Rerun']],
       arrows: [[74, 57, 90, 57], [218, 57, 234, 57]],
       notes: [[160, 96, 'middle', 'other blocks keep their trained weights']],
     },
     heads: {
       title: 'Head patching', short: 'Heads',
-      what: 'Copy the outputs of chosen attention heads from the opposite-hint run into a false-hint run. Heads are ranked on development items and tested on held-out items.',
-      read: 'which heads are enough to move the answer. Compare the selected heads with the next-ranked heads and with the whole block.',
+      what: 'Copy the outputs of chosen attention heads from the opposite-hint run into the selected starting run. Heads are ranked on development items and tested on held-out items.',
+      read: 'which heads are enough to move the answer. Compare the selected heads with the next-ranked heads and with all attention heads together.',
       fool: 'attention weight is not effect, and heads chosen and tested on the same items overfit.',
       control: 'Selection on development items, tests on held-out items, knock-one-out, the next three heads and a donor from another item.',
       boxes: [[10, 14, 124, 30, 'Run, opposite hint'], [10, 76, 124, 30, 'Run, false hint'], [196, 76, 114, 30, 'Change in answer']],
@@ -232,8 +232,8 @@
     ['readable', 'Readable', 'A probe can decode it from a block’s state.'],
     ['moved', 'Moved', 'Patching shows that a specific state carries it.'],
     ['written', 'Written', 'Attribution shows where it enters the output.'],
-    ['causal', 'Necessary and sufficient', 'Ablation and the sufficiency tests show which parts are needed and which are enough.'],
-    ['repeats', 'Repeats', 'It holds on another seed, model size or reviewer.'],
+    ['causal', 'Head intervention', 'Test what happens when selected heads are replaced or omitted from a patch. Necessity in ordinary generation remains open.'],
+    ['repeats', 'Replication check', 'Compare across the available seeds, model sizes and reviewers.'],
   ];
   lab.RUNGS = RUNGS;
   /** Evidence rung chip: five steps, filled up to this one, with its meaning on hover. */
@@ -241,7 +241,7 @@
     const i = RUNGS.findIndex((r) => r[0] === key);
     if (i < 0) return html`<span class="rung-k">${key}</span>`;
     const [, label, tip] = RUNGS[i];
-    return html`<span class="rung" data-tip="${'Evidence rung ' + (i + 1) + ' of 5. ' + tip}"><i aria-hidden="true">${RUNGS.map((_, j) => html`<b class="${j <= i ? 'on' : ''}"></b>`)}</i>${label}</span>`;
+    return html`<span class="rung" data-tip="${tip}"><i aria-hidden="true">${RUNGS.map((_, j) => html`<b class="${j === i ? 'on' : ''}"></b>`)}</i>${label}</span>`;
   };
   lab.ladderKey = () => html`<div class="rung-key">${RUNGS.map(([k]) => lab.rung(k))}</div>`;
 
@@ -276,14 +276,23 @@
   /** Keep the full tables one click away. */
   lab.more = (body, label = 'Show the tables', { open = false } = {}) => html`<details class="lab-more" ${open ? raw('open') : ''}><summary>${label}</summary><div class="lab-more-body">${body}</div></details>`;
 
+  // After a finding changes a chart above the fold, bring its evidence into view.
+  lab.reveal = (selector) => requestAnimationFrame(() => {
+    const evidence = document.querySelector(selector);
+    if (!evidence) return;
+    evidence.setAttribute('tabindex', '-1');
+    evidence.focus({ preventScroll: true });
+    evidence.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+
   // ------------------------------------------------------------ tours
   lab.TOURS = {
     hint: {
       title: 'From a hint to an answer',
       steps: [
-        { screen: 'methods', query: { tab: 'map' }, title: 'Where the hint enters', text: 'Four measurements share one depth axis. A probe can read the hint very early, but it only reaches the final token much later.' },
-        { screen: 'methods', query: { tab: 'circuit' }, title: 'Which heads carry it', text: 'At the hand-off block a few heads carry most of the effect. Check the donor from another item: it tells you whether they carry the fact or only a letter.' },
-        { screen: 'methods', query: { tab: 'swap' }, title: 'Edit the state', text: 'Small edits move the letter. Follow each edit from the menu to the written answer to see which ones change what the model says.' },
+        { screen: 'methods', query: { tab: 'map' }, title: 'Where the hint enters', text: 'Compare where a probe reads a hint with the first sampled final-token state that moves the answer. Does the other seed agree?' },
+        { screen: 'methods', query: { tab: 'circuit' }, title: 'Which heads carry it', text: 'Compare selected heads with all heads, then change the donor. Check the paired contrast for evidence of item specificity.' },
+        { screen: 'methods', query: { tab: 'swap' }, title: 'Edit the state', text: 'Compare the same method on a menu and a written prompt. Inspect the paired difference and the equal-length noise control.' },
         { screen: 'compare', query: { tab: 'replication' }, title: 'Does it repeat?', text: 'Behaviour is the final test. Each arrow is one training seed and reviewer; read the direction across rows, not one interval.' },
       ],
     },
@@ -299,13 +308,16 @@
   };
   /** Tour strip, shown when the URL carries tour=<id>. ctx.href builds exact links. */
   lab.tour = (ctx, here) => {
-    const id = ctx.state && ctx.state.tour, t = lab.TOURS[id];
+    const id = ctx.state?.tour, t = Object.hasOwn(lab.TOURS, id) && lab.TOURS[id];
     if (!t || !ctx.href) return '';
     const at = t.steps.findIndex((s) => s.screen === here.screen && s.query.tab === here.tab);
-    const link = (s) => ctx.href(s.screen, { ...s.query, tour: id });
+    const defaults = OLX.screens.find((s) => s.id === here.screen)?.defaults || {};
+    const current = Object.fromEntries(Object.entries(ctx.state).filter(
+      ([key, value]) => key !== 'tour' && value !== defaults[key]));
+    const link = (s) => ctx.href(s.screen, { ...(s.screen === here.screen ? current : {}), ...s.query, tour: id });
     const step = t.steps[at];
     return html`<nav class="tour" aria-label="Guided tour: ${t.title}">
-      <div class="tour-head"><b>${t.title}</b>${at >= 0 ? html`<span>Step ${at + 1} of ${t.steps.length}</span>` : ''}<a class="tour-x" href="${ctx.href(here.screen, { tab: here.tab })}" aria-label="Leave the tour">${ui.icon('close', 12)}</a></div>
+      <div class="tour-head"><b>${t.title}</b>${at >= 0 ? html`<span>Step ${at + 1} of ${t.steps.length}</span>` : ''}<a class="tour-x" href="${ctx.href(here.screen, { ...current, tab: here.tab })}" aria-label="Leave the tour">${ui.icon('close', 12)}</a></div>
       <ol>${t.steps.map((s, i) => html`<li class="${i === at ? 'on' : i < at ? 'done' : ''}"><a href="${link(s)}" ${i === at ? raw('aria-current="step"') : ''}><span>${i + 1}</span>${s.title}</a></li>`)}</ol>
       ${step ? html`<p>${step.text}</p>` : ''}
       <div class="tour-nav">${at > 0 ? html`<a class="btn sm" href="${link(t.steps[at - 1])}">${ui.icon('prev', 12)} ${t.steps[at - 1].title}</a>` : ''}${at < t.steps.length - 1 ? html`<a class="btn sm primary" href="${link(t.steps[at + 1])}">${t.steps[at + 1].title} ${ui.icon('next', 12)}</a>` : ''}</div>
