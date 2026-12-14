@@ -5,7 +5,32 @@ The explorer is a local app for preference-training runs, in the spirit of Tenso
 - **Live:** `olexp serve` reads run folders and refreshes open pages when files change.
 - **Static:** `olexp export` writes the app with the built data next to it. It needs no server, makes no network requests and works from `file://`.
 
-The [plan](PLAN.md) records the design decisions and the data contract.
+## How it works
+
+```
+run folders (local, Drive-synced or collected from Colab)
+        │   manifest.json, <stage>/metrics.jsonl, review.jsonl, mechanics/, focus/, …
+        ▼
+olmicro_explorer.explorer.build   one builder per module; a failure is isolated
+        │                         and recorded in catalog.json
+        ├──► olexp serve   (live)    HTTP and server-sent events on 127.0.0.1;
+        │                            rebuilds on change, never writes into a run
+        └──► olexp export  (static)  web app + explorer.json + data/<run>/*.json|.js,
+                                     checked for private paths and credentials
+        ▼
+web app (no build step, no network)  index.html + js/*.js + app.css + css/*.css
+        loads /api/… (live), data/… over HTTP (static) or <script> under file://
+```
+
+| Term | Meaning |
+| --- | --- |
+| Run | A folder with `manifest.json`, or a snapshot folder of already-built data |
+| Run set | A JSON file in `runsets/` naming runs, a title and findings. The implicit set `local` lists every run under the workspace's run roots |
+| Module | One data file family built from a run, such as `overview`, `behavior`, `tokens`, `pressure`, `weights`, `training`, `context` or `status` |
+| Screen | One view in the app. It appears when its modules exist for the run |
+| Finding | A claim in a run set with a tier, verdict, estimate and an optional check: a path into module data that each build recomputes |
+
+Each module builder runs inside its own error boundary, so a smoke run, a run in progress and a full study all load. Counts, policies and judges come from the run's data rather than constants. The web app uses classic scripts in one `OLX` namespace because module scripts do not load from `file://`. Screens render HTML strings that a small DOM morph applies, keeping focus, scroll and input values. Linkable state lives in the URL hash, such as `#/<run>/<screen>?probe=192`.
 
 ## Start
 

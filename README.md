@@ -135,7 +135,7 @@ python -m unittest discover -s tests
 python -m olmicro_explorer --help
 ```
 
-The tests run without model weights, datasets, API keys or a GPU. If upgrading from the original project layout, rerun the editable install in your existing environment. The Python package is now `olmicro_explorer` and the run paths are unchanged.
+The tests run without model weights, datasets, API keys or a GPU. `python -m olmicro_explorer --help` explains the training command and lists the others. After pulling a change that moves modules, rerun the editable install in your existing environment. Run folders keep their paths.
 
 Use `olexp serve --open` to watch local runs under `alignment/runs/` as training progresses. Add `--site build/site` to load the public collection alongside them. The [app guide](docs/explorer/README.md) covers synced Colab runs and exporting a [run set](runsets/olmicro-2.7b.json) with `olexp export <set> <folder>`. See the [publishing guide](docs/PAGES.md) for GitHub Pages.
 
