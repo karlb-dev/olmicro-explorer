@@ -136,7 +136,7 @@ def expected_stages(config):
 def planned_updates(config):
     """Updates per stage when the config says enough to know them (Colab configs do)."""
     try:
-        from ..progress import schedule
+        from ..runtime.progress import schedule
 
         return schedule(config)
     except (KeyError, TypeError, ValueError, ArithmeticError):

@@ -10,7 +10,7 @@ progress and a full study all open.
 import time
 import traceback
 
-from . import experiments, details, examples, runs, studies
+from . import details, examples, experiments, runs, studies
 from . import findings as findings_mod
 from .common import Run, dumps, label, r
 

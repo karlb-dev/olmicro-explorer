@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from olmicro_explorer.mechanics.design import auc, facts, prompt, score_probe
-from olmicro_explorer.mechanics.instrument import Instrument
-from olmicro_explorer.mechanics.report import checks, compare
-from olmicro_explorer.mechanics.study import pairs
+from olmicro_explorer.labs.suggestion.design import auc, facts, prompt, score_probe
+from olmicro_explorer.labs.suggestion.report import checks, compare
+from olmicro_explorer.labs.suggestion.study import pairs
+from olmicro_explorer.models.instrument import Instrument
 
 
 class DesignTests(unittest.TestCase):

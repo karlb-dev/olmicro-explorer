@@ -9,7 +9,8 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 
-from olmicro_explorer import answerability, chat, qualities, reading
+from olmicro_explorer import chat
+from olmicro_explorer.labs.policy_tests import answerability, qualities, reading
 
 
 class ChatTests(unittest.TestCase):

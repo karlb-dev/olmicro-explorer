@@ -10,11 +10,11 @@ from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
-from olmicro_explorer.agreement import metrics
-from olmicro_explorer.compare import Comparison
-from olmicro_explorer.judge import classify, judge, tasks
-from olmicro_explorer.progress import progress, schedule
-from olmicro_explorer.report import report
+from olmicro_explorer.reports.build import report
+from olmicro_explorer.review.agreement import metrics
+from olmicro_explorer.review.judge import classify, judge, tasks
+from olmicro_explorer.runtime.progress import progress, schedule
+from olmicro_explorer.training.compare import Comparison
 
 
 class TestJudges(unittest.TestCase):
@@ -58,7 +58,7 @@ class TestJudges(unittest.TestCase):
         original = (self.root / "ratings.json").read_bytes()
         with (
             patch.dict(os.environ, {"ANTHROPIC_API_KEY": "dummy-secret"}),
-            patch("olmicro_explorer.judge.classify") as fake,
+            patch("olmicro_explorer.review.judge.classify") as fake,
             redirect_stdout(io.StringIO()),
         ):
             fake.return_value = {

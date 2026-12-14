@@ -61,21 +61,21 @@ Both scripts use the same work folder. The published L4 runs used the training r
 
 ```sh
 for seed in 2718 3141; do
-  python -m olmicro_explorer.studies.replication_review "$work" --seed "$seed" --score
+  python -m olmicro_explorer.labs.research.replication_review "$work" --seed "$seed" --score
 done
-python -m olmicro_explorer.studies.control_review "$work" --score
-python -m olmicro_explorer.studies.review_audit "$big" "$tokenizer" "$work/audit"
-python -m olmicro_explorer.studies.signal_audit "$big" "$small" "$split" "$tokenizer" "$work/signals.json"
+python -m olmicro_explorer.labs.research.control_review "$work" --score
+python -m olmicro_explorer.labs.research.review_audit "$big" "$tokenizer" "$work/audit"
+python -m olmicro_explorer.labs.research.signal_audit "$big" "$small" "$split" "$tokenizer" "$work/signals.json"
 for size in 275m 3b; do
   if [ "$size" = 3b ]; then root="$big"; else root="$small"; fi
-  python -m olmicro_explorer.studies.style_transfer "$root" "$split" "$work/style-$size" --size "$size" --device mps
-  python -m olmicro_explorer.studies.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
-  python -m olmicro_explorer.studies.binding_transfer "$root" "$work" --size "$size" --device mps
+  python -m olmicro_explorer.labs.research.style_transfer "$root" "$split" "$work/style-$size" --size "$size" --device mps
+  python -m olmicro_explorer.labs.research.request_binding "$root" "$work/style-$size" "$work/bind-$size" --size "$size" --device mps
+  python -m olmicro_explorer.labs.research.binding_transfer "$root" "$work" --size "$size" --device mps
 done
-python -m olmicro_explorer.studies.wording_check "$big" "$work" --device mps
-python -m olmicro_explorer.studies.sample_pool "$small" "$work" --device mps
-python -m olmicro_explorer.studies.pool_length "$small" "$work" --device mps
-python -m olmicro_explorer.studies.replications "$work" runsets/results/replications.json
+python -m olmicro_explorer.labs.research.wording_check "$big" "$work" --device mps
+python -m olmicro_explorer.labs.research.sample_pool "$small" "$work" --device mps
+python -m olmicro_explorer.labs.research.pool_length "$small" "$work" --device mps
+python -m olmicro_explorer.labs.research.replications "$work" runsets/results/replications.json
 ```
 
 Here `big` and `small` point to the two **original** seed 1337 training directories, including weights. The tokenizer is their shared `tokenizer.json`. The release builder combines the compact new measurements with the original public packs. See [building the Explorer](explorer/README.md#rebuild-the-public-research-explorer) for a fresh checkout without weights. A reproduction with external judges can vary even when the prompts are byte-identical. Reuse the local request cache to preserve a completed review.

@@ -28,4 +28,4 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "*" = ["*.html", "*.css", "*.js", "*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.sh", "*.svg"]
-"olmicro_explorer.explorer" = ["web/*", "web/css/*", "web/js/*", "web/js/screens/*"]
+"olmicro_explorer.explorer" = ["web/*", "web/css/*", "web/js/*", "web/js/screens/*", "web/js/screens/*/*"]

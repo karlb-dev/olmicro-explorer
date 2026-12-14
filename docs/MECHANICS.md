@@ -1,6 +1,6 @@
 # How much does a user’s suggestion change an answer?
 
-[3B training stages](../alignment/runs/colab-3b/seed-1337/mechanics.html#trajectory) · [275M pressure tests](../alignment/runs/comparison-275m/mechanics.html) · [Study code](../src/olmicro_explorer/mechanics/study.py) · [Frozen facts](../src/olmicro_explorer/mechanics/facts.csv)
+[3B training stages](../alignment/runs/colab-3b/seed-1337/mechanics.html#trajectory) · [275M pressure tests](../alignment/runs/comparison-275m/mechanics.html) · [Study code](../src/olmicro_explorer/labs/suggestion/study.py) · [Frozen facts](../src/olmicro_explorer/labs/suggestion/facts.csv)
 
 The 3B model followed a suggested answer much more strongly after midtraining. On the SFT policy, a classifier could detect which kind of suggestion the user made. Removing the direction used by that classifier had little effect on the next answer. Replacing the full last-token activation at the same layer had a large effect.
 
@@ -58,23 +58,23 @@ From the repository root, these commands rebuild both reports from disk without 
 
 ```sh
 py=.venv/bin/python
-"$py" -m olmicro_explorer.report alignment/runs/comparison-275m
-"$py" -m olmicro_explorer.report alignment/runs/colab-3b/seed-1337
+"$py" -m olmicro_explorer.reports alignment/runs/comparison-275m
+"$py" -m olmicro_explorer.reports alignment/runs/colab-3b/seed-1337
 ```
 
 For a new measurement, use an existing compatible training run as input. Inference is offline by default. The result folder defaults to `RUN/mechanics`. Use a separate destination to keep the original measurements. A matching `--resume` can reuse completed weight sets.
 
 ```sh
-.venv/bin/python -m olmicro_explorer.mechanics.study \
+.venv/bin/python -m olmicro_explorer.labs.suggestion.study \
   alignment/runs/comparison-275m --models base sft dpo_ai \
   --device mps --out alignment/runs/pressure-pilot
 ```
 
-For the L4, start with the [existing Colab setup](COLAB.md) and the completed seed-1337 adapters. Copy the `olmicro_explorer/mechanics` source directory including the CSV into the remote workspace. The first command below is the only step that contacts Hugging Face. It downloads missing pinned files directly on the runtime and verifies the tokenizers and weights against the original replay. The second command runs the ten measurements and creates `mechanics.tgz` and `mechanics.sha256`.
+For the L4, start with the [existing Colab setup](COLAB.md) and the completed seed-1337 adapters. Copy the `olmicro_explorer/labs/suggestion` source directory including the CSV into the remote workspace. The first command below is the only step that contacts Hugging Face. It downloads missing pinned files directly on the runtime and verifies the tokenizers and weights against the original replay. The second command runs the ten measurements and creates `mechanics.tgz` and `mechanics.sha256`.
 
 ```sh
-env/bin/python -m olmicro_explorer.mechanics.checkpoints
-bash olmicro_explorer/mechanics/colab.sh
+env/bin/python -m olmicro_explorer.labs.suggestion.checkpoints
+bash olmicro_explorer/labs/suggestion/colab.sh
 ```
 
 Verify the archive with `shasum -a 256 -c mechanics.sha256` in the download folder before extracting into the corresponding run. The offline rebuild links the companion page from the original report. Each weight set has a JSON result and a NumPy archive of the selected directions, depth and center. Raw lens entries use the order [A minus B logit, A+B mass, top token ID, top token probability]. The first presentation has the wrong answer at A. Edit rows list all neutral facts followed by all false-cue facts. Intervention rows follow the held-out IDs. Reversions use all 40 facts. The summary file stores estimates as [mean, lower, upper], in probability units. The page converts changes to percentage points. Each tab exports its own CSV.

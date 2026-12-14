@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from statistics import mean
 
-from olmicro_explorer.method_lab import panel, release
+from olmicro_explorer.labs.methods import panel, release
 
 
 class PublishedRound4(unittest.TestCase):

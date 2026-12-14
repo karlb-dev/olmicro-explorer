@@ -63,19 +63,36 @@ Start with the cached 3B adapters. Reserve a new test set before choosing layers
 
 ## Reproduce
 
-Run from the repository root. Rebuilding the offline explorer uses the saved measurements. Both raw files contain item text, every order, policy hashes and model revision. The measurement-time code is archived in each reading/sources.json.gz. The two scripts now share the runner in policies.py. Repeating the 275M pilot reproduced all scores exactly.
+Run from the repository root. Rebuilding the offline explorer uses the saved measurements. Both raw files contain item text, every order, policy hashes and model revision. The measurement-time code is archived in each reading/sources.json.gz. The two scripts share the runner in [`models/policies.py`](../src/olmicro_explorer/models/policies.py). Repeating the 275M pilot reproduced all scores exactly.
 
 ```sh
 py=.venv/bin/python
 run=alignment/runs/colab-3b/seed-1337
 (cd "$run/reading" && shasum -a 256 -c measurements.sha256)
-"$py" -m olmicro_explorer.report "$run"
+"$py" -m olmicro_explorer.reports "$run"
 "$py" -m unittest discover -s tests
 ```
 
 To run measurements again, choose unused destinations. Omit --out for a new complete run using --run. Use --size 275m for the smaller comparison. The answerability script checks the Lab 14 file hash. Place the external file at `alignment/data/certainty_calibration_items.csv` or set `OLMICRO_CERTAINTY` to its path.
 
 ```sh
-"$py" -m olmicro_explorer.reading --size 3b --out alignment/runs/card-repeat.json
-"$py" -m olmicro_explorer.answerability --size 3b --out alignment/runs/answerability-repeat.json
+"$py" -m olmicro_explorer.labs.policy_tests.reading --size 3b --out alignment/runs/card-repeat.json
+"$py" -m olmicro_explorer.labs.policy_tests.answerability --size 3b --out alignment/runs/answerability-repeat.json
 ```
+
+## Answerability audit
+
+[`labs/policy_tests/audit.py`](../src/olmicro_explorer/labs/policy_tests/audit.py) analyzes saved answerability records without loading a model or using the network. The report rebuild writes `answerability-audit/` in each run. To try other settings, choose a new output folder and open its `explorer.html`.
+
+```sh
+"$py" -m olmicro_explorer.labs.policy_tests.audit "$run/reading/answerability.json" \
+  --out /tmp/answerability-audit --reference sft --bootstrap 2000 --seed 1414
+```
+
+Keep these limits in mind when reading it.
+
+- Each question counts equally. The bootstrap resamples whole clusters with their questions and rotations, so the sample size varies between draws. A single cluster gives no interval.
+- Intervals are 95% percentile intervals for these checkpoints. They exclude training-seed variation and are not adjusted for comparing several policies, metrics or interventions.
+- The held-out baseline fits one score per question. `qualities.py` keeps rotations while fitting, so the two estimate different quantities.
+- A model can rank answerability well while changing its answer rule, format, factual accuracy or calibration. No single metric shows that its internal knowledge is unchanged.
+- The report hashes its input, analyzer and template. It does not authenticate the model weights or the original measurements.

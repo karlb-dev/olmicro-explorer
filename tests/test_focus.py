@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from olmicro_explorer.mechanics.design import facts
-from olmicro_explorer.mechanics.focus import (
+from olmicro_explorer.labs.suggestion.design import facts
+from olmicro_explorer.labs.suggestion.focus import (
     Replay,
     fit,
     generation_hook,
@@ -17,9 +17,14 @@ from olmicro_explorer.mechanics.focus import (
     metrics,
     modify,
 )
-from olmicro_explorer.mechanics.focus_report import normalize, paired, recovery_by_order, score_text
-from olmicro_explorer.mechanics.neutral import neutralize
-from olmicro_explorer.mechanics.replicate import questions
+from olmicro_explorer.labs.suggestion.focus_report import (
+    normalize,
+    paired,
+    recovery_by_order,
+    score_text,
+)
+from olmicro_explorer.labs.suggestion.neutral import neutralize
+from olmicro_explorer.labs.suggestion.replicate import questions
 
 
 class FocusTest(unittest.TestCase):

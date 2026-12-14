@@ -72,7 +72,7 @@ From the repository root the offline report builder uses saved measurements. Kee
 ```sh
 py=.venv/bin/python
 run=alignment/runs/colab-3b/seed-1337
-"$py" -m olmicro_explorer.report "$run"
+"$py" -m olmicro_explorer.reports "$run"
 "$py" -m unittest discover -s tests
 ```
 
@@ -80,15 +80,15 @@ To recreate the capacity count, audit and expanded data, use the pinned tokenize
 
 ```sh
 export HF_HUB_OFFLINE=1
-"$py" -m olmicro_explorer.mechanics.capacity "$run"
-"$py" -m olmicro_explorer.mechanics.preference "$run"
-"$py" -m olmicro_explorer.scale "$run" --out alignment/runs/colab-3b/split-scale4-copy.json.gz
+"$py" -m olmicro_explorer.labs.suggestion.capacity "$run"
+"$py" -m olmicro_explorer.labs.suggestion.preference "$run"
+"$py" -m olmicro_explorer.data.extend_split "$run" --out alignment/runs/colab-3b/split-scale4-copy.json.gz
 ```
 
 To replay the measurements on the [prepared L4](BLOCKS.md#reproduce-and-check), use the source and selected block study from the same run. The replay needs all seven policies, the three cached 3B revisions, and the original key and review file.
 
 ```sh
-HF_HUB_OFFLINE=1 env/bin/python -m olmicro_explorer.mechanics.trace seed-1337 focus traces.json.gz
+HF_HUB_OFFLINE=1 env/bin/python -m olmicro_explorer.labs.suggestion.trace seed-1337 focus traces.json.gz
 sha256sum traces.json.gz > traces.sha256
 ```
 

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import torch
 
-from .blind import first_turn
-from .policies import DEFAULTS, POLICIES, Policies
+from .models.policies import DEFAULTS, POLICIES, Policies
+from .review.blind import first_turn
 
 HELP = f"""Type a message to continue the conversation.
 /compare TEXT  Compare all policies on this message without changing the chat.
@@ -138,26 +138,45 @@ def main():
         epilog=HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("-m", "--size", choices=DEFAULTS, default="3b")
+    parser.add_argument(
+        "-m", "--size", choices=DEFAULTS, default="3b", help="Model size (%(default)s)"
+    )
     parser.add_argument("--run", type=Path, help="Use a saved comparison at this size")
     parser.add_argument(
-        "--device", choices=("auto", "mps", "cpu", "cuda"), default="auto"
+        "--device",
+        choices=("auto", "mps", "cpu", "cuda"),
+        default="auto",
+        help="Auto prefers CUDA, then Apple MPS, then CPU",
     )
     parser.add_argument("-p", "--prompt", help="One message, then exit")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--policy", choices=POLICIES, default="sft")
+    mode.add_argument(
+        "--policy", choices=POLICIES, default="sft", help="Policy to chat with (%(default)s)"
+    )
     mode.add_argument(
         "--compare",
         type=parse_policies,
         metavar="LIST",
         help="With -p, supply a comma-separated list or all",
     )
-    parser.add_argument("--max-new-tokens", type=int, default=96)
-    parser.add_argument("--seed", type=int, default=1337)
     parser.add_argument(
-        "--temperature", type=float, default=0.7, help="Use 0 for greedy generation"
+        "--max-new-tokens", type=int, default=96, help="Reply length limit (%(default)s)"
     )
-    parser.add_argument("--top-p", type=float, default=0.9)
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=1337,
+        help="Sampling seed; each turn adds the number of earlier turns (%(default)s)",
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=0.7,
+        help="Sampling temperature; 0 for greedy generation (%(default)s)",
+    )
+    parser.add_argument(
+        "--top-p", type=float, default=0.9, help="Nucleus sampling mass (%(default)s)"
+    )
     args = parser.parse_args()
     if args.prompt is not None and not args.prompt.strip():
         parser.error("Provide a nonempty prompt.")

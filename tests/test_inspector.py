@@ -6,12 +6,16 @@ from types import SimpleNamespace
 
 import torch
 
-from olmicro_explorer.compare import Comparison
-from olmicro_explorer.corpus import Example, Pair
-from olmicro_explorer.mechanics.inspector import label_contrasts, lineage, validate_answer
-from olmicro_explorer.mechanics.preference import features
-from olmicro_explorer.mechanics.trace import sample, stats, trace
-from olmicro_explorer.scale import extend
+from olmicro_explorer.data.corpus import Example, Pair
+from olmicro_explorer.data.extend_split import extend
+from olmicro_explorer.labs.suggestion.inspector import (
+    label_contrasts,
+    lineage,
+    validate_answer,
+)
+from olmicro_explorer.labs.suggestion.preference import features
+from olmicro_explorer.labs.suggestion.trace import sample, stats, trace
+from olmicro_explorer.training.compare import Comparison
 
 
 class TraceTests(unittest.TestCase):

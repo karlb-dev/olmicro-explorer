@@ -15,10 +15,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from olmicro_explorer import pages
 from olmicro_explorer.explorer import build, findings, runs, server, site
 from olmicro_explorer.explorer.export import export, wrapper
 from olmicro_explorer.explorer.workspace import Workspace
+from olmicro_explorer.reports import pages
 
 
 def write_json(path, obj):

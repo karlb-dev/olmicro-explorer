@@ -10,11 +10,11 @@ Two tests give different reasons to be cautious. The 3B model often locates evid
 | What happens if we restore parts of SFT inside AI DPO? | [3B selective restoration](../alignment/runs/colab-3b/seed-1337/restoration.html) | Change the dose or block set. Switch ABC to XYZ. Compare the exact prompts, continuations and HH preferences. |
 | When is asking worth the cost? | [275M evidence world](../alignment/runs/comparison-275m/evidence.html) | Compare train and test order, change the query price, and follow each action against an oracle using the same visible evidence. |
 
-The [frozen first plan](../src/olmicro_explorer/followup/plan.md) separates the primary contrasts from the exploratory follow-ups. This is one training seed (1337). Paired intervals describe variation across cases for these weights. They cannot establish that another training seed will reproduce the effects.
+The [frozen first plan](../src/olmicro_explorer/labs/restoration/plan.md) separates the primary contrasts from the exploratory follow-ups. This is one training seed (1337). Paired intervals describe variation across cases for these weights. They cannot establish that another training seed will reproduce the effects.
 
 ## What survived the starter review
 
-The bundle passed its 38 supplied tests. Three pieces were useful enough to keep. The [offline audit](audit/README.md) reads our existing answerability records. The [adapter hook](../src/olmicro_explorer/followup/adapter_surgery.py) interpolates complete scaled low-rank updates without changing files on disk. The [evidence environment](../src/olmicro_explorer/evidence/evidence_world.py) has private truth, public observations and a finite-horizon oracle. It has its own experiment directory because its outcomes are sequences of costly decisions. All three use the main alignment report and recovery system. The pilot's [source hashes](../src/olmicro_explorer/followup/pilot.json) preserve provenance across the import changes. The downloaded archive is unnecessary for running the integrated code.
+The bundle passed its 38 supplied tests. Three pieces were useful enough to keep. The [offline audit](POLICY_TESTS.md#answerability-audit) reads our existing answerability records. The [adapter hook](../src/olmicro_explorer/labs/restoration/adapter_surgery.py) interpolates complete scaled low-rank updates without changing files on disk. The [evidence environment](../src/olmicro_explorer/labs/evidence/evidence_world.py) has private truth, public observations and a finite-horizon oracle. It has its own experiment directory because its outcomes are sequences of costly decisions. All three use the main alignment report and recovery system. The pilot's [source hashes](../src/olmicro_explorer/labs/restoration/pilot.json) preserve provenance across the import changes. The downloaded archive is unnecessary for running the integrated code.
 
 ### 3B · How much is format?
 
@@ -63,8 +63,8 @@ The next explorer should align two orderings of one case, highlight the first di
 From the repository root in the existing virtual environment, regenerate the offline pages and verify the integration.
 
 ```bash
-python -m olmicro_explorer.report alignment/runs/colab-3b/seed-1337
-python -m olmicro_explorer.report alignment/runs/comparison-275m
+python -m olmicro_explorer.reports alignment/runs/colab-3b/seed-1337
+python -m olmicro_explorer.reports alignment/runs/comparison-275m
 python -m unittest discover -s tests
 ```
 
@@ -74,7 +74,7 @@ To repeat just the development intervention in a fresh file on the restored L4, 
 
 ```bash
 source /content/olmicro/activate.sh
-python -m olmicro_explorer.followup.run_abstention_surgery \
+python -m olmicro_explorer.labs.restoration.run_abstention_surgery \
   --size 3b --device cuda --recipient dpo_ai --donor sft \
   --blocks 11:15 --alpha 0 .25 .5 .75 1 --out /tmp/lab14-recheck.json
 ```
@@ -82,12 +82,12 @@ python -m olmicro_explorer.followup.run_abstention_surgery \
 The GPU studies run as Python modules. Use a separate workspace containing the original comparison inputs and policies, with an empty `followup/` in each size and `OLMICRO_FOLLOWUP` unset or pointing to a new backup directory. The pilot used an earlier module layout. Report readers recognize the saved hashes, while training jobs reject mixing different code or inputs into the same run.
 
 ```bash
-python -m olmicro_explorer.followup.retention
-python -m olmicro_explorer.followup.registry
-python -m olmicro_explorer.followup.wording
-python -m olmicro_explorer.evidence.queries
-python -m olmicro_explorer.evidence.controls
-python -m olmicro_explorer.evidence.order
+python -m olmicro_explorer.labs.restoration.retention
+python -m olmicro_explorer.labs.restoration.registry
+python -m olmicro_explorer.labs.restoration.wording
+python -m olmicro_explorer.labs.evidence.queries
+python -m olmicro_explorer.labs.evidence.controls
+python -m olmicro_explorer.labs.evidence.order
 ```
 
 For a full fresh report, direct the development intervention to `alignment/runs/colab-3b/seed-1337/followup/lab14.json` in that workspace. Keep experimental writes separate from the published Drive snapshot.

@@ -1,6 +1,6 @@
 # Reward models and PPO on Olmicro 3B
 
-[Reward models](../alignment/runs/colab-3b/seed-1337/rewards.html#models) · [PPO training](../alignment/runs/colab-3b/seed-1337/rewards.html#ppo) · [Lab 32 follow-up](../alignment/runs/colab-3b/seed-1337/rewards.html#gap) · [Study plan](../src/olmicro_explorer/reward_lab/plan.md)
+[Reward models](../alignment/runs/colab-3b/seed-1337/rewards.html#models) · [PPO training](../alignment/runs/colab-3b/seed-1337/rewards.html#ppo) · [Lab 32 follow-up](../alignment/runs/colab-3b/seed-1337/rewards.html#gap) · [Study plan](../src/olmicro_explorer/labs/rewards/plan.md)
 
 Use **Reward lab** in the 3B explorer. Hover over a curve or focus it with the keyboard for values. The PPO tab has a branch selector and five checkpoints. In the Lab 32 tab, choose a method and evaluation set, then narrow the rows by answer length, HH source, archived AI label source or reward rankings. The upper tables retain the full comparison. **Export CSV** exports the current tab's test metrics, training batches or filtered pairs. The [checkpoint CSV](../alignment/runs/colab-3b/seed-1337/reward_lab/checkpoints.csv) and [analysis data](../alignment/runs/colab-3b/seed-1337/reward_lab/summary.json) work offline.
 
@@ -61,7 +61,7 @@ The separate 250-prompt evaluation scores first replies generated with a longer 
 
 On a pair ordered by human preference, take the policy's summed log probability of the human choice minus that of the alternative. Subtract the same difference at SFT. A positive result means training shifted the relative likelihood toward the human answer. The **gap** is the percentage of positive shifts in the human arm minus the percentage in the AI arm. It can be positive even when raw rankings rarely change.
 
-The [original audit](INSPECTOR.md) had only 98 disagreements among 256 unseen HH pairs. Before scoring the follow-up I froze a new sample, excluding all 12,928 prompt IDs in the expanded training and evaluation split. The 192-token context gate, full responses including EOS and existing feedback labels were retained. The primary tests use all 1,024 fresh disagreements with no ties. The [plan](../src/olmicro_explorer/reward_lab/plan.md) defines three two-sided exact McNemar tests with Holm correction. Intervals use 10,000 paired bootstrap draws over prompts and are unadjusted.
+The [original audit](INSPECTOR.md) had only 98 disagreements among 256 unseen HH pairs. Before scoring the follow-up I froze a new sample, excluding all 12,928 prompt IDs in the expanded training and evaluation split. The 192-token context gate, full responses including EOS and existing feedback labels were retained. The primary tests use all 1,024 fresh disagreements with no ties. The [plan](../src/olmicro_explorer/labs/rewards/plan.md) defines three two-sided exact McNemar tests with Holm correction. Intervals use 10,000 paired bootstrap draws over prompts and are unadjusted.
 
 | Method | Original gap | New 3B gap, 95% interval | Holm p | Length balanced | 275M on same pairs |
 |---|---:|---:|---:|---:|---:|
@@ -89,7 +89,7 @@ From the repository root, the report and tests use local measurements. Keep the 
 py=.venv/bin/python
 run=alignment/runs/colab-3b/seed-1337
 (cd "$run/reward_lab" && shasum -a 256 -c measurements.sha256)
-"$py" -m olmicro_explorer.report "$run"
+"$py" -m olmicro_explorer.reports "$run"
 "$py" -m unittest discover -s tests
 ```
 
@@ -97,18 +97,18 @@ To repeat the measurements, use a separate copy of the experiment tree with an e
 
 ```sh
 export HF_HUB_OFFLINE=1
-"$py" -m olmicro_explorer.reward_lab.prepare "$run"
-"$py" -m olmicro_explorer.reward_lab.shortcuts "$run"
-"$py" -m olmicro_explorer.reward_lab.small alignment/runs/comparison-275m "$run"
+"$py" -m olmicro_explorer.labs.rewards.prepare "$run"
+"$py" -m olmicro_explorer.labs.rewards.shortcuts "$run"
+"$py" -m olmicro_explorer.labs.rewards.small alignment/runs/comparison-275m "$run"
 ```
 
 On the [prepared L4](COLAB.md), use the same revision, source tree, seed-1337 training directory, split.json.gz and environment as the original run. Place the local holdout.json.gz and a copy of split-scale4.json.gz inside the GPU working directory's reward_lab folder. The replay also needs the mechanics question files. Each command writes into that folder.
 
 ```sh
 export HF_HUB_OFFLINE=1 PYTORCH_ALLOC_CONF=expandable_segments:True
-env/bin/python -m olmicro_explorer.reward_lab.score seed-1337 reward_lab
-env/bin/python -m olmicro_explorer.reward_lab.heads seed-1337 reward_lab
-env/bin/python -m olmicro_explorer.reward_lab.replay seed-1337 reward_lab
+env/bin/python -m olmicro_explorer.labs.rewards.score seed-1337 reward_lab
+env/bin/python -m olmicro_explorer.labs.rewards.heads seed-1337 reward_lab
+env/bin/python -m olmicro_explorer.labs.rewards.replay seed-1337 reward_lab
 (cd reward_lab && sha256sum scores.json.gz heads.json.gz replay.json.gz > gpu.sha256)
 ```
 

@@ -7,12 +7,18 @@ from pathlib import Path
 
 import numpy as np
 
+from olmicro_explorer.labs.transfer.analysis import (
+    decode,
+    rates,
+    score_reply,
+    swap_draws,
+    wins,
+)
+from olmicro_explorer.labs.transfer.report import build
+from olmicro_explorer.labs.transfer.swaps import mix
 from olmicro_explorer.runtime.pack import bundle
 from olmicro_explorer.runtime.recover import RESULTS, complete, recover
 from olmicro_explorer.runtime.store import copy, install, sha
-from olmicro_explorer.transfer.analysis import decode, rates, score_reply, swap_draws, wins
-from olmicro_explorer.transfer.report import build
-from olmicro_explorer.transfer.swaps import mix
 
 
 class TransferTests(unittest.TestCase):

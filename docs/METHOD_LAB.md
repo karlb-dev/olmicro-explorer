@@ -19,7 +19,7 @@ The primary checks are held-out replication, intervention versus its control, an
 From the repository root, with only Python 3.11 or later installed, run
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html
+PYTHONPATH=src python3 -m olmicro_explorer.labs.methods.portable methods.html
 ```
 
 Open `methods.html` directly. Everything it uses is embedded, including the held-out questions and token alternatives. Start on **Interventions** with 2.7B SFT and the ID cards. Compare the sparse swap on letters and words. In **Sparse features**, open a strong example and inspect both orders of the same prompt. In **Training**, switch to 275M to see the extended GRPO schedules. For the complete site follow the [Explorer build](explorer/README.md#rebuild-the-public-research-explorer).
@@ -34,19 +34,19 @@ Use a fresh output folder. With Python 3.13, from the repository root, run
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-python -m olmicro_explorer.method_lab.suite public ../method_lab-public --device mps
+python -m olmicro_explorer.labs.methods.suite public ../method_lab-public --device mps
 ```
 
-Use `--device cuda` for an NVIDIA GPU. The controls need the 275M base from Hugging Face. Set `HF_HOME` before running to choose a cache or `HF_HUB_OFFLINE=1` if the revision is already cached. They require no preference data or judge service. Open `../method_lab-public/controls.html`. Rebuild that file from finished captures with `python -m olmicro_explorer.method_lab.suite public-report ../method_lab-public`.
+Use `--device cuda` for an NVIDIA GPU. The controls need the 275M base from Hugging Face. Set `HF_HOME` before running to choose a cache or `HF_HUB_OFFLINE=1` if the revision is already cached. They require no preference data or judge service. Open `../method_lab-public/controls.html`. Rebuild that file from finished captures with `python -m olmicro_explorer.labs.methods.suite public-report ../method_lab-public`.
 
 This route trains three 128-update adapters from the same base. One chooses by layout, one follows the supplied hint, one retrieves the requested value. Only query and value adapters in blocks 4–6 can train. Use them to test whether a localization method recovers a known site and whether a predictor can separate hint and evidence. A fresh run on the same Mac reproduced the four sets of measurements including the base. Expect differences across libraries, precision modes and devices.
 
 ### Expand the problems
 
 ```sh
-python -m olmicro_explorer.method_lab.panel ../cards-v2.jsonl --scale 2
-python -m olmicro_explorer.method_lab.capture ../captures-v2 --panel ../cards-v2.jsonl --device mps
-python -m olmicro_explorer.method_lab.features ../captures-v2 --panel ../cards-v2.jsonl --device cpu
+python -m olmicro_explorer.labs.methods.panel ../cards-v2.jsonl --scale 2
+python -m olmicro_explorer.labs.methods.capture ../captures-v2 --panel ../cards-v2.jsonl --device mps
+python -m olmicro_explorer.labs.methods.features ../captures-v2 --panel ../cards-v2.jsonl --device cpu
 ```
 
 The default generator uses 512 fitting cards, 96 development cards, 128 test cards with new vocabulary and formats, 96 addition questions and 96 historical factual anchors. Doubling creates 1,760 records because the fixed anchors appear once. To supply new problems, keep one object per line with unique `id` and `question`, distinct `right` and `wrong` strings, a `frame` and a `part` from `train`, `dev`, `cards`, `math` or `facts`. Hold out whole vocabulary and template families. Check each answer tokenization separately for free-word experiments. The small commands accept a separate panel. The publication suite pins the original panel and counts so a larger pilot cannot silently overwrite these results.
@@ -55,17 +55,17 @@ The default generator uses 512 fitting cards, 96 development cards, 128 test car
 
 Follow the [replication protocol](REPLICATIONS.md#reproduction-and-decision-points) for the parent runs and the [Colab setup](COLAB.md) for the training environment. The model revisions are `allenai/olmicro-275m-base@04437a6ce781aa9fbd3063f74d372cf7e1999c06` and `allenai/olmicro-2.7b-base@7a7826f1f95306b8e8f11da69a4ae6905dceab89`. Keep the following inputs separate from the new working directory.
 
-- `PARENTS` contains the verified `small-2718`, `small-3141`, `big-2718` and `big-3141` directories, `split.json.gz`, `small-split.json.gz` and the two sizes of the replication study `style-`, `bind-` and `transfer-` results. Keep the manifests and verified hashes. The original small split can be reconstructed with `prepare_small` in `studies/replicate.py`.
+- `PARENTS` contains the verified `small-2718`, `small-3141`, `big-2718` and `big-3141` directories, `split.json.gz`, `small-split.json.gz` and the two sizes of the replication study `style-`, `bind-` and `transfer-` results. Keep the manifests and verified hashes. The original small split can be reconstructed with `prepare_small` in `src/olmicro_explorer/labs/research/replicate.py`.
 - `EXPANDED` is the prepared fourfold HH split, with the original examples in the same order at the start. `SMALL` and `LARGE` are the original comparison runs used for the reward heads. `BUDGET` is the earlier rollout-budget adapter directory.
 - Use a fresh `WORK`. Reusing incompatible partial stages can mix weights and observations. The scripts check input identities and save completed stages. The full release requires exact agreement at the seven archived endpoints and at the repeated 48-step checks.
 
 ```sh
-python -m olmicro_explorer.method_lab.suite all "$WORK" \
+python -m olmicro_explorer.labs.methods.suite all "$WORK" \
   --parents "$PARENTS" --expanded "$EXPANDED" --small "$SMALL" \
   --large "$LARGE" --budget "$BUDGET" --device cuda --dry-run
 ```
 
-Remove `--dry-run` to run the printed commands. The stages `train`, `public`, `evaluate`, `legacy` and `report` can also run separately. With a completed workspace, `python -m olmicro_explorer.method_lab.suite report "$WORK"` verifies the captures and writes `method_lab.json.gz` and `methods.html`. Replaying the entire pipeline on one device can change outputs. This campaign used L4 for training trajectories and 2.7B captures, Metal for the public controls and small captures, and a mix of CPU, Metal and CUDA for feature fits and follow-ups. The 48-step comparisons assume the original training environment. Keep divergences visible and investigate them before combining measurements.
+Remove `--dry-run` to run the printed commands. The stages `train`, `public`, `evaluate`, `legacy` and `report` can also run separately. With a completed workspace, `python -m olmicro_explorer.labs.methods.suite report "$WORK"` verifies the captures and writes `method_lab.json.gz` and `methods.html`. Replaying the entire pipeline on one device can change outputs. This campaign used L4 for training trajectories and 2.7B captures, Metal for the public controls and small captures, and a mix of CPU, Metal and CUDA for feature fits and follow-ups. The 48-step comparisons assume the original training environment. Keep divergences visible and investigate them before combining measurements.
 
 ## How to interpret the results
 

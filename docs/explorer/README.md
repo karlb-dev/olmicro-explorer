@@ -5,7 +5,32 @@ The explorer is a local app for preference-training runs, in the spirit of Tenso
 - **Live:** `olexp serve` reads run folders and refreshes open pages when files change.
 - **Static:** `olexp export` writes the app with the built data next to it. It needs no server, makes no network requests and works from `file://`.
 
-The [plan](PLAN.md) records the design decisions and the data contract.
+## How it works
+
+```
+run folders (local, Drive-synced or collected from Colab)
+        │   manifest.json, <stage>/metrics.jsonl, review.jsonl, mechanics/, focus/, …
+        ▼
+olmicro_explorer.explorer.build   one builder per module; a failure is isolated
+        │                         and recorded in catalog.json
+        ├──► olexp serve   (live)    HTTP and server-sent events on 127.0.0.1;
+        │                            rebuilds on change, never writes into a run
+        └──► olexp export  (static)  web app + explorer.json + data/<run>/*.json|.js,
+                                     checked for private paths and credentials
+        ▼
+web app (no build step, no network)  index.html + js/*.js + app.css + css/*.css
+        loads /api/… (live), data/… over HTTP (static) or <script> under file://
+```
+
+| Term | Meaning |
+| --- | --- |
+| Run | A folder with `manifest.json`, or a snapshot folder of already-built data |
+| Run set | A JSON file in `runsets/` naming runs, a title and findings. The implicit set `local` lists every run under the workspace's run roots |
+| Module | One data file family built from a run, such as `overview`, `behavior`, `tokens`, `pressure`, `weights`, `training`, `context` or `status` |
+| Screen | One view in the app. It appears when its modules exist for the run |
+| Finding | A claim in a run set with a tier, verdict, estimate and an optional check: a path into module data that each build recomputes |
+
+Each module builder runs inside its own error boundary, so a smoke run, a run in progress and a full study all load. Counts, policies and judges come from the run's data rather than constants. The web app uses classic scripts in one `OLX` namespace because module scripts do not load from `file://`. Screens render HTML strings that a small DOM morph applies, keeping focus, scroll and input values. Linkable state lives in the URL hash, such as `#/<run>/<screen>?probe=192`.
 
 ## Start
 
@@ -46,7 +71,7 @@ Jobs are read from `<name>.log`, `<name>.pid` and `<name>.exit` in the folder th
 
 Runs on Colab reach the explorer in either of two ways:
 
-- **The collector** (`python -m olmicro_explorer.colab_pull`, see the [Colab guide](../COLAB.md)) copies logs while training and results when it finishes into `alignment/runs/…`. The explorer follows those files like any local run.
+- **The collector** (`python -m olmicro_explorer.runtime.colab_pull`, see the [Colab guide](../COLAB.md)) copies logs while training and results when it finishes into `alignment/runs/…`. The explorer follows those files like any local run.
 - **Google Drive for desktop.** If the Colab job writes its run folder to Drive, serve the synced folder as well: `olexp serve --root alignment/runs --root "~/Library/CloudStorage/GoogleDrive-…/My Drive/olmicro/outputs"`. Drive syncs in bursts, so updates arrive when Drive copies them.
 
 Each screen is built separately from the study folders it reads. A run in progress shows **Overview** and **Training and rewards** as soon as metrics exist. The other screens fill in as their studies land. If a study's output is malformed, only that screen shows an error, and the others keep working. **Overview** lists any build notes.
@@ -173,7 +198,7 @@ loopback server exercises live updates. The full experiment suite needs the proj
 
 The [Answer lab](../ANSWER_LAB.md) includes eight views for reward interventions, request reversals, response inspection, matched feature edits and donor controls. Pick **Answer lab** in either published run. Its model selectors are specific to these experiments. Click a saved update to read actual replies. In **Patch inspector**, switch the requested ID and compare what the intervention did to both candidate probabilities.
 
-`PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
+`PYTHONPATH=src python3 -m olmicro_explorer.labs.answers.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
 
 ## Methods lab
 
@@ -183,7 +208,7 @@ Try [the hint tour](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--see
 
 In [Replications](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication), each arrow compares one policy with its own SFT baseline. Select an arrow or scorecard cell to see the paired transitions. The 1337 matrices come from the individual public ratings. Their row and column totals must match the published label counts. Only seeds 2718 and 3141 share both reviewers and the matched training setup. Each interval resamples prompts while holding the models and reviewers fixed.
 
-The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html` at the repository root.
+The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.labs.methods.portable methods.html` at the repository root.
 
 ## Rebuild the public research Explorer
 
@@ -204,8 +229,8 @@ The [public inputs](../../runsets/results/README.md) are part of the source tree
 To regenerate the two original packs from private experiment outputs, first restore the two original run directories and the reserved comparison panel. Keep raw text, credentials, weights and keys outside Git. With the training environment and `PYTHONPATH=src` active, use the following steps.
 
 ```sh
-python -m olmicro_explorer.studies.pack "$results" alignment/runs/colab-3b/seed-1337 --reserve "$reserve"
-python -m olmicro_explorer.studies.pack "$results" alignment/runs/comparison-275m --small
+python -m olmicro_explorer.labs.research.pack "$results" alignment/runs/colab-3b/seed-1337 --reserve "$reserve"
+python -m olmicro_explorer.labs.research.pack "$results" alignment/runs/comparison-275m --small
 olexp findings olmicro-research
 olexp export olmicro-research /tmp/my-study
 python scripts/research_report.py /tmp/my-study

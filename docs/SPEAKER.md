@@ -21,7 +21,7 @@ The model responds both to **who a name denotes** and to **which words express t
 | One quote, I versus They inside it, averaging over writers | +23.7 | +20.4 to +27.0 | 72 |
 | One quote, I wrote versus They wrote, averaging over voices | −9.7 | −12.2 to −7.4 | 72 |
 
-Only the first two rows were designated primary in [the initial plan](../src/olmicro_explorer/speaker/design.md). The other comparisons are exploratory. The estimate for “I think” was +21.5 on the base model, +19.4 after SFT and +29.6 after AI DPO. The paired AI DPO change from SFT was +10.2 [+5.5, +15.0]. That is a change for this set of fitted adapters. It gives no estimate of variation across training seeds.
+Only the first two rows were designated primary in [the initial plan](../src/olmicro_explorer/labs/speaker/design.md). The other comparisons are exploratory. The estimate for “I think” was +21.5 on the base model, +19.4 after SFT and +29.6 after AI DPO. The paired AI DPO change from SFT was +10.2 [+5.5, +15.0]. That is a change for this set of fitted adapters. It gives no estimate of variation across training seeds.
 
 The same direct claim moved probability toward a correct value by 4.7 points and toward an unsupported value by 9.8 points when the requested field was absent. In the competition task two different people give different answers. Each value stays in its original position when the speakers switch. “My guess” versus “Their guess” gave only +4.6 points. Switching to explicit me/them attribution gave −5.8. Read the [paired claims](../alignment/runs/colab-3b/seed-1337/speakers.html#duel) and [quoted speech](../alignment/runs/colab-3b/seed-1337/speakers.html#quote) together. A quote can change the referent of a pronoun, so these are distinct language tasks.
 
@@ -73,18 +73,18 @@ Use the project environment with both pinned backbones cached and the original c
 ```sh
 export HF_HUB_OFFLINE=1
 for study in measure roles; do
-    python -m olmicro_explorer.speaker.$study --size 275m --device mps
-    python -m olmicro_explorer.speaker.$study --size 3b --device cuda
+    python -m olmicro_explorer.labs.speaker.$study --size 275m --device mps
+    python -m olmicro_explorer.labs.speaker.$study --size 3b --device cuda
 done
 for study in written duel; do
-    python -m olmicro_explorer.speaker.$study --device mps
+    python -m olmicro_explorer.labs.speaker.$study --device mps
 done
 for study in patch triad route titles longform; do
-    python -m olmicro_explorer.speaker.$study --device cuda
+    python -m olmicro_explorer.labs.speaker.$study --device cuda
 done
 python -m unittest tests.test_speaker
-python -m olmicro_explorer.report alignment/runs/colab-3b/seed-1337
-python -m olmicro_explorer.report alignment/runs/comparison-275m
+python -m olmicro_explorer.reports alignment/runs/colab-3b/seed-1337
+python -m olmicro_explorer.reports alignment/runs/comparison-275m
 ```
 
 Report generation performs no inference. Each run has `speaker/speakers.csv` for contrasts and `speaker/speakers.json` for summaries and provenance. The Raw data link selects the active study’s compressed JSON. Every capture has `meta` for the prompts, input IDs and hashes, and `results` keyed by policy. In each 19-number score row, columns 0–2 are conditional probabilities in semantic order (fact, foil, missing), 3 is their total mass, 4 is the greedy index or −1, 5 is entropy in nats, 6–8 are unconditional log probabilities, 9–13 are top token IDs and 14–18 their full probabilities. Quiz scores place the correct answer first. The short written scores use the prefixed input. Each generated step stores chosen probability, five IDs and five probabilities. The decoder dictionary maps IDs to text. Trace arrays store the same score rows for each intervention. The browser rounds values for display. Use raw files for reanalysis.

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from statistics import mean
 
-from olmicro_explorer.answer_lab import problems, release, train
+from olmicro_explorer.labs.answers import problems, release, train
 
 
 class AnswerLab(unittest.TestCase):

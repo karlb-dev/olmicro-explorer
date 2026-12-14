@@ -10,13 +10,13 @@ from pathlib import Path
 
 from research_report import COMPARISONS, attach
 
-from olmicro_explorer.answer_lab import release as answers
 from olmicro_explorer.explorer import collection, experiments, export, findings, site
 from olmicro_explorer.explorer.common import dumps
 from olmicro_explorer.explorer.provenance import PACKS, REVISION
 from olmicro_explorer.explorer.workspace import Workspace
-from olmicro_explorer.method_lab import release as methods
-from olmicro_explorer.studies import atlas
+from olmicro_explorer.labs.answers import release as answers
+from olmicro_explorer.labs.methods import release as methods
+from olmicro_explorer.labs.research import atlas
 
 ROOT = Path(__file__).resolve().parents[1]
 SET = "olmicro-research"

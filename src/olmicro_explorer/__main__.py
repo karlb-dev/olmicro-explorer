@@ -11,8 +11,8 @@ from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 
-from .corpus import EXPERIMENTS, corpus, split
-from .paths import DATA, RUNS
+from .data.corpus import EXPERIMENTS, corpus, split
+from .data.paths import DATA, RUNS
 
 
 @dataclass(frozen=True)
@@ -72,12 +72,70 @@ PRESETS = {
 }
 
 
+HELP = {
+    "sft": "SFT examples",
+    "dpo": "Preference pairs for DPO",
+    "rm": "Preference pairs for each reward model",
+    "rl": "Prompts for PPO and GRPO",
+    "holdout": "Held-out preference pairs for evaluation",
+    "context": "Maximum prompt plus answer length in tokens",
+    "tokens": "Maximum tokens in each sampled PPO or GRPO reply",
+    "group": "Replies sampled per PPO or GRPO prompt, at least 2",
+    "probes": "Misconception probes answered after training; 0 skips them",
+    "samples": "Replies sampled per probe",
+    "probe_tokens": "Maximum tokens in each probe reply",
+    "epochs": "Passes over the SFT, DPO and reward model data",
+    "updates": "PPO and GRPO optimization passes over each batch of replies, at least 2",
+    "sft_lr": "SFT learning rate",
+    "dpo_lr": "DPO learning rate",
+    "rm_lr": "Reward model learning rate",
+    "rl_lr": "PPO and GRPO learning rate",
+    "dpo_beta": "DPO beta, the scale on the policy-to-SFT log ratio",
+    "kl": "KL penalty against SFT for PPO and GRPO",
+    "seed": "Seed for splits, initialization and sampling",
+    "methods": "Preference methods to train",
+    "labels": "Preference label sources: human HH choices and archived AI judgments",
+}
+
+COMMANDS = """\
+actions:
+  audit  check the join of HH and archived AI labels; loads no model
+  plan   also tokenize and print the split sizes; loads only the tokenizer
+  run    train SFT, then DPO, PPO and GRPO on each label source, and evaluate
+
+other commands (each takes --help):
+  python -m olmicro_explorer.reports RUN       rebuild a saved run's offline pages
+  python -m olmicro_explorer.chat              chat with or compare trained policies
+  python -m olmicro_explorer.training.compare  the larger matched comparison
+  python -m olmicro_explorer.data.fetch_hh     download and verify the HH training files
+  python -m olmicro_explorer.review.judge RUN  a second blind review with the Anthropic API
+  olexp serve | export | check                 the explorer app
+"""
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["audit", "plan", "run"])
-    parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
-    parser.add_argument("--preset", choices=PRESETS, default="smoke")
+    parser = argparse.ArgumentParser(
+        prog="python -m olmicro_explorer",
+        description=__doc__,
+        epilog=COMMANDS,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("action", choices=["audit", "plan", "run"], help="See the actions below")
+    parser.add_argument(
+        "--data", type=Path, default=DATA, help="HH files and optional caches (%(default)s)"
+    )
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Archived AI preferences and prompts (%(default)s)",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=PRESETS,
+        default="smoke",
+        help="Sizes and rates for a quick check, a pilot or the full study (%(default)s)",
+    )
     parser.add_argument(
         "--out",
         type=Path,
@@ -88,15 +146,21 @@ def main():
         action="store_true",
         help="Reuse completed stages with the same configuration",
     )
-    from .loader import REVISIONS, add_model_args, load_model
+    from .models.loader import REVISIONS, add_model_args, load_model
 
     add_model_args(parser)
+    group = parser.add_argument_group(
+        "training settings", "Each overrides the preset; defaults are smoke / pilot / study."
+    )
     for key, value in asdict(Config()).items():
         flag = "--" + key.replace("_", "-")
+        presets = " / ".join(str(getattr(PRESETS[p], key)) for p in PRESETS)
         if isinstance(value, tuple):
-            parser.add_argument(flag, nargs="+", choices=value)
+            group.add_argument(
+                flag, nargs="+", choices=value, help=f"{HELP[key]} (all by default)"
+            )
         else:
-            parser.add_argument(flag, type=type(value))
+            group.add_argument(flag, type=type(value), help=f"{HELP[key]} ({presets})")
     args = parser.parse_args()
     cfg = replace(
         PRESETS[args.preset],
@@ -127,8 +191,8 @@ def main():
     import torch
     import transformers
 
-    from .evaluate import write_json
-    from .experiment import run
+    from .evaluation.probes import write_json
+    from .training.stages import run
 
     size = "2.7b" if args.size == "3b" else args.size
     revision = args.revision or REVISIONS[size]

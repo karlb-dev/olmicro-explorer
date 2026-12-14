@@ -10,8 +10,15 @@ import unittest
 
 import numpy as np
 
-from olmicro_explorer.followup.adapter_surgery import Snapshot, capture, interpolate
-from olmicro_explorer.followup.factor_math import effective_norms, factor_mixture
+from olmicro_explorer.labs.restoration.adapter_surgery import (
+    Snapshot,
+    capture,
+    interpolate,
+)
+from olmicro_explorer.labs.restoration.factor_math import (
+    effective_norms,
+    factor_mixture,
+)
 
 try:
     import torch

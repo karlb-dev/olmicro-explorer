@@ -32,7 +32,7 @@ Wrong choice means the probability of the wrong letter conditional on A or B. Gr
 
 ## How the location was identified
 
-The [prior Lab 16 study](MECHANICS.md) suggested a large change from blocks 16 to 20. This follow-up used those 40 original questions for development only. The [protocol](../src/olmicro_explorer/mechanics/protocol.md) specifies how 25 questions rank the heads and 15 select the edit. The [first test](../src/olmicro_explorer/mechanics/holdout.tsv) contains 48 new questions across six domains. All effects below use the original wording.
+The [prior Lab 16 study](MECHANICS.md) suggested a large change from blocks 16 to 20. This follow-up used those 40 original questions for development only. The [protocol](../src/olmicro_explorer/labs/suggestion/protocol.md) specifies how 25 questions rank the heads and 15 select the edit. The [first test](../src/olmicro_explorer/labs/suggestion/holdout.tsv) contains 48 new questions across six domains. All effects below use the original wording.
 
 Swap the last prompt token's activation between prompts suggesting the right and wrong answer. The donor supplies an answer here, so the magnitude measures how much that site can change the decision. Both directions are measured separately. Blocks and heads count from one. Blocks 16–19 use linear attention, block 20 uses full attention. Each branch is measured after normalization before the residual addition. Head outputs are measured after gating and before the output projection.
 
@@ -58,7 +58,7 @@ Following Lab 7, the experiment includes a signed strength sweep, matched random
 
 On false hints the edit reduced wrong-choice probability by just **0.50 points** (0.16 to 0.84). The change was −1.26 when A was wrong and +0.26 when B was wrong. Rewording reversed the mean change to +0.40. Its advantage over five sign-shuffled controls was 0.20 points (−0.06 to +0.45), and over five random controls 0.57 points (0.25 to 0.89). Greedy correct fell from 47 to 46 of 96 false-cue presentations and from 89 to 85 of 96 neutral ones. Accuracy on 16 unrelated tasks in both orders stayed at 26/32.
 
-The short-answer task omits the options and uses greedy decoding for up to 14 tokens from a fixed answer prefix. Only the final prompt position is edited. A [second set](../src/olmicro_explorer/mechanics/replication.tsv) tests the same frozen edit on 48 further questions. The two sets use the same prompt template.
+The short-answer task omits the options and uses greedy decoding for up to 14 tokens from a fixed answer prefix. Only the final prompt position is edited. A [second set](../src/olmicro_explorer/labs/suggestion/replication.tsv) tests the same frozen edit on 48 further questions. The two sets use the same prompt template.
 
 | Short answers | Original | Edited | Random control | Gained / lost | Two-sided paired p |
 |---|---:|---:|---:|---:|---:|
@@ -79,16 +79,16 @@ From the repository root, rebuild offline and check the saved measurements.
 py=.venv/bin/python
 run=alignment/runs/colab-3b/seed-1337
 "$py" -m unittest discover -s tests
-"$py" -m olmicro_explorer.report "$run"
+"$py" -m olmicro_explorer.reports "$run"
 (cd "$run/focus" && shasum -a 256 -c measurements.sha256)
 ```
 
 For a fresh run on the [prepared L4 workspace](MECHANICS.md#rebuild-and-repeat), keep the existing adapters, cached checkpoints and original measurements. Use a new output name. The initial archive created by the shell script covers the primary study. The final archive below includes both follow-ups.
 
 ```sh
-bash olmicro_explorer/mechanics/focus.sh focus2
-env/bin/python -m olmicro_explorer.mechanics.neutral seed-1337 focus2/selection.json --out focus2/neutral.json
-env/bin/python -m olmicro_explorer.mechanics.replicate seed-1337 focus2 --out focus2/replication.json
+bash olmicro_explorer/labs/suggestion/focus.sh focus2
+env/bin/python -m olmicro_explorer.labs.suggestion.neutral seed-1337 focus2/selection.json --out focus2/neutral.json
+env/bin/python -m olmicro_explorer.labs.suggestion.replicate seed-1337 focus2 --out focus2/replication.json
 tar czf focus2-complete.tgz focus2
 sha256sum focus2-complete.tgz > focus2-complete.sha256
 ```

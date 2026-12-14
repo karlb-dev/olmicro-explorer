@@ -112,28 +112,31 @@ def collect(root, split, seed, smoke, holdout=None):
         for key, value in SMOKE.items():
             opts.extend(["--" + key.replace("_", "-"), str(value)])
     resume = ["--resume"] if (root / "manifest.json").exists() else []
-    run("compare", *opts, "--through", "train", *resume)
-    run("cues", root, "--device", "cuda")
-    run("compare", *opts, "--through", "ready", "--resume")
-    run("reward_check", root)
+    run("training.compare", *opts, "--through", "train", *resume)
+    run("evaluation.cues", root, "--device", "cuda")
+    run("training.compare", *opts, "--through", "ready", "--resume")
+    run("evaluation.reward_check", root)
     if not smoke:
         studies(root, holdout)
-    run("report", root)
+    run("reports", root)
 
 
 def studies(root, holdout=None):
     """Collect from this run's adapters only. Reuse no earlier experiment outputs."""
-    for module, dest in (("reading", "holdout"), ("answerability", "answerability")):
+    for module, dest in (
+        ("labs.policy_tests.reading", "holdout"),
+        ("labs.policy_tests.answerability", "answerability"),
+    ):
         if not (root / "reading" / f"{dest}.json").exists():
             run(module, "--run", root, "--device", "cuda")
     (root / "campaign").mkdir(exist_ok=True)  # Enables adapter geometry.
-    run("mechanics.study", root, "--device", "cuda", "--resume")
+    run("labs.suggestion.study", root, "--device", "cuda", "--resume")
     if holdout:
         (root / "focus").mkdir(exist_ok=True)
-        run("mechanics.preference", root)
+        run("labs.suggestion.preference", root)
         folder = root / "reward_lab"
         copy(holdout, folder / "holdout.json.gz", HOLDOUT)
-        run("reward_lab.score", root, folder)
+        run("labs.rewards.score", root, folder)
 
 
 def main():
@@ -170,7 +173,9 @@ def main():
         action="store_true",
         help="Also score the separate 1,536-pair Drive holdout",
     )
-    train.add_argument("--seed", type=int, default=1337)
+    train.add_argument(
+        "--seed", type=int, default=1337, help="Training seed (%(default)s)"
+    )
     train.add_argument(
         "--smoke", action="store_true", help="Tiny prefixes of all training arms"
     )

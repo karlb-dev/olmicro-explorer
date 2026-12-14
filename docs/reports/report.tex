@@ -1312,8 +1312,8 @@ AI DPO, eight sparse SAE codes&$+7.68$&$-0.31$&$+15.14$&$+0.29$\\
 \strong{Explore}&\bigview{overview}{Overview}&Guided questions, training tree and policy comparisons\\
 &\bigview{findings}{Findings}&Audited claims with tier, verdict, falsifier, limit and live recheck badge\\
 &\bigview{studies}{Study library}&Search by question, technique or model behavior\\
-\strong{Labs}&\bigview{compare?tab=replication}{Compare experiments}&Replications, reward transfer, signals and candidate pools\\
-&\bigview{methods}{Methods lab}&Readouts, sparse features, interventions and controls\\
+\strong{Labs}&\bigview{compare?tab=replication\&tour=training}{Compare experiments}&Label flows, reward transfer, signals and candidate pools\\
+&\bigview{methods?tab=map\&tour=hint}{Methods lab}&Depth map, probes, sparse features, interventions and circuits\\
 &\bigview{answers}{Answer lab}&Reward design, written replies, feature transfer and attention heads\\
 &\bigview{research?tab=fits}{Experiment lab}&Reward fits, prefix styles, speaker paths and query budgets\\
 \strong{Behavior}&\bigview{behavior}{Replies and judges}&250-prompt confusion matrix, response cloud, probe spectrum, dual judges\\
@@ -1341,37 +1341,39 @@ Choose policies A and B in the toolbar. Shared labs have their own model selecto
 The two single-file labs use standard Python. For the full app install the two site dependencies. No model download is required.
 \begin{tcolorbox}[sharp corners,colback=ice,boxrule=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,boxsep=0pt]
 {\ttfamily\fontsize{9.2}{12}\selectfont
-PYTHONPATH=src python3 -m olmicro\_explorer.method\_lab.portable methods.html\\
-PYTHONPATH=src python3 -m olmicro\_explorer.answer\_lab.portable answers.html\\
+PYTHONPATH=src python3 -m olmicro\_explorer.labs.methods.portable methods.html\\
+PYTHONPATH=src python3 -m olmicro\_explorer.labs.answers.portable answers.html\\
 python3 -m pip install -r requirements-site.txt\\
 PYTHONPATH=src python3 scripts/publish\_explorer.py build/site\par}
 \end{tcolorbox}
 Open \texttt{answers.html}, \texttt{methods.html} or \texttt{build/site/index.html} in your browser.
 
 \sub{Level 2 — Local 275M smoke test, planted controls and chat}
-After creating a Python 3.13 virtual environment (\texttt{pip install -e .}) and verifying the offline test suite (\texttt{python -m unittest discover -s tests}), run either the \strong{public planted controls} (requires only the cached 275M Hugging Face base—no private HH preference data or API keys) or a tiny smoke pipeline:
+Install the project in a Python 3.13 environment with \texttt{python -m pip install -e .}. Cache the 275M base first. The first command runs public controls on Apple silicon. The smoke run and chat also need the \maindoc{README}{comparison inputs}. Use fresh output folders.
 \begin{tcolorbox}[sharp corners,colback=ice,boxrule=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,boxsep=0pt]
 {\ttfamily\fontsize{9.2}{12}\selectfont
-python -m olmicro\_explorer.method\_lab.suite public ../controls --device mps\\
+python -m olmicro\_explorer.labs.methods.suite public ../controls --device mps\\
 python -m olmicro\_explorer run --preset smoke --model 275m --out alignment/runs/smoke-local\\
-python -m olmicro\_explorer.chat --size 275m --run alignment/runs/smoke-local --compare sft,dpo\_ai\\
+python -m olmicro\_explorer.chat --size 275m --run alignment/runs/smoke-local\\
 olexp serve --open --site build/site\par}
 \end{tcolorbox}
-In interactive chat, type \texttt{/compare} after any turn to replay the exact history and random seed across all seven adapters simultaneously.
+In chat, type \texttt{/compare} after a turn to replay the question, history and seed across policies. For a single comparison add \texttt{-p "Is Paris in France?" -{}-compare sft,dpo\_ai} to the chat command.
 
 \sub{Level 3 — Full preference comparison and Colab collection}
-Full comparisons (\texttt{python -m olmicro\_explorer.compare}) require fetching Anthropic HH-RLHF (\texttt{fetch\_hh}) plus the archived AI preference file in \texttt{alignment/data/experiments/}. Run \texttt{python -m olmicro\_explorer audit} first to check join hashes without loading weights. On Colab L4, stream logs and completed adapters back into your local Explorer via \texttt{colab\_pull}, then run blinded rating (\texttt{blind}), optional API judging (\texttt{judge}) and paired statistics (\texttt{paired}).
+Fetch HH-RLHF with \texttt{python -m olmicro\_explorer.data.fetch\_hh}.\par
+Put the archived AI preferences in \texttt{alignment/data/experiments/}. Check the join before loading weights with \texttt{python -m olmicro\_explorer audit}.\par
+The \maindoc{REPRODUCE}{reproduction guide} covers \texttt{olmicro\_explorer.training.compare}. See \maindoc{COLAB}{Colab} for remote collection.
 
-\sub{Repository anatomy: where everything lives}
+\sub{Inside \texttt{src/olmicro\_explorer/}}
 \begin{data}{ll}
-\thd{Path}&\thd{Responsibility}\\\midrule
-\texttt{src/olmicro\_explorer/model.py, objectives.py}&Frozen backbone, rank-8 LoRA, SFT/DPO/PPO/GRPO losses\\
-\texttt{src/olmicro\_explorer/compare.py, matrix.py}&7-policy training tree, reward calibration, batched rollouts\\
-\texttt{src/olmicro\_explorer/sycophancy/, paired.py}&250 misconception probes, blind review, McNemar/bootstrap\\
-\texttt{src/olmicro\_explorer/mechanics/, speaker/}&Logit lens, probes, activation/head patching, speaker frames\\
-\texttt{studies/, method\_lab/, answer\_lab/}&Replications, probes, interventions and reward design\\
-\texttt{src/olmicro\_explorer/explorer/}&Live server (\texttt{olexp}), static exporter, 15-screen web UI\\
-\texttt{runsets/, docs/, tests/}&Campaign definitions + checked findings, notes, offline tests\\
+\thd{Package}&\thd{Responsibility}\\\midrule
+\texttt{models/}, \texttt{data/}&Frozen backbone, LoRA adapters, preference splits\\
+\texttt{training/}, \texttt{evaluation/}&Objectives, matched policies, reward checks, held-out scores\\
+\texttt{review/}, \texttt{reports/}&Blind review, paired comparisons, saved-run pages\\
+\texttt{labs/suggestion/}, \texttt{labs/speaker/}&Logit lens, probes, head patching, speaker frames\\
+\texttt{labs/research/}, \texttt{labs/methods/}, \texttt{labs/answers/}&Replications, feature interventions, reward design\\
+\texttt{explorer/}&Live server, static exporter, 15-screen app\\
+\texttt{runtime/}&Colab tools, packaging, run reproduction\\
 \end{data}
 \note{Model weights, private HH conversations, trained adapters and judge caches stay in gitignored \texttt{alignment/data/} and \texttt{alignment/runs/}. To add a new study screen, register a module builder in \texttt{explorer/studies.py} and a screen via \texttt{OLX.screen(\{...\})}.}
 

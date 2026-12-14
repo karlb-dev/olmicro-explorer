@@ -5,7 +5,7 @@ folder=$1
 export HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1
 for size in big small; do
   for seed in 2718 3141; do
-    python -m olmicro_explorer.studies.conflict_panel "$folder" --size "$size" --seed "$seed"
+    python -m olmicro_explorer.labs.research.conflict_panel "$folder" --size "$size" --seed "$seed"
   done
 done
 (cd "$folder" && tar -czf panel.tgz panel && sha256sum panel.tgz > panel.sha256)

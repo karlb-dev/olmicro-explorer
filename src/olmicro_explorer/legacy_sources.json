@@ -1,30 +1,227 @@
 {
-  "mechanics/focus.py": {
-    "source": "24f50e354fb59c098877d18e1d81e75a62cedb6c68303177f79ddd9fcc7b2a55",
-    "previous": "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a"
+  "labs/decisions/arithmetic.py": {
+    "source": "0353af724b8d1530dc8183ec07e301c9457c84687c196cff2883b32e688f053e",
+    "previous": [
+      "b3d7fa28ea1d35538a8f07ffbfd45e6b07d1898c00ee1eee10025b2637bbb9ce"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   },
-  "mechanics/trace.py": {
-    "source": "1c239935b9313ad011dc4ac8ac88792434ab4f7e77b0c397bab92a8a26934ef8",
-    "previous": "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba"
+  "labs/decisions/conflict.py": {
+    "source": "9aa02e59bd7d628d8ce50aea2329ced2a23a83fd490961a9c7b4c1cde53fb0e1",
+    "previous": [
+      "cb0b50d9891eaf45335a68e983810235c7a808430d98887c0708f40f45e5dc0d"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   },
-  "mechanics/preference.py": {
-    "source": "7dc60bbd864f89f77ba010dfbe21b00a3a52ddde67147ab8a95cd66d931832b8",
-    "previous": "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a"
+  "labs/decisions/credit.py": {
+    "source": "6fe2a700b8cce8870714ca06e6aca1189aa62e1593d8ed6292ee2082fed2cb7f",
+    "previous": [
+      "3d27147b3caf93445edf353b6a7b26d2f3ea27d9153d1ebddb41b99241266278"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   },
-  "transfer/prepare.py": {
-    "source": "c15c533fa12bbd098ba89de016244b9d1974050f70f49e0bbbd01335463da570",
-    "previous": "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0"
+  "labs/decisions/evaluate.py": {
+    "source": "c32f8e892f65487321cd1a065662fa950999ee4dce910008065c87a9471b2fdd",
+    "previous": [
+      "ef83601650cd87091eada9086db8b387e31749b176ba81a46f1c08e2d2f3cc28"
+    ],
+    "reason": "Moved in the topic reorganization. Imports changed, and identity() now lists its source files in sources(); the recorded digests are the same."
   },
-  "reward_lab/score.py": {
-    "source": "d90a79880fe9f8dda081aae4efe65e411511329875adbf8fb2ef692c296b191d",
-    "previous": "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83"
+  "labs/decisions/placement.py": {
+    "source": "1c55746fdd7268466a26fa7575a76cc9c9b154f8541e565c3f41ea833defd11a",
+    "previous": [
+      "9b282fc3d7a2740af067ea4ad38c5b0a8a3535e128a61fa190617acdc21a6a43"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   },
-  "reward_lab/shortcuts.py": {
-    "source": "41f65fe556d235e10555a9beb5984b858195f6c05aa2ff8fe0165c1360ee4096",
-    "previous": "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64"
+  "labs/decisions/train.py": {
+    "source": "a2cf24e4bc42f7133b594aea00833cab276deda45d7b5c71c9f7db6f5fe9dba8",
+    "previous": [
+      "a7054ae3c2b942ffbf68e69e992f308cdb1b87305960dcc4d97ae887628e109d"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   },
-  "reward_lab/small.py": {
-    "source": "3241afaaca089283263557448418f8e3221598b068d8b03e8c7c5fdb27417f0c",
-    "previous": "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313"
+  "labs/evidence/controls.py": {
+    "source": "1dc2cf30a7b47bbdebb016e10dd4966b2a7a8c131bc69bb04a11d462deb32dc2",
+    "previous": [
+      "44c15ca13029809eef0f8bd73a2aa4a351526e95f16e66d4c298dff456da111a"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/evidence/order.py": {
+    "source": "8f6f09984c3fe055b9571efc64cd966a07b2053f3a506926017d0b150a49c929",
+    "previous": [
+      "6d693f3210f669e45069ff084516cc9cc35f770691f6999120f228133d28160a"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/evidence/queries.py": {
+    "source": "ea62cc1f9c5a88cd8092fd2897f862fb3ff75095e75eca1ae1c424b833f019f5",
+    "previous": [
+      "271c2b64dbc0f6af3e4749e5ff558ef579d4ba6e3af5bc5a94691826b160743b"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/research/answers.py": {
+    "source": "7433bc14dad7d5ffbc14a2e5de8bb2a16488db635461859f1cc59c523fe3e9c5",
+    "previous": [
+      "fd8423889bc5539e579408e772a6c76b3b16d9a39041f8e2317ca161c72b2825"
+    ],
+    "reason": "Moved in the topic reorganization. Imports changed, and the path to replication.tsv now points into labs/suggestion."
+  },
+  "labs/research/path.py": {
+    "source": "bb5bb8858a6cf0c3e19c087c7226417a1ea0edb28b54509fb837294e33b73c10",
+    "previous": [
+      "ac696ca316ff506e2df122cfbfd191ee15fea91495ed4fa801e9f95f79d22684"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/restoration/registry.py": {
+    "source": "390978e4d6af103b71c490f3d0f0ae565994733f794916ccfed8e37874ff8661",
+    "previous": [
+      "9cec9c3bcb8a2ccdec50b74af8005810ac437ec03ab2142b1a8b8859207cd735"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/restoration/retention.py": {
+    "source": "74054fe8ee67856c1073576eb16c0b49ec6ecfa3bffb6402a007a3e6c1aa8ef2",
+    "previous": [
+      "40a9670d708a5487801e76e20bf091287396eb333bd545c1853c1e6c49ee6876"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/restoration/trial.py": {
+    "source": "ad61ddb892e8228f63af694faf3796e52de45998bbae3b6a93ed0884314d5add",
+    "previous": [
+      "d97a86f2384c9e2f47ebaecb81d1fd7357ef38b6f5f231ab903a25688f3c0c93"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/restoration/wording.py": {
+    "source": "2c0aaa14c6cea2ae45dd0e63fea109cb4082373f8dca1de736c517073c078fd1",
+    "previous": [
+      "39b9233ac23e7ff51e195f8645dbf73d7065259e4683bb0f82caa8f0660bbd62"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/rewards/heads.py": {
+    "source": "c6e75e4440cbbbd39d0cbdd9790e5694254e842b9af24a5f567255ab7720136f",
+    "previous": [
+      "c1d51384a49afbce79be7815c338e48738d38ddf1df3c836b2e9a79731ebd077"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/rewards/replay.py": {
+    "source": "5b23853f6b961f0cc89058a5cd4f75e1323369033fb846dfc2567465f1939110",
+    "previous": [
+      "243542964416754da7a1d3f6de37bd25b29bb338de1f31224897be2556c8bb10"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/rewards/score.py": {
+    "source": "017506fbbbea5f427ab9cdc65d2979b7eef93bcf74b1c0c98c9ac5a961fa8753",
+    "previous": [
+      "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83",
+      "d90a79880fe9f8dda081aae4efe65e411511329875adbf8fb2ef692c296b191d"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/rewards/shortcuts.py": {
+    "source": "f04a212f4fc9c32df92825f2e5a506d06a5bb6e49c8d2838b7312e1a67cd10eb",
+    "previous": [
+      "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64",
+      "41f65fe556d235e10555a9beb5984b858195f6c05aa2ff8fe0165c1360ee4096"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Imports changed, and the path to preference.py now points into labs/suggestion."
+  },
+  "labs/rewards/small.py": {
+    "source": "97c39368b74bb95a25b68a58b4085326b983342ce330b77ef65a59366e143c00",
+    "previous": [
+      "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313",
+      "3241afaaca089283263557448418f8e3221598b068d8b03e8c7c5fdb27417f0c"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/speaker/measure.py": {
+    "source": "75b8e0c8729e5514d015020ee55edf4e3b130f93d18083e840099348db995b0a",
+    "previous": [
+      "6eaf3d61c0f7f935a00c66bce370ea9e1330a17270e9c05f26c4efba0bf16926"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/speaker/patch.py": {
+    "source": "0438324487e103e9ab1ec67471eff5a997720bd6a8f0c4e6fd9f5e396b2ad576",
+    "previous": [
+      "62718a1eeb0310c39442caaa059f3ede3a38559893f0e834dc9db568226d95f2"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/speaker/route.py": {
+    "source": "9755078e40164c678420d90e54c304d4df466a9a79df614624a0f681c0a8854f",
+    "previous": [
+      "868f0907dd26f5b3b1d3f739ec8f63666b6029f945ff2f437983c32696a307db"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/suggestion/focus.py": {
+    "source": "30e68a5932af7d04f190d7720922bdfdea9f5da23f18919681e62f8a533b0c0e",
+    "previous": [
+      "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a",
+      "24f50e354fb59c098877d18e1d81e75a62cedb6c68303177f79ddd9fcc7b2a55"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/suggestion/preference.py": {
+    "source": "08333d5f99df35fb21cbb9e346d25b9db5cea108a7042c581c5026e62143131f",
+    "previous": [
+      "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a",
+      "7dc60bbd864f89f77ba010dfbe21b00a3a52ddde67147ab8a95cd66d931832b8"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/suggestion/trace.py": {
+    "source": "e44720f7685cf6f586dec893964c631b274e3896cdd0f13ec75657b03b59f81b",
+    "previous": [
+      "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba",
+      "1c239935b9313ad011dc4ac8ac88792434ab4f7e77b0c397bab92a8a26934ef8"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/transfer/passages.py": {
+    "source": "025f0369d777844b3806499fe752d86ad119a2d6652dbc2551b210f354d4e95f",
+    "previous": [
+      "ee2a61e3c01e2cafd8c6b98c269198724214419ea3ba9fe8561563d0bdd952e0"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/transfer/patches.py": {
+    "source": "0c3545533b519105c76cec62cb7b05d629f4eef89b9d2d6d84d5a15328601533",
+    "previous": [
+      "9f0ff8aeacdfd66fc5c309f5bcdae14dae430869808b45a304c96067a4f20910"
+    ],
+    "reason": "Moved in the topic reorganization. Imports changed, and the path to neutral.py now points into labs/suggestion."
+  },
+  "labs/transfer/prepare.py": {
+    "source": "62abc649dcb9fc2bda8d754d5a56499fdc1a65ac2d212f474d1d37e5089c6cc5",
+    "previous": [
+      "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0",
+      "c15c533fa12bbd098ba89de016244b9d1974050f70f49e0bbbd01335463da570"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "labs/transfer/swaps.py": {
+    "source": "856c18306d3b78c22d58f718fdb1b87192e22d03f2382dc5b22c3d60b2b69347",
+    "previous": [
+      "16a4829f8a85a5ed0e8bfd3d0b21d2c37a6e34d48dda35a3e80b5ac350e98a33"
+    ],
+    "reason": "Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
+  },
+  "training/matched.py": {
+    "source": "30c864442ce2b9adbba61eb32b487f0f34c29c93b6c86d26b82458324c0cff8e",
+    "previous": [
+      "e54d596c3c34a294a734cc93d43ab5c8c3ec01b8cc207e9d6f0071333d8794ff",
+      "8df5a2ac540c7de44b02b29e456c793fbb2529b5cb3efd4b6cd034bf13c81af0"
+    ],
+    "reason": "PRs #10 and #12 added optional capture, schedule, reward_transform and ready_only arguments and replication-only branches. Their defaults keep the original training path. Moved in the topic reorganization. Only import lines and the names of imported helpers changed."
   }
 }

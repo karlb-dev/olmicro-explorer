@@ -279,10 +279,12 @@
 // Shared controls and paired-effect plots for the experiment screens.
 window.OLX.studyUI = function (title) {
   const {html,ui}=window.OLX;
-  const fmt=(x,n=3)=>x==null?'—':x.toFixed(n);
-  const pct=x=>x==null?'—':fmt(100*x,1)+'%';
-  const sign=(x,n=1)=>(x>0?'+':'')+fmt(x,n);
-  const pp=x=>x==null?'—':sign(100*x)+' pp';
+  // Number formats follow OLX.fmt: a true minus sign, and no "−0.0" for a rounded zero.
+  const F=window.OLX.fmt;
+  const fmt=(x,n=3)=>F.fixed(x,n);
+  const pct=x=>F.pct(x,1);
+  const sign=(x,n=1)=>F.signed(x,n);
+  const pp=x=>x==null?'—':F.pp(x,1)+' pp';
   const ci=(a,fn=pp)=>a?fn(a[1])+'  ['+fn(a[2])+', '+fn(a[3])+']':'—';
   const pick=(arr,k)=>arr.includes(k)?k:arr[0];
   const options=(arr,fn=title)=>arr.map(id=>({id,label:fn(id)}));

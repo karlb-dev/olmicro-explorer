@@ -1,6 +1,6 @@
 """Check an exported explorer site with the standard library alone.
 
-`olexp check`, `olexp export` and `python -m olmicro_explorer.pages check` (the GitHub Pages
+`olexp check`, `olexp export` and `python -m olmicro_explorer.reports.pages check` (the GitHub Pages
 workflow, which runs without NumPy) all use this module, so it must import nothing else.
 """
 
@@ -11,10 +11,10 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-from .. import pages
+from ..reports import pages
 from . import details
 
-APP_VERSION = 6
+APP_VERSION = 7
 SITE_SCHEMA = "olmicro-explorer/site@1"
 LIMIT = 50_000_000
 PRIVATE = re.compile(
@@ -57,6 +57,19 @@ APP_FILES = frozenset({
 })
 
 
+# Version 7 splits the Methods and Compare labs into one module per technique or comparison.
+LAB_MODULES = frozenset(
+    [f"js/screens/methods/{name}.js" for name in (
+        "shared", "depth-map", "linear-probes", "sparse-features", "activation-edits", "head-patching",
+        "record-inspector", "training-dynamics", "written-replies", "reward-models", "rank-one-edits",
+        "query-prices",
+    )]
+    + [f"js/screens/compare/{name}.js" for name in (
+        "shared", "replication", "reward-transfer", "reward-signals", "evidence-control", "suggestion-gap",
+        "candidate-pools", "training-dynamics", "query-cost", "interventions",
+    )]
+)
+
 def valid_name(name):
     return isinstance(name, str) and name not in (".", "..") and bool(re.fullmatch(r"[A-Za-z0-9._-]+", name))
 
@@ -96,14 +109,17 @@ def inventory(meta):
         problems.append("explorer.json has an unknown schema")
     expected = set(APP_FILES)
     # Older snapshots use the original application shell.
+    if meta.get("appVersion") == 7:
+        # Shared lab components and one module per Methods technique and Compare topic.
+        expected.update({"js/lab.js", "css/lab.css"} | LAB_MODULES)
     if meta.get("appVersion") == 6:
         # Shared lab components, the mechanism views of the Methods lab and the replication view.
         expected.update({"js/lab.js", "css/lab.css", "js/screens/mechanism.js", "js/screens/replication.js"})
-    if meta.get("appVersion") in (5, 6):
+    if meta.get("appVersion") in (5, 6, 7):
         expected.add("js/screens/answers.js")
-    if meta.get("appVersion") in (4, 5, 6):
+    if meta.get("appVersion") in (4, 5, 6, 7):
         expected.add("js/screens/methods.js")
-    if meta.get("appVersion") in (3, 4, 5, 6):
+    if meta.get("appVersion") in (3, 4, 5, 6, 7):
         expected.update({"js/screens/research.js","css/research.css", "js/screens/compare.js"})
     elif meta.get("appVersion") == 2:
         expected.add("js/screens/research.js")

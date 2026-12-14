@@ -28,7 +28,7 @@ def update_count(stage, config):
 
 
 def validate(root):
-    from ..comparison_eval import POLICIES, STAGES
+    from ..evaluation.held_out import POLICIES, STAGES
 
     manifest = read(root / "manifest.json")
     cfg = manifest["config"]

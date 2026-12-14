@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from olmicro_explorer import batches
-from olmicro_explorer.blind import first_turn, groups, unpack
-from olmicro_explorer.model import Model
-from olmicro_explorer.paired import (
+from olmicro_explorer.models import scoring
+from olmicro_explorer.models.lora import Model
+from olmicro_explorer.review.blind import first_turn, groups, unpack
+from olmicro_explorer.review.paired import (
     contrast,
     exact_p,
     holm,
@@ -44,7 +44,7 @@ class TestBatching(unittest.TestCase):
         self.head = torch.nn.Linear(5, 1)
 
     def test_logp_grad_and_value_match_no_padding(self):
-        lp, v = batches.scores(self.model, self.pairs, self.head)
+        lp, v = scoring.scores(self.model, self.pairs, self.head)
         lp.sum().backward()
         batched = self.net.weight.grad.clone()
         self.net.zero_grad()
@@ -55,13 +55,13 @@ class TestBatching(unittest.TestCase):
         torch.testing.assert_close(v, torch.cat([r[1] for r in expected]))
         torch.testing.assert_close(batched, self.net.weight.grad)
         torch.testing.assert_close(
-            batches.sequence_logps(self.model, self.pairs),
+            scoring.sequence_logps(self.model, self.pairs),
             torch.stack([r[0].sum() for r in expected]),
         )
         self.assertEqual(batched[19].abs().sum().item(), 0)
 
     def test_rewards_ignore_eos_and_padding(self):
-        actual = batches.rewards(self.model, self.pairs, self.head)
+        actual = scoring.rewards(self.model, self.pairs, self.head)
         expected = torch.stack(
             [self.model.reward(p, a, self.head) for p, a in self.pairs]
         )

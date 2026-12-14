@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from olmicro_explorer.labs.speaker import analysis as a
+from olmicro_explorer.labs.speaker import design as d
+from olmicro_explorer.labs.speaker import duel, patch, roles, route, titles, triad
 from olmicro_explorer.runtime import archive
-from olmicro_explorer.speaker import analysis as a
-from olmicro_explorer.speaker import design as d
-from olmicro_explorer.speaker import duel, patch, roles, route, titles, triad
 
 
 class Controls(unittest.TestCase):

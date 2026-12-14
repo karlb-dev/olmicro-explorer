@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from olmicro_explorer.method_lab import (
+from olmicro_explorer.labs.methods import (
     analysis,
     features,
     intervene,
@@ -18,7 +18,7 @@ from olmicro_explorer.method_lab import (
     readouts,
     shared,
 )
-from olmicro_explorer.method_lab.trajectory import steps
+from olmicro_explorer.labs.methods.trajectory import steps
 
 
 class Protocol(unittest.TestCase):
@@ -128,7 +128,7 @@ class Protocol(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("torch"), "training extras")
 class TorchProtocol(unittest.TestCase):
     def test_matched_null_and_dictionary(self):
-        from olmicro_explorer.method_lab.localize import equalize
+        from olmicro_explorer.labs.methods.localize import equalize
 
         x = np.array([[0.0, 0.0], [3.0, 4.0]])
         y = np.array([[3.0, 4.0], [0.6, 0.8]])
@@ -150,7 +150,7 @@ class TorchProtocol(unittest.TestCase):
     def test_reuse_schedule(self):
         from types import SimpleNamespace
 
-        from olmicro_explorer.method_lab.reuse import schedule
+        from olmicro_explorer.labs.methods.reuse import schedule
 
         examples = [
             SimpleNamespace(prompt=list(range(i % 10)), pid=i) for i in range(384)
@@ -162,8 +162,8 @@ class TorchProtocol(unittest.TestCase):
         self.assertEqual(len({r.pid for g in repeat for r in g}), 96)
 
     def test_fresh_omission_questions(self):
-        from olmicro_explorer.method_lab import replication
-        from olmicro_explorer.method_lab.expression import mention
+        from olmicro_explorer.labs.methods import replication
+        from olmicro_explorer.labs.methods.expression import mention
 
         rows = replication.records()
         bank = {

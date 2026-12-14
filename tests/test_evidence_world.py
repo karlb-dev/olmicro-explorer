@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from olmicro_explorer.evidence.evidence_world import (
+from olmicro_explorer.labs.evidence.evidence_world import (
     MODES,
     EvidenceWorld,
     belief_oracle,
