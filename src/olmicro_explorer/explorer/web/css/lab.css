@@ -343,3 +343,9 @@ svg.sl { display: block; font-family: var(--font); user-select: none; }
 .sl .hit[data-click] { cursor: pointer; }
 .sl .hit:hover { fill: rgba(179, 164, 255, 0.06); }
 .sl .hit:focus-visible { outline: none; stroke: var(--select); stroke-width: 1.5px; }
+
+/* ---- training tab (feature/web-methods-a): room for run and contrast names in dot rows */
+.tr-wide .dots { --dots-cols: minmax(110px, 250px) minmax(140px, 1fr) 132px; }
+@media (max-width: 620px) {
+  .tr-wide .dots { --dots-cols: minmax(84px, 118px) minmax(0, 1fr) 76px; }
+}

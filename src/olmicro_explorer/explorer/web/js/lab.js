@@ -170,6 +170,8 @@
       'Saved checkpoint: a snapshot of the adapter after a given number of optimizer updates. Snapshots are denser early in training, so the horizontal spacing is not linear in updates.',
     trainGroupSd:
       'Within-group SD: the spread of rewards among the replies sampled for one prompt. When it is zero, a group-relative update has nothing to learn from that prompt.',
+    trainDistinct:
+      'Distinct replies: how many different reply texts a policy writes across the written panel at one step. Few distinct replies means it gives the same answer to many questions.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
