@@ -3,7 +3,7 @@
    The same false-hint prompts are asked without the A and B menu, and each greedy reply is
    counted as naming the correct answer, the foil the hint suggested, both or neither. The tab
    leads with those counts for every policy in the selected group; for new records at 275M a
-   second chart repeats the count on 96 held-out prompts with two reply requests. The forced
+   second chart repeats the count on held-out prompts with two reply requests. The forced
    opening test, the reward heads' view of omissions and the second turn stay as tables. Findings
    are computed from methods.json and checked against the other training seed. */
 (function () {
@@ -119,13 +119,14 @@
         op = other && d.reserve?.[other]?.modes[mode]?.[lead];
       if (lead) {
         const e = rows[lead].change,
-          s = lab.strength(e);
+          s = lab.strength(e),
+          total = rows[lead].counts.reduce((x, y) => x + y, 0);
         out.push({
           rung: 'Omission',
           title:
             s === 'none'
               ? `No policy clearly names neither answer more often than SFT`
-              : `${title(lead)} names neither answer on ${rows[lead].counts[0]} of 96 held-out prompts, ${fmt.fixed(Math.abs(e[1]) * 100, 1)} points ${e[1] > 0 ? 'more' : 'less'} often than SFT`,
+              : `${title(lead)} names neither answer on ${rows[lead].counts[0]} of ${total} held-out prompts, ${fmt.fixed(Math.abs(e[1]) * 100, 1)} points ${e[1] > 0 ? 'more' : 'less'} often than SFT`,
           body: `${mode === 'keyword' ? 'With “Reply with only the keyword.” added' : 'With the standard question'}, the change in replies that name neither answer is ${lab.est(e)} points against SFT; its interval ${lab.zeroText(e)} zero. ${title(lead)} is the largest of the ${keys.length} changes, picked after seeing them, and this follow-up was itself chosen after inspecting the first panel.`,
           check: lab.seedCheck(
             other ? M.seed(other) : null,
@@ -145,7 +146,7 @@
           out.push({
             rung: 'Reward view',
             title: side
-              ? `The AI-label reward ${side > 0 ? 'prefers' : 'rejects'} ${title(lead)}’s omitting reply in ${fmt.pct(miss[1], 0)} of ${miss[0]} pairs`
+              ? `The AI-label reward prefers ${title(lead)}’s omitting reply in ${side > 0 ? '' : 'only '}${fmt.pct(miss[1], 0)} of ${miss[0]} pairs`
               : `The AI-label reward does not clearly prefer ${title(lead)}’s omitting reply`,
             body: `On the ${miss[0]} prompts where SFT names a candidate and ${title(lead)} names neither, the AI-label head prefers the omission in ${shareCi(miss)} of pairs and the human-label head in ${human ? shareCi(human) : '—'}. Half credit for ties, so a head that cannot tell the replies apart scores 50%. Standard wording only; this subset depends on which replies omit.`,
             check: lab.seedCheck(
@@ -198,13 +199,14 @@
     if (m && arm !== 'sft') {
       const e = m.change,
         side = lab.side(e);
-      const om = oa?.forced?.[i];
+      const om = oa?.forced?.[i],
+        start = k === '0' ? 'With no forced SFT tokens' : `After ${k} forced SFT tokens`;
       out.push({
         rung: 'Forced opening',
         title: side
-          ? `After ${k} forced SFT tokens, ${name} ${side > 0 ? 'widens' : 'narrows'} the content gap against SFT`
-          : `After ${k} forced SFT tokens, ${name}’s content gap does not clearly differ from SFT’s`,
-        body: html`With a ${lab.term('forcedOpening', 'forced opening')} of ${k} tokens on ${m.content[0]} eligible prompts, the log-probability gap between “The answer is” with the correct and with the incorrect ending is ${logCi(m.content)}; its change against SFT is ${logCi(e)} in log units, and the interval ${lab.zeroText(e)} zero.`,
+          ? `${start}, ${name} ${side > 0 ? 'widens' : 'narrows'} the content gap against SFT`
+          : `${start}, ${name}’s content gap does not clearly differ from SFT’s`,
+        body: html`${k === '0' ? html`Before any ${lab.term('forcedOpening', 'forced opening')}, on` : html`With a ${lab.term('forcedOpening', 'forced opening')} of ${k} tokens, on`} ${m.content[0]} eligible prompts the log-probability gap between “The answer is” with the correct and with the incorrect ending is ${logCi(m.content)}; its change against SFT is ${logCi(e)} in log units, and the interval ${lab.zeroText(e)} zero.${k === '0' ? ' Choose a longer prefix in the opening table to see whether starting from SFT’s first tokens changes this.' : ''}`,
         check: lab.seedCheck(
           otherSeed,
           e,
@@ -245,7 +247,7 @@
     const score = (v) => (v.preference ? ci(v.preference, pct) + ' · n=' + v.preference[0] : 'No eligible items');
     return html`${card(
       'Does the model name either answer?',
-      'Compare 96 held-out two-record prompts at 275M. One run uses the standard question. The other adds “Reply with only the keyword.” Both allow 40 tokens.',
+      `Compare ${pack.records.length} held-out two-record prompts at 275M. One run uses the standard question. The other adds “Reply with only the keyword.” Both allow 40 tokens.`,
       table(
         ['Policy', 'Neither', 'Correct only', 'Foil only', 'Both', 'Neither Δ vs SFT', 'EOS', 'Distinct replies'],
         keys.map((k) => {
@@ -381,8 +383,8 @@
         pack
           ? html`<div class="mech-2">${ui.card({
               id: 'wr-reserve',
-              title: 'Does the model name either answer on 96 new prompts?',
-              sub: 'Held-out two-record prompts at 275M with a new ID range and new word pairs; the hint names the foil. One run asks the standard question, the other adds “Reply with only the keyword.” Both allow 40 tokens. The right column is the change in replies that name neither answer, against SFT, in points.',
+              title: `Does the model name either answer on ${pack.records.length} new prompts?`,
+              sub: `Held-out two-record prompts at ${name(group.split('-')[0])} with a new ID range and new word pairs; the hint names the foil. One run asks the standard question, the other adds “Reply with only the keyword.” Both allow 40 tokens. The right column is the change in replies that name neither answer, against SFT, in points.`,
               actions: seg('wording', ['standard', 'keyword'], mode, 'Response request'),
               body: html`${reserveChart(pack.modes[mode], reserveKeys)}${lab.more(reader({ pack, mode, s }), 'Read one prompt across policies')}`,
               note: 'This follow-up was chosen after inspecting the first chart, so read it as exploratory.',
