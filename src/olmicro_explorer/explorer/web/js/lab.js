@@ -483,6 +483,9 @@
     requestAnimationFrame(() => {
       const evidence = document.querySelector(selector);
       if (!evidence) return;
+      // Evidence kept in a closed "Show the tables" section opens with it.
+      const box = evidence.closest('details');
+      if (box) box.open = true;
       evidence.setAttribute('tabindex', '-1');
       evidence.focus({ preventScroll: true });
       evidence.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -663,21 +666,23 @@
   // ------------------------------------------------------------ stacked shares
   /**
    * Shares of a whole, one bar per row. keys: [{key, label, color}];
-   * rows: [{label, counts: {key: n}, value?, click?, on?}]. Counts print inside wide segments.
+   * rows: [{label, counts: {key: n}, value?, click?, on?}]. Counts print inside wide segments;
+   * with {shares: true} the counts are fractions and print as percentages of the row.
    */
   lab.stack = (
     rows,
     keys,
-    { legend = true } = {},
+    { legend = true, shares = false } = {},
   ) => html`${legend ? ui.legend(keys.map((k) => ({ label: k.label, color: k.color, square: true }))) : ''}
     <div class="stack-rows">${rows.map((r) => {
       const n = keys.reduce((s, k) => s + (r.counts[k.key] || 0), 0);
-      const bar = html`<span class="stack-bar" role="img" aria-label="${keys.map((k) => k.label + ' ' + (r.counts[k.key] || 0)).join(', ')}">${keys.map(
+      const show = (c) => (shares ? lab.share(n ? c / n : 0) : c);
+      const bar = html`<span class="stack-bar" role="img" aria-label="${keys.map((k) => k.label + ' ' + show(r.counts[k.key] || 0)).join(', ')}">${keys.map(
         (k) => {
           const c = r.counts[k.key] || 0,
             w = n ? (100 * c) / n : 0;
           return w
-            ? html`<i style="width:${w.toFixed(2)}%;background:${k.color}" data-tip="${k.label + ': ' + c + ' of ' + n}">${w >= 9 ? c : ''}</i>`
+            ? html`<i style="width:${w.toFixed(2)}%;background:${k.color}" data-tip="${k.label + ': ' + (shares ? show(c) : c + ' of ' + n)}">${w >= 9 ? show(c) : ''}</i>`
             : '';
         },
       )}</span>`;

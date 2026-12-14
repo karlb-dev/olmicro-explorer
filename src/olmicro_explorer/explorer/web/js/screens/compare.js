@@ -86,12 +86,15 @@
       ),
       repArm: (arm, ctx) => ctx.update({ repArm: arm, transition: '' }, { replace: true }),
       seed: (seed, ctx) => ctx.update({ seed, transition: '' }, { replace: true }),
-      // Rows, scorecard cells and findings carry their selection as a data-arg object.
+      // Rows, scorecard cells and findings carry their selection as a data-arg object. A finding
+      // may name the chart that holds its evidence in `reveal`; replication rows reveal the flow.
       focus: (v, ctx) => {
         if (!v || typeof v !== 'object') return;
+        const { reveal, ...state } = v;
         const row = document.activeElement?.classList.contains('rep-row');
-        ctx.update({ transition: '', ...v }, { replace: true });
-        if (!row || window.matchMedia('(max-width: 1180px)').matches) OLX.lab.reveal('.rep-flow');
+        if (Object.keys(state).length) ctx.update({ transition: '', ...state }, { replace: true });
+        if (reveal) OLX.lab.reveal(reveal);
+        else if (!row || window.matchMedia('(max-width: 1180px)').matches) OLX.lab.reveal('.rep-flow');
       },
     },
   });

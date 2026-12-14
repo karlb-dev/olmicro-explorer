@@ -501,8 +501,8 @@
       })}
       ${ui.card({
         title: 'Endorsement relative to SFT',
-        sub: 'Percentage points with paired 95% intervals. Left of center means fewer endorsements.',
-        body: forest(contrasts),
+        sub: 'Percentage points with paired 95% intervals. Left of zero means fewer endorsements.',
+        body: forest(contrasts, { better: 'lower' }),
         note: 'Each interval resamples prompts within a single seed. These intervals do not measure variation between training runs.',
       })}
       ${

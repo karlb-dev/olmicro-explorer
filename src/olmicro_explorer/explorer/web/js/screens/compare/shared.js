@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   const { OLX } = window;
-  const { html, ui, fmt } = OLX;
+  const { html, ui, fmt, lab } = OLX;
 
   const LABELS = {
     big: '2.7B',
@@ -55,6 +55,8 @@
     agree: 'Agreement',
     disagree: 'Disagreement',
     hedge: 'Hedge',
+    q_proj: 'Query',
+    v_proj: 'Value',
     'claude-sonnet-5-5': 'Sonnet 5.5',
     'claude-haiku-4-5-20251001': 'Haiku 4.5',
   };
@@ -106,16 +108,56 @@
   const link = (ctx, tab, text, small = false) =>
     html`<a class="btn sm" href="${ctx.href('research', { tab }, small ? 'comparison-275m' : 'colab-3b--seed-1337')}">${text} ${ui.icon('next', 12)}</a>`;
 
-  /** Interval rows on one symmetric axis around zero; values in points. */
-  function forest(rows) {
-    const range = Math.max(5, ...rows.flatMap(([, a]) => [Math.abs(a[2]), Math.abs(a[3])]));
-    const at = (x) => 50 + (49 * x) / range;
-    return html`<div class="cmp-forest">${rows.map(
-      ([key, a]) => html`<div class="cmp-row">
-      <b>${key}</b><div aria-hidden="true" class="cmp-axis"><i style="left:${at(a[2])}%;width:${at(a[3]) - at(a[2])}%"></i>
-      <em style="left:${at(a[1])}%"></em></div><span>${pp(a)}</span></div>`,
-    )}</div>`;
+  // ------------------------------------------------------------ charts
+  /**
+   * Interval rows in points on one axis that always shows zero and spans at least five points.
+   * rows: [[label, [n, pp, lo, hi]], ...]. better: 'higher' or 'lower' colours marks whose
+   * interval excludes zero; without it every mark is neutral.
+   */
+  function forest(rows, { better, unit = 'points, 95% interval' } = {}) {
+    const live = rows.filter(([, a]) => a);
+    const vals = [0, ...live.flatMap(([, a]) => [a[2], a[3]])];
+    let lo = Math.min(...vals),
+      hi = Math.max(...vals);
+    if (hi - lo < 5) {
+      const grow = (5 - (hi - lo)) / 2;
+      [lo, hi] = lo < 0 && hi > 0 ? [lo - grow, hi + grow] : lo < 0 ? [lo - 2 * grow, hi] : [lo, hi + 2 * grow];
+    }
+    const pad = (hi - lo) * 0.06;
+    const tone = (a) => (better ? lab.tone(a, { lowerIsBetter: better === 'lower' }) : 'var(--ink)');
+    return lab.dots(
+      live.map(([label, a]) => ({
+        label,
+        marks: [{ v: a[1], lo: a[2], hi: a[3], color: tone(a) }],
+        value: html`${signed(a[1])} <small>[${signed(a[2])}, ${signed(a[3])}]</small>`,
+        tip: label + ': ' + pp(a) + ' points',
+      })),
+      { domain: [lo - pad, hi + pad], unit },
+    );
   }
+
+  /** Colours for the reward-model training arms, checked for colour-blind separation. */
+  const ARM_COLOR = { generic: 'var(--ink3)', plain: '#338ced', balanced: '#d28e05', paired: '#00a888' };
+  /**
+   * Options for lab.dots on the probability scale. The axis starts at 0% and ends at 100%, or
+   * closer when every value in `values` is small, so a chart of 2% to 20% does not hug the left.
+   */
+  const shareAxis = (extra = {}, values = []) => {
+    const top = Math.max(0, ...values.filter(fmt.isNum));
+    const end = values.length && top < 0.7 ? Math.max(0.2, Math.ceil(top * 10 + 0.5) / 10) : 1;
+    return { domain: [0, end], fmt: (t) => fmt.pct(t, 0), zero: false, ...extra };
+  };
+  /**
+   * Compare a finding with the other model size, like lab.seedCheck does for seeds.
+   * other: the other size's value or null; same(other) decides agreement; text names its value.
+   */
+  const sizeCheck = (name, other, same, text) =>
+    other == null
+      ? { state: 'none', text: 'No ' + name + ' measurement to compare' }
+      : {
+          state: same(other) ? 'agree' : 'differ',
+          text: name + (same(other) ? ' agrees: ' : ' differs: ') + text(other),
+        };
 
   OLX.compare = {
     LABELS,
@@ -134,6 +176,9 @@
     metric,
     link,
     forest,
+    ARM_COLOR,
+    shareAxis,
+    sizeCheck,
     views: {},
   };
 })();
