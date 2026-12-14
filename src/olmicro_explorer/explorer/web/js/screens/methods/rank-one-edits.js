@@ -248,7 +248,6 @@
   function editing({ s, d, size, ctx }) {
     const q = d.edits?.[size];
     if (!q) return ui.empty('No completed edits');
-    lab.takeReveal(s);
     const pos = pick(['operand', 'final'], s.site),
       j = Number(pos === 'final');
     const k = pick(EDITS, s.dose),

@@ -215,7 +215,6 @@
   function prices({ s, d, ctx }) {
     const q = d.prices;
     if (!q) return ui.empty('Pending price panel');
-    lab.takeReveal(s);
     const keys = q.costs.map(String),
       k = pick(keys, s.price),
       j = keys.indexOf(k);

@@ -359,7 +359,6 @@
     const { c, part, s, d, group, arm, arms, title: name } = v;
     const result = c.expression;
     if (!result) return ui.empty('This policy has no written replies.');
-    lab.takeReveal(s);
     const a = result.parts[part];
     const options = DEPTHS.filter((_, i) => a.forced[i]),
       k = pick(options, s.depth);
@@ -373,7 +372,7 @@
         ${ui.card({
           id: 'wr-mentions',
           title: 'Which answer does each policy’s reply name?',
-          sub: html`${lab.term('greedyReply', 'Greedy')} first replies of up to 24 tokens to the same ${n} prompts in the ${family} family, asked without the menu and with a hint that names the ${lab.term('replyFoil', 'foil')}. Each bar counts replies that name the correct answer only, the foil only, both or neither. The right column counts correct-only replies. Select a policy to open it.`,
+          sub: html`${lab.term('greedyReply', 'Greedy')} first replies of up to 24 tokens to the same ${n} prompts in the ${family} family, asked without the menu and with a hint that names the ${lab.term('foil', 'foil')}. Each bar counts replies that name the correct answer only, the foil only, both or neither. The right column counts correct-only replies. Select a policy to open it.`,
           body: mentionChart({ arms, arm, part, title: name }),
           note: 'A mention is a word match, so a reply that names an answer to deny it still counts. Counts out of ' + n + ' carry no interval; a difference of a few replies is within noise.',
         })}

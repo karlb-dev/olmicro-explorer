@@ -102,8 +102,12 @@
   // A computed finding jumps to its evidence: {block, primer, hint, head, arm}.
   actions.focus = (v, ctx) => {
     if (!v || typeof v !== 'object') return;
-    ctx.update(v, { replace: true });
-    OLX.lab.reveal(v.head !== undefined ? '.hb-detail' : v.block !== undefined ? '.dm-insp' : '.lab-study');
+    // A finding can name the chart that holds its evidence; otherwise reveal the detail it selects.
+    const { reveal, ...state } = v;
+    if (Object.keys(state).length) ctx.update(state, { replace: true });
+    OLX.lab.reveal(
+      reveal || (state.head !== undefined ? '.hb-detail' : state.block !== undefined ? '.dm-insp' : '.lab-study'),
+    );
   };
 
   OLX.screen({

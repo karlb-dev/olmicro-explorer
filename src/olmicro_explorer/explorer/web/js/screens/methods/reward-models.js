@@ -288,7 +288,6 @@
   function reward({ d, s, size, ctx }) {
     const grid = d.rewards?.[size];
     if (!grid) return ui.empty('Scoring the matched requests');
-    lab.takeReveal(s);
     const mode = pick(MODES, s.lengthTest);
     const scorer = pick(Object.keys(grid), s.scorer);
     const order = d.position?.[size];

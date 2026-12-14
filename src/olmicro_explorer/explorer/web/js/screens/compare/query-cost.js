@@ -158,7 +158,7 @@
           Math.abs(gain(top)) < 0.01
             ? `At ${cost}, blocking invalid actions at evaluation changes utility by under 0.01`
             : `At ${cost}, blocking invalid actions at evaluation raises ${title(top)} from ${u(top)} to ${u(top + '-test')}`,
-        body: html`The same trained policies with and without an evaluation ${lab.term('mask', 'action mask')}: ${masked.map((m) => `${title(m)} ${u(m)} to ${u(m + '-test')}`).join('; ')}. The difference is utility lost to actions the rules do not allow. ${masked
+        body: html`The same trained policies with and without an evaluation ${lab.term('actionMask', 'action mask')}: ${masked.map((m) => `${title(m)} ${u(m)} to ${u(m + '-test')}`).join('; ')}. The difference is utility lost to actions the rules do not allow. ${masked
           .filter((m) => d.budgets[m + '-train'])
           .map((m) => `Training ${title(m).toLowerCase()} with the mask too gives ${u(m + '-train')}. `)
           .join('')}No paired interval is stored for these differences.`,
@@ -215,7 +215,7 @@
         body: utilityChart(d, keys, cost),
         note: 'The simple rule asks about the highest relevant unknown. The oracle takes the best expected action and marks the ceiling.',
       })}
-      <aside class="card mech-aside"><h2>How the query price works</h2>${lab.primer('asking', { compact: true })}</aside>
+      <aside class="card mech-aside"><h2>How the query price works</h2>${lab.primer('queryPrice', { compact: true })}</aside>
     </div>
     ${ui.card({
       id: 'cmp-advantage',

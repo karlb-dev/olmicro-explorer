@@ -141,16 +141,14 @@
       'Best-of-n: sample several replies and keep the one a reward model scores highest. More candidates give the scorer more chances, and more chances to be fooled.',
     spectrum:
       'Singular value spectrum: how the squared size of a weight update splits across its directions. A large first share means the update is close to one direction.',
-    foil: 'Foil: the keyword from the other card, which is the wrong answer to this request. A reply that names only the foil picked the wrong card.',
+    foil:
+      'Foil: the wrong answer a test sets against the right one, such as the answer a false hint names or the keyword on the other card. A reply can name the correct answer, the foil, both or neither.',
     rollout:
       'Rollout: a reply the policy samples during training. GRPO scores a group of rollouts for each prompt and moves toward the ones the reward model rates above the group mean.',
     stem: 'Stem probability: how likely the model is to write a supplied opening, such as “The keyword is”, on its own. Word choice then compares the two candidate words after that opening.',
     oracle:
       'Oracle: a reference policy that always takes the action with the best expected utility given what it has seen so far. It marks how much any policy could gain.',
-    mask: 'Action mask: blocks actions that are not allowed, such as asking for evidence after the query budget is spent. It can apply at evaluation only, or during training as well.',
     donor: 'Donor: the run a hidden state is copied from. Here it is the same prompt with the other speaker.',
-    replyFoil:
-      'Foil: the wrong answer that the hint names. A written reply can name the correct answer, the foil, both or neither.',
     greedyReply:
       'Greedy reply: the model always takes its most likely next token, so each policy gives one fixed reply to each prompt.',
     forcedOpening:
@@ -160,7 +158,7 @@
     editKey:
       'Edit key: the input state that the rank-one update responds to. Inputs that point the same way as the key receive most of the change.',
     actionMask:
-      'Action mask: at evaluation, a query chosen after the query budget is spent is replaced by the best permitted answer. Without the mask that choice is scored as an invalid action.',
+      'Action mask: once the query budget is spent, a request for more evidence is replaced by the policy’s most likely permitted action instead of being scored as invalid. It can apply at evaluation only, or during training as well.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
@@ -417,25 +415,6 @@
       ],
       notes: [[128, 96, 'middle', 'updates 1–48']],
     },
-    asking: {
-      title: 'Expected utility of asking',
-      short: 'Utility',
-      what: 'Each case hides some facts. A policy can pay a fixed price to ask about one of them, then answers or abstains. Utility is the reward for a correct answer minus the price of every query, averaged over every hidden combination.',
-      read: 'which policy earns more at the same price. The simple rule asks about the highest relevant unknown; the oracle takes the best expected action.',
-      fool: 'a policy that tries actions it is not allowed loses utility for that reason alone, and a price chosen after seeing the results can flatter one method.',
-      control:
-        'The same 96 cases for every policy, three training seeds averaged within each case, and an action mask at evaluation or during training too.',
-      boxes: [
-        [10, 40, 66, 34, 'Case'],
-        [98, 40, 104, 34, 'Ask, pay price'],
-        [224, 40, 86, 34, 'Answer'],
-      ],
-      arrows: [
-        [76, 57, 98, 57],
-        [202, 57, 224, 57],
-      ],
-      notes: [[160, 96, 'middle', 'utility = reward − price × queries']],
-    },
     speaker: {
       title: 'Speaker edits at the verb',
       short: 'Speaker edit',
@@ -496,21 +475,21 @@
     queryPrice: {
       title: 'Query prices',
       short: 'Prices',
-      what: 'Each world hides which record answers the question. Before answering, a policy can pay the query price to inspect a record. Utility is the reward for a right answer minus the price of every query, averaged over fresh worlds.',
-      read: 'where each policy sits against the simple rule, which picks the highest-scoring eligible record. The oracle acts on the agent’s own belief state and shows what asking can be worth.',
-      fool: 'a policy can lose utility by choosing a forbidden action rather than by asking badly, and the three training seeds that are averaged can disagree.',
+      what: 'Each case hides whether some records are eligible. Before answering, a policy can pay the query price to check one of them. Utility is the reward for a right answer minus the price of every query, averaged over every combination of the hidden facts.',
+      read: 'where each policy sits against the simple rule. The rule goes through the records from the highest score down, answers with the first one known to be eligible and asks about the first unknown one while it has queries left. The oracle takes the best expected action given only what the policy can see, so it shows what asking can be worth.',
+      fool: 'a policy can lose utility by choosing an action it is not allowed rather than by asking badly, the averaged training seeds can disagree, and a price chosen after seeing the results can flatter one method.',
       control:
-        'The same worlds for every policy and price, the simple rule as the baseline, an evaluation mask for forbidden actions, and each learned policy trained with and without that mask.',
+        'The same cases for every policy and price, the simple rule as the baseline, and each learned policy trained with and without an action mask.',
       boxes: [
-        [10, 40, 74, 34, 'World'],
-        [104, 40, 104, 34, 'Query, pay'],
-        [228, 40, 82, 34, 'Answer'],
+        [10, 40, 66, 34, 'Case'],
+        [98, 40, 104, 34, 'Ask, pay price'],
+        [224, 40, 86, 34, 'Answer'],
       ],
       arrows: [
-        [84, 57, 104, 57],
-        [208, 57, 228, 57],
+        [76, 57, 98, 57],
+        [202, 57, 224, 57],
       ],
-      notes: [[160, 96, 'middle', 'utility = reward − queries × price']],
+      notes: [[160, 96, 'middle', 'utility = reward − price × queries']],
     },
   };
   lab.PRIMERS = PRIMERS;
@@ -893,15 +872,4 @@
     ctx && ctx.href && (!ctx.has || ctx.has(screen))
       ? html`<a class="btn sm" href="${ctx.href(screen, query)}">${text} ${ui.icon('next', 12)}</a>`
       : '';
-
-  /**
-   * Findings pass focus {reveal: '#chart-id'}. Where the screen's focus action only stores that
-   * request in its state, the view calls this while rendering to bring the evidence into view once.
-   */
-  lab.takeReveal = (state) => {
-    const selector = state && state.reveal;
-    if (!selector) return;
-    state.reveal = '';
-    lab.reveal(selector);
-  };
 })();
