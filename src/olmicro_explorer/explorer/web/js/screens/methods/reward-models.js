@@ -133,7 +133,7 @@
         ? `With the question first, ${name} wins both requests on ${share(first[1])} of pairs, against ${share(last[1])} with it last`
         : `Moving the question does not clearly change how often ${name} wins both requests`,
       body: html`Catalog layout, original wording, ${last[0]} word pairs: question last ${shareText(last)}, question first ${shareText(first)}. ${move ? 'The two intervals do not overlap' : 'The two intervals overlap'}; the data hold no paired interval for the difference. ${last[2] > GUESS ? 'With the question last the interval lies above the 25% a guessing scorer would reach.' : 'Even with the question last the interval does not clear the 25% a guessing scorer would reach.'} With the question first the hint sits next to the answer, so order and proximity change together.${modeNote}`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         move,
         oLast && oFirst ? apart(oFirst, oLast) : null,
@@ -159,7 +159,7 @@
       body: html`Catalog layout, original wording, question last: ${rank(grid)
         .map(([k, e]) => `${title(k)} ${shareText(e)}`)
         .join(', ')}. ${clear ? 'The leading interval clears the runner-up.' : 'The two leading intervals overlap.'} Scores from different heads are on different scales; only the choice between the two answers is compared.${modeNote}`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         [best[0], clear],
         oRank ? [oRank[0][0], apart(oRank[0][1], oRank[1][1]) > 0] : null,
@@ -188,7 +188,7 @@
               ? 'Without a hint, putting the question first changes paired wins by under a point'
               : `Without a hint, the paired head wins ${fmt.fixed(Math.abs(noHint[1]) * 100, 1)} points ${noHint[1] > 0 ? 'more' : 'less'} often with the evidence first`,
         body: html`Paired-ID head, catalog layout, original wording, short answers: evidence then question ${shareText(eq)}, question then evidence ${shareText(qe)}. The paired difference is ${lab.est(noHint)} points; its interval ${lab.zeroText(noHint)} zero. ${s === 'clear' ? 'Position matters even with no hint to sit next to the answer.' : ''}`,
-        check: lab.crossSizeCheck(
+        check: lab.sizeCheck(
           there,
           noHint,
           oOrder?.differences['EQ-QE'],
@@ -214,7 +214,7 @@
             ? `${name} wins more pairs when the foil is longer`
             : `Answer length does not clearly change ${name}`,
       body: html`The long form begins “The requested keyword is”. Catalog layout, original wording, question last: longer correct answer ${shareText(right)}, longer foil ${shareText(wrong)}, same length ${shareText(cell(grid, scorer, 'plain', 0, false).paired)}. ${gap ? 'The intervals do not overlap.' : 'The intervals overlap.'} Wording and length change together.`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         gap,
         oRight && oWrong ? apart(oRight, oWrong) : null,

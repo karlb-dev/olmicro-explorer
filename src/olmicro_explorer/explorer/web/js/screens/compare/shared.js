@@ -147,17 +147,8 @@
     const end = values.length && top < 0.7 ? Math.max(0.2, Math.ceil(top * 10 + 0.5) / 10) : 1;
     return { domain: [0, end], fmt: (t) => fmt.pct(t, 0), zero: false, ...extra };
   };
-  /**
-   * Compare a finding with the other model size, like lab.seedCheck does for seeds.
-   * other: the other size's value or null; same(other) decides agreement; text names its value.
-   */
-  const sizeCheck = (name, other, same, text) =>
-    other == null
-      ? { state: 'none', text: 'No ' + name + ' measurement to compare' }
-      : {
-          state: same(other) ? 'agree' : 'differ',
-          text: name + (same(other) ? ' agrees: ' : ' differs: ') + text(other),
-        };
+  /** lab.sizeCheck for Compare's findings, whose same(other) already holds this size's value. */
+  const sizeCheck = (name, other, same, text) => OLX.lab.otherCheck(name, null, other, (_, b) => same(b), text);
 
   OLX.compare = {
     LABELS,
@@ -179,17 +170,8 @@
     ARM_COLOR,
     shareAxis,
     sizeCheck,
+    onlyAt: OLX.lab.onlyAt,
     views: {},
   };
 })();
 
-// ---- helpers added for feature/web-compare
-(function () {
-  'use strict';
-  const { OLX } = window;
-  /**
-   * The check for a comparison that exists at one model size only, in the 'none' state.
-   * size names the size that was measured; why says what the other size lacks.
-   */
-  OLX.compare.onlyAt = (size, why) => ({ state: 'none', text: 'Measured at ' + size + ' only' + (why ? ': ' + why : '') });
-})();

@@ -126,7 +126,7 @@
         down: `${name} lowers the target answer on the edited prompt by ${fmt.fixed(-t[1] * 100, 1)} points`,
       }[kind],
       body: `Change in the counterfactual answer’s probability over ${t[0]} sums: edited prompt ${lab.est(t)}, paraphrase ${lab.est(p)}, swapped operands ${lab.est(w)} points. The update was fitted on the edited prompt alone; its interval ${lab.zeroText(t)} zero.`,
-      check: lab.crossSizeCheck(there, kind, oq ? reach(oq) : null, (a, b) => a === b, (b) => {
+      check: lab.sizeCheck(there, kind, oq ? reach(oq) : null, (a, b) => a === b, (b) => {
         const e = ch(oq, shown, 0);
         return `edited prompt ${lab.est(e)}, paraphrase ${lab.est(ch(oq, shown, 1))} points`;
       }),
@@ -143,7 +143,7 @@
         ? `Neighbouring sums keep most of their own answer: ${share(nb)} unedited, ${share(na)} after the edit`
         : `Neighbouring sums lose most of their own answer: ${share(nb)} unedited, ${share(na)} after the edit`,
       body: `Read on the target alone, the neighbour moves ${lab.est(ch(q, shown, 3))} points. Unrelated sums keep ${share(mean(q, shown, 4)[OWN])} of their own answer, from ${share(mean(q, 'base', 4)[OWN])}. The next-token distribution moves by ${nats(mean(q, shown, 3)[KL])} nats of KL on the neighbour and ${nats(mean(q, shown, 0)[KL])} on the edited prompt. These are means over ${t[0]} sums; no interval is stored for them.`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         kept(q),
         oq ? kept(oq) : null,
@@ -166,7 +166,7 @@
             ? 'A random update of the same length moves the target by under a point'
             : `A random update of the same length moves the target by ${fmt.pp(rand[1])} points`,
       body: `On the edited prompt the random update gives ${lab.est(rand)} points against ${lab.est(push)} for the gradient update of the same length. Its interval ${lab.zeroText(rand)} zero. KL on the edited prompt is ${nats(mean(q, 'random', 0)[KL])} nats, against ${nats(mean(q, 'push', 0)[KL])} for the gradient.`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         rs,
         oq ? lab.strength(ch(oq, 'random', 0)) : null,
@@ -189,7 +189,7 @@
             ? `The full-length update raises the target more than × 0.3: ${fmt.pp(large[1])} against ${fmt.pp(push[1])} points`
             : 'The full-length update and × 0.3 give overlapping target changes',
       body: `Gradient × 1 gives ${lab.est(large)} points on the edited prompt; gradient × 0.3 gives ${lab.est(push)}. ${dir ? 'The intervals do not overlap.' : 'The intervals overlap.'} The larger update moves the next-token distribution by ${nats(mean(q, 'large', 0)[KL])} nats of KL, against ${nats(mean(q, 'push', 0)[KL])}, and leaves the target as the top token on ${share(mean(q, 'large', 0)[5])} of sums.`,
-      check: lab.crossSizeCheck(
+      check: lab.sizeCheck(
         there,
         dir,
         oq ? dose(oq) : null,

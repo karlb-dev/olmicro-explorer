@@ -562,15 +562,23 @@
     const icon = state === 'agree' ? 'check' : state === 'differ' ? 'x' : 'dash';
     return html`<span class="chk ${state}">${ui.icon(icon, 12)}${text}</span>`;
   };
-  /** Compare a finding with the other seed. same(a, b) decides agreement; describe(b) names the other value. */
-  lab.seedCheck = (seed, mine, other, same, describe) => {
-    if (!seed) return { state: 'none', text: 'No second seed to check' };
-    if (other === null || other === undefined)
-      return { state: 'none', text: 'Seed ' + seed + ' has no matching measurement' };
+  /**
+   * Compare a finding with the same measurement in another seed or model size. name labels the
+   * other one; same(mine, other) decides agreement; describe(other) names its value.
+   */
+  lab.otherCheck = (name, mine, other, same, describe) => {
+    if (other === null || other === undefined) return { state: 'none', text: name + ' has no matching measurement' };
     const ok = same(mine, other);
     const tail = describe ? ': ' + describe(other) : '';
-    return { state: ok ? 'agree' : 'differ', text: 'Seed ' + seed + (ok ? ' agrees' : ' differs') + tail };
+    return { state: ok ? 'agree' : 'differ', text: name + (ok ? ' agrees' : ' differs') + tail };
   };
+  /** Check against another training seed; seed is empty when the run has only one. */
+  lab.seedCheck = (seed, ...rest) =>
+    seed ? lab.otherCheck('Seed ' + seed, ...rest) : { state: 'none', text: 'No second seed to check' };
+  /** Check against the other model size; size is empty when the measurement exists at one size only. */
+  lab.sizeCheck = (size, ...rest) => (size ? lab.otherCheck(size, ...rest) : lab.onlyAt('one model size'));
+  /** The check for a measurement made at one model size only; why says what the other size lacks. */
+  lab.onlyAt = (size, why) => ({ state: 'none', text: 'Measured at ' + size + ' only' + (why ? ': ' + why : '') });
   /** A computed finding. focus = data-arg object for the 'focus' action (jump to the evidence). */
   lab.insight = ({ rung, title, body, check, focus }) => {
     const inner = html`<span class="ins-top">${rung ? lab.rung(rung) : ''}</span>
@@ -855,17 +863,6 @@
   const OLX = window.OLX;
   const { html, ui } = OLX;
   const lab = OLX.lab;
-
-  /**
-   * Compare a finding with the other model size, like lab.seedCheck does for seeds.
-   * name: the other size's label, or null when this measurement exists at one size only.
-   */
-  lab.crossSizeCheck = (name, mine, other, same, describe) => {
-    if (!name) return { state: 'none', text: 'Measured at one model size only' };
-    if (other === null || other === undefined) return { state: 'none', text: name + ' has no matching measurement' };
-    const ok = same(mine, other);
-    return { state: ok ? 'agree' : 'differ', text: name + (ok ? ' agrees' : ' differs') + (describe ? ': ' + describe(other) : '') };
-  };
 
   /** A button-styled link to a tab on another screen, or nothing where that screen is not built. */
   lab.screenLink = (ctx, screen, query, text) =>
