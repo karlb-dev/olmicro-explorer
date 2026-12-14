@@ -327,7 +327,7 @@ button.stack-row:hover { background: var(--raised); }
 .dotm-group { padding: 0 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: center; border-bottom: 1px solid var(--edge); margin-bottom: 4px; }
 .dotm-div { align-self: stretch; border-left: 1px dashed var(--edge); margin-left: 6px; }
 
-/* ---- added for feature/web-compare */
+/* ---- Compare: Interventions */
 /* Compare → Interventions: the speaker-edit matrix stacks each value under its circle on phones. */
 @media (max-width: 620px) {
   .cmp-dirs .dotm { grid-template-columns: 76px repeat(5, minmax(0, 1fr)) !important; overflow-x: visible; }
@@ -355,11 +355,33 @@ button.stack-row:hover { background: var(--raised); }
   .cmp-edit-row .cmp-units:last-of-type { max-width: 92px; }
   .cmp-units i { width: 11px; height: 11px; }
 
-/* ---- added for feature/web-methods-b: Methods written replies, rewards, rank-one edits, prices */
+/* ---- Methods: written replies and query prices */
 /* Long policy names in the price gap chart wrap rather than truncate. */
 #qp-gap .dots-label { white-space: normal; line-height: 1.25; }
 /* The held-out reply chart carries an interval in its value column; give it room on phones. */
 @media (max-width: 620px) {
   #wr-reserve .stack-row { grid-template-columns: minmax(64px, 92px) minmax(0, 1fr) 82px; }
   #wr-reserve .stack-val small { display: block; }
+
+/* ---- step lines: lines over blocks, checkpoints or updates (lab.stepLines) */
+.sl-legend b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+svg.sl { display: block; font-family: var(--font); user-select: none; }
+.sl text { fill: var(--ink3); font-size: 10.5px; }
+.sl text.on { fill: var(--ink); font-weight: 600; }
+.sl text.lbl { fill: var(--ink2); font-size: 11px; }
+.sl .grid { stroke: var(--hair); }
+.sl .zero { stroke: var(--axis); }
+.sl .ref { stroke: var(--ink4); stroke-width: 1.2; }
+.sl .ref-t { fill: var(--ink2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.sl .sel { stroke: var(--ink3); stroke-dasharray: 3 3; }
+.sl .val { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.sl .hit { fill: transparent; }
+.sl .hit[data-click] { cursor: pointer; }
+.sl .hit:hover { fill: color-mix(in srgb, var(--select) 6%, transparent); }
+.sl .hit:focus-visible { outline: none; stroke: var(--select); stroke-width: 1.5px; }
+
+/* ---- Methods: Training, room for run and contrast names in dot rows */
+.tr-wide .dots { --dots-cols: minmax(110px, 250px) minmax(140px, 1fr) 132px; }
+@media (max-width: 620px) {
+  .tr-wide .dots { --dots-cols: minmax(84px, 118px) minmax(0, 1fr) 76px; }
 }
