@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from olmicro_explorer import home, pages, provenance
-from olmicro_explorer.loader import checkpoint
+from olmicro_explorer import provenance
+from olmicro_explorer.models.loader import checkpoint
+from olmicro_explorer.reports import home, pages
 from olmicro_explorer.runtime.pack import pack
 
 
@@ -21,16 +22,23 @@ class LayoutTests(unittest.TestCase):
         pack(self.root, source_only=True)
         with tarfile.open(self.root / "source-code.tgz") as archive:
             files = set(archive.getnames())
-        for file in ("loader.py", "home.html", "sycophancy/report.html", "runtime/activate.sh"):
+        for file in (
+            "models/loader.py",
+            "data/paths.py",
+            "reports/home.html",
+            "labs/sycophancy/report.html",
+            "runtime/activate.sh",
+        ):
             self.assertIn("olmicro_explorer/" + file, files)
         self.assertFalse(any(
-            {"data", "runs", "tests", "__pycache__", ".venv"} & set(Path(f).parts) for f in files
+            {"alignment", "runs", "tests", "__pycache__", ".venv"} & set(Path(f).parts)
+            for f in files
         ))
         self.assertEqual(checkpoint("3b"), checkpoint("2.7b"))
 
     def test_legacy_hash_is_bound_to_file_and_path(self):
-        path = provenance.PACKAGE / "mechanics/focus.py"
-        before = provenance.LEGACY["mechanics/focus.py"]["previous"][0]
+        path = provenance.PACKAGE / "labs/suggestion/focus.py"
+        before = provenance.LEGACY["labs/suggestion/focus.py"]["previous"][0]
         self.assertTrue(provenance.matches(path, before))
         self.assertTrue(provenance.matches(str(path), before))
         self.assertFalse(provenance.matches(path, "0" * 64))

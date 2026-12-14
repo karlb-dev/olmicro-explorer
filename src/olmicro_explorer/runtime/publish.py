@@ -61,7 +61,7 @@ def bootstrap(store):
 
 
 def reports(store):
-    from ..report import report
+    from ..reports.build import report
 
     catalog = {}
     for size, folder in RUNS.items():

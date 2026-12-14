@@ -85,7 +85,7 @@ def mechanics(root, reference, name):
 
 
 def compare_studies(root, reference):
-    from ..comparison_eval import POLICIES
+    from ..evaluation.held_out import POLICIES
 
     result = {
         name: reading(root, reference, name, POLICIES)

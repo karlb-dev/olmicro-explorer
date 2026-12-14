@@ -11,11 +11,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from olmicro_explorer import pages
 from olmicro_explorer.explorer import build, findings, runs, server, site
 from olmicro_explorer.explorer.__main__ import main
 from olmicro_explorer.explorer.export import export
 from olmicro_explorer.explorer.workspace import Workspace
+from olmicro_explorer.reports import pages
 from olmicro_explorer.runtime import reference
 from tests.test_explorer import FINDING, make_run, write_json
 

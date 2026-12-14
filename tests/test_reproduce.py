@@ -9,7 +9,7 @@ from contextlib import chdir
 from pathlib import Path
 from unittest.mock import patch
 
-from olmicro_explorer.campaign.report import link_studies
+from olmicro_explorer.labs.decisions.report import link_studies
 from olmicro_explorer.runtime import parity, reference, reproduce, validation
 from olmicro_explorer.runtime.pack import bundle
 from olmicro_explorer.runtime.store import write
@@ -126,7 +126,13 @@ class Replay(unittest.TestCase):
             calls = [c.args for c in launch.call_args_list]
             self.assertEqual(
                 [c[0] for c in calls],
-                ["compare", "cues", "compare", "reward_check", "report"],
+                [
+                    "training.compare",
+                    "evaluation.cues",
+                    "training.compare",
+                    "evaluation.reward_check",
+                    "reports",
+                ],
             )
             self.assertNotIn("--resume", calls[0])
             self.assertIn("--resume", calls[2])
@@ -161,7 +167,12 @@ class Replay(unittest.TestCase):
             reproduce.collect(root, Path("split.gz"), 1337, False)
             self.assertEqual(
                 [c.args[0] for c in launch.call_args_list][-4:],
-                ["reading", "answerability", "mechanics.study", "report"],
+                [
+                    "labs.policy_tests.reading",
+                    "labs.policy_tests.answerability",
+                    "labs.suggestion.study",
+                    "reports",
+                ],
             )
             self.assertTrue((root / "campaign").is_dir())
 
@@ -183,8 +194,8 @@ class Replay(unittest.TestCase):
     def test_update_inventory_and_differences(self):
         from dataclasses import asdict
 
-        from olmicro_explorer.compare import Comparison
-        from olmicro_explorer.comparison_eval import STAGES
+        from olmicro_explorer.evaluation.held_out import STAGES
+        from olmicro_explorer.training.compare import Comparison
 
         def count(cfg):
             return sum(validation.update_count(k, cfg) for k in STAGES)

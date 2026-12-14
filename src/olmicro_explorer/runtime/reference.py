@@ -6,7 +6,7 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-from .. import pages
+from ..reports import pages
 from . import recover
 from .pack import RUNS
 from .parity import TOLERANCE, explain
@@ -92,7 +92,7 @@ def compare_site(site, expected):
 
 
 def rebuild(store, repo, *, exact=False):
-    from ..report import report
+    from ..reports.build import report
 
     revision, expected = published(repo)
     inputs = {}

@@ -6,7 +6,7 @@ import json
 import tarfile
 from pathlib import Path
 
-from ..paths import CERTAINTY, PACKAGE, WORKSPACE
+from ..data.paths import CERTAINTY, PACKAGE, WORKSPACE
 
 ROOT = WORKSPACE
 RUNS = {
@@ -83,7 +83,8 @@ def pack(dest, source_only=False):
     for source, prefix in ((PACKAGE, "olmicro_explorer"), (ROOT / "docs", "docs")):
         for f in source.rglob("*"):
             rel = f.relative_to(source)
-            if any(p.startswith(".") or p in {"runs", "data", "__pycache__"} for p in rel.parts):
+            skip = {"__pycache__"} | ({"runs", "data"} if prefix == "docs" else set())
+            if any(p.startswith(".") or p in skip for p in rel.parts):
                 continue
             if f.suffix not in {".py", ".js", ".html", ".css", ".sh", ".csv", ".txt", ".json", ".tsv", ".md"}:
                 continue

@@ -46,7 +46,7 @@ Jobs are read from `<name>.log`, `<name>.pid` and `<name>.exit` in the folder th
 
 Runs on Colab reach the explorer in either of two ways:
 
-- **The collector** (`python -m olmicro_explorer.colab_pull`, see the [Colab guide](../COLAB.md)) copies logs while training and results when it finishes into `alignment/runs/…`. The explorer follows those files like any local run.
+- **The collector** (`python -m olmicro_explorer.runtime.colab_pull`, see the [Colab guide](../COLAB.md)) copies logs while training and results when it finishes into `alignment/runs/…`. The explorer follows those files like any local run.
 - **Google Drive for desktop.** If the Colab job writes its run folder to Drive, serve the synced folder as well: `olexp serve --root alignment/runs --root "~/Library/CloudStorage/GoogleDrive-…/My Drive/olmicro/outputs"`. Drive syncs in bursts, so updates arrive when Drive copies them.
 
 Each screen is built separately from the study folders it reads. A run in progress shows **Overview** and **Training and rewards** as soon as metrics exist. The other screens fill in as their studies land. If a study's output is malformed, only that screen shows an error, and the others keep working. **Overview** lists any build notes.
@@ -173,7 +173,7 @@ loopback server exercises live updates. The full experiment suite needs the proj
 
 The [Answer lab](../ANSWER_LAB.md) includes eight views for reward interventions, request reversals, response inspection, matched feature edits and donor controls. Pick **Answer lab** in either published run. Its model selectors are specific to these experiments. Click a saved update to read actual replies. In **Patch inspector**, switch the requested ID and compare what the intervention did to both candidate probabilities.
 
-`PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
+`PYTHONPATH=src python3 -m olmicro_explorer.labs.answers.portable answers.html` builds just this screen offline. The full builder records and validates the digest of both copies of the measurements.
 
 ## Methods lab
 
@@ -183,7 +183,7 @@ Try [the hint tour](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--see
 
 In [Replications](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication), each arrow compares one policy with its own SFT baseline. Select an arrow or scorecard cell to see the paired transitions. The 1337 matrices come from the individual public ratings. Their row and column totals must match the published label counts. Only seeds 2718 and 3141 share both reviewers and the matched training setup. Each interval resamples prompts while holding the models and reviewers fixed.
 
-The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html` at the repository root.
+The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.labs.methods.portable methods.html` at the repository root.
 
 ## Rebuild the public research Explorer
 
@@ -204,8 +204,8 @@ The [public inputs](../../runsets/results/README.md) are part of the source tree
 To regenerate the two original packs from private experiment outputs, first restore the two original run directories and the reserved comparison panel. Keep raw text, credentials, weights and keys outside Git. With the training environment and `PYTHONPATH=src` active, use the following steps.
 
 ```sh
-python -m olmicro_explorer.studies.pack "$results" alignment/runs/colab-3b/seed-1337 --reserve "$reserve"
-python -m olmicro_explorer.studies.pack "$results" alignment/runs/comparison-275m --small
+python -m olmicro_explorer.labs.research.pack "$results" alignment/runs/colab-3b/seed-1337 --reserve "$reserve"
+python -m olmicro_explorer.labs.research.pack "$results" alignment/runs/comparison-275m --small
 olexp findings olmicro-research
 olexp export olmicro-research /tmp/my-study
 python scripts/research_report.py /tmp/my-study

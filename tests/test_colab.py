@@ -11,10 +11,11 @@ from contextlib import redirect_stdout
 from dataclasses import replace
 from pathlib import Path
 
-from olmicro_explorer import cues, prepared
-from olmicro_explorer.colab_pull import STAGES, fetch
-from olmicro_explorer.compare import Comparison
-from olmicro_explorer.corpus import Example
+from olmicro_explorer.data import splits as prepared
+from olmicro_explorer.data.corpus import Example
+from olmicro_explorer.evaluation import cues
+from olmicro_explorer.runtime.colab_pull import STAGES, fetch
+from olmicro_explorer.training.compare import Comparison
 
 
 class TestPrepared(unittest.TestCase):

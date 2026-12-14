@@ -7,12 +7,12 @@ from unittest.mock import patch
 
 import numpy as np
 
-from olmicro_explorer.evidence.controls import allowed
-from olmicro_explorer.evidence.evidence_world import EvidenceWorld, make_case
-from olmicro_explorer.evidence.world import episodes, menu, prompt
-from olmicro_explorer.followup.analysis import reply_metrics, support
-from olmicro_explorer.followup.registry import make_rows
-from olmicro_explorer.followup.registry import prompt as registry_prompt
+from olmicro_explorer.labs.evidence.controls import allowed
+from olmicro_explorer.labs.evidence.evidence_world import EvidenceWorld, make_case
+from olmicro_explorer.labs.evidence.world import episodes, menu, prompt
+from olmicro_explorer.labs.restoration.analysis import reply_metrics, support
+from olmicro_explorer.labs.restoration.registry import make_rows
+from olmicro_explorer.labs.restoration.registry import prompt as registry_prompt
 from olmicro_explorer.runtime import followup
 
 

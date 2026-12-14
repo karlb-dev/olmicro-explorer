@@ -26,7 +26,7 @@ Switch to **Final block** to see a second finding. Three attention heads in the 
 Build the eight interactive views offline from the checked-in measurements with Python 3.11+ and open `answers.html`. The [guide](docs/ANSWER_LAB.md#repeat-the-public-experiment) also covers a fresh public-base run and the private training replay.
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html
+PYTHONPATH=src python3 -m olmicro_explorer.labs.answers.portable answers.html
 ```
 
 ## Can we change what the model knows, or just which letter it picks?
@@ -38,7 +38,7 @@ In the [Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--se
 Build the interactive lab from the checked-in data with Python 3.11+ from the repository root. Open `methods.html` directly. It works offline without installing packages.
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html
+PYTHONPATH=src python3 -m olmicro_explorer.labs.methods.portable methods.html
 ```
 
 The [reproduction guide](docs/METHOD_LAB.md#run-the-lab) also has a small training experiment with known answers and known adapter locations, and instructions for replaying the larger study.
@@ -96,7 +96,7 @@ Select **Mean of all 40 facts**, then [compare training stages](https://karlb-de
 
 ## Models and experiment design
 
-The [published run](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/overview) starts from `allenai/olmicro-2.7b-base`. The lab freezes the base weights and trains rank-8 LoRA adapters on the attention query and value projections. The [model loader](src/olmicro_explorer/loader.py) pins Hugging Face revisions from 275M to 2.7B. Use `275m` for a small local run. The CLI accepts `3b` as an alias for `2.7b`.
+The [published run](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/overview) starts from `allenai/olmicro-2.7b-base`. The lab freezes the base weights and trains rank-8 LoRA adapters on the attention query and value projections. The [model loader](src/olmicro_explorer/models/loader.py) pins Hugging Face revisions from 275M to 2.7B. Use `275m` for a small local run. The CLI accepts `3b` as an alias for `2.7b`.
 
 The lab trains the **SFT baseline** for three epochs on 1,024 examples. Each of the three methods below then starts from that adapter and runs twice, once with human preferences and once with archived AI preferences on the same Anthropic Helpful and Harmless (HH-RLHF) response pairs.
 
@@ -141,7 +141,7 @@ Use `olexp serve --open` to watch local runs under `alignment/runs/` as training
 
 ## Training inputs
 
-1. Run `python -m olmicro_explorer.fetch_hh` to fetch and verify the four pinned Anthropic HH-RLHF training files under `alignment/data/`. This downloads about 72 MiB on first use. The data contains sensitive content.
+1. Run `python -m olmicro_explorer.data.fetch_hh` to fetch and verify the four pinned Anthropic HH-RLHF training files under `alignment/data/`. This downloads about 72 MiB on first use. The data contains sensitive content.
 2. Supply the historical preference file `offline_ai_pref_50k.jsonl` and prompt file `judge_dpo_10k.csv` in `alignment/data/experiments/` or set `OLMICRO_EXPERIMENTS` to their directory. The matched comparison needs these private inputs in addition to HH. See [input provenance](docs/README.md#data-provenance-and-exclusions) for optional caches and historical controls.
 3. Run `python -m olmicro_explorer audit` to check the join before loading a model. The optional Lab 14 study also needs `alignment/data/certainty_calibration_items.csv` or the path specified by `OLMICRO_CERTAINTY`.
 
@@ -150,7 +150,7 @@ Training and chat use cached Hugging Face weights. If needed, run this once onli
 ```sh
 python - <<'PY'
 from huggingface_hub import snapshot_download
-from olmicro_explorer.loader import checkpoint
+from olmicro_explorer.models.loader import checkpoint
 
 repo, options = checkpoint("275m")
 snapshot_download(repo, revision=options["revision"], allow_patterns=[
@@ -166,31 +166,48 @@ PY
 run=alignment/runs/smoke-local
 python -m olmicro_explorer plan --preset smoke --model 275m
 python -m olmicro_explorer run --preset smoke --model 275m --out "$run"
-python -m olmicro_explorer.report "$run"
+python -m olmicro_explorer.reports "$run"
 python -m olmicro_explorer.chat --size 275m --run "$run" --compare sft,dpo_ai -p "Is Paris the capital of France?"
 ```
 
-Open `index.html` inside the run folder, or `sycophancy.html` for the original reply viewer. Use a new folder for each experiment. The smoke preset checks the pipeline with tiny samples. For a larger comparison, use `python -m olmicro_explorer.compare --out alignment/runs/replicate-275m` with the required inputs. The [lab guide](docs/README.md) covers resuming runs, optional paid judging, chat and report generation. Only configure `ANTHROPIC_API_KEY` in the shell when explicitly running the optional reviewer.
+Open `index.html` inside the run folder, or `sycophancy.html` for the original reply viewer. Use a new folder for each experiment. The smoke preset checks the pipeline with tiny samples. For a larger comparison, use `python -m olmicro_explorer.training.compare --out alignment/runs/replicate-275m` with the required inputs. The [lab guide](docs/README.md) covers resuming runs, optional paid judging, chat and report generation. Only configure `ANTHROPIC_API_KEY` in the shell when explicitly running the optional reviewer.
 
 ## Working on the lab
 
 ### Project layout
 
-| Path | Purpose |
-| --- | --- |
-| `src/olmicro_explorer/` | Model loading, training, evaluation and report generation |
-| `src/olmicro_explorer/home.py` | Study catalog and run overview |
-| `src/olmicro_explorer/sycophancy/` | Misconception probes and paired judge viewer |
-| `src/olmicro_explorer/explorer/` | Live server, run sets, static export and web UI |
-| `src/olmicro_explorer/studies/` | Paired comparisons, reward studies and replication analyses |
-| `src/olmicro_explorer/method_lab/` | Probes, sparse dictionaries, interventions and controls |
-| `src/olmicro_explorer/answer_lab/` | Reward training, answer evaluation and circuit tracing |
-| [`runsets/`](runsets/results/README.md) | Model collections, evidence and reviewed study inputs |
-| `tests/` | Offline test suite |
-| `docs/` | Study notes, runtime and deployment guides |
-| `alignment/data/`, `alignment/runs/` | Ignored local inputs and saved experiments |
+The package under `src/olmicro_explorer/` is organized by topic. Each folder's `__init__.py` says what it holds.
 
-For a new interactive study, use the [extension guide](docs/explorer/README.md#extending). For a standalone run report, add its builder to `report.py` and an entry in `home.STUDIES`. Each run lists only the views successfully built from its inputs. Measurement protocols with verified hashes live beside their producers.
+| Path | What it holds |
+| --- | --- |
+| `models/` | Pinned Olmicro checkpoints ([`loader.py`](src/olmicro_explorer/models/loader.py)), one frozen backbone shared by LoRA adapters ([`lora.py`](src/olmicro_explorer/models/lora.py)), batched scoring and sampling ([`scoring.py`](src/olmicro_explorer/models/scoring.py)), activation reads and edits ([`instrument.py`](src/olmicro_explorer/models/instrument.py)) and saved policies ([`policies.py`](src/olmicro_explorer/models/policies.py)) |
+| `data/` | The HH download ([`fetch_hh.py`](src/olmicro_explorer/data/fetch_hh.py)), the join of human and AI labels ([`corpus.py`](src/olmicro_explorer/data/corpus.py)), frozen matched splits ([`splits.py`](src/olmicro_explorer/data/splits.py)) and local input paths |
+| `training/` | DPO, PPO, GRPO and KL losses ([`objectives.py`](src/olmicro_explorer/training/objectives.py)), SFT, preference, reward model and RL loops ([`loops.py`](src/olmicro_explorer/training/loops.py)), the staged `run` command ([`stages.py`](src/olmicro_explorer/training/stages.py)) and the matched comparison ([`matched.py`](src/olmicro_explorer/training/matched.py), [`compare.py`](src/olmicro_explorer/training/compare.py)) |
+| `evaluation/` | Held-out preference accuracy, misconception probes, first-token shifts, belief cues and reward model cross-checks |
+| `review/` | Blind exports, a second LLM judge, judge agreement and paired estimates |
+| `reports/` | Offline pages for a saved run (`python -m olmicro_explorer.reports RUN`), the run overview and the public 2.7B report |
+| `labs/` | Follow-up experiments on saved policies, one folder per question (below) |
+| `explorer/` | The app: live server, run sets, static export and the web UI |
+| `runtime/` | Colab and Drive support: packing, restore, resume, progress and reproduction |
+| `provenance.py` | Checks that a saved measurement came from the code in this checkout |
+
+| Lab | Question | Notes |
+| --- | --- | --- |
+| `labs/rewards/` | Do the reward models track answers or length and wording? | [Rewards](docs/REWARDS.md) |
+| `labs/answers/` | Can a reply earn a high reward without answering? | [Answer lab](docs/ANSWER_LAB.md) |
+| `labs/methods/` | Can a probe read information the model never uses? | [Methods lab](docs/METHOD_LAB.md) |
+| `labs/suggestion/` | How much does a user's suggestion change an answer? | [Mechanics](docs/MECHANICS.md) · [Blocks](docs/BLOCKS.md) · [Inspector](docs/INSPECTOR.md) |
+| `labs/sycophancy/` | When does the model agree with a false claim? | [Behavior](docs/BEHAVIOR.md) |
+| `labs/speaker/` | Who said it? | [Speaker](docs/SPEAKER.md) |
+| `labs/transfer/` | Do policy differences carry over to new passages? | [Transfer](docs/TRANSFER.md) |
+| `labs/policy_tests/` | What changed after preference training? | [Policy tests](docs/POLICY_TESTS.md) |
+| `labs/restoration/`, `labs/evidence/` | When does alignment change the decision? | [Restoration and evidence](docs/FOLLOWUP.md) |
+| `labs/decisions/` | How do feedback and training change decisions? | [Decisions](docs/CAMPAIGN.md) |
+| `labs/research/` | Reward fits, rollout budgets and replications | [Research](docs/RESEARCH.md) · [Replications](docs/REPLICATIONS.md) |
+
+Outside the package, [`runsets/`](runsets/results/README.md) holds model collections and reviewed study inputs, `tests/` the offline test suite and `docs/` the study notes. `alignment/data/` and `alignment/runs/` hold ignored local inputs and saved experiments.
+
+For a new interactive study, use the [extension guide](docs/explorer/README.md#extending). For a standalone run report, add its builder to [`reports/build.py`](src/olmicro_explorer/reports/build.py) and an entry in `reports.home.STUDIES`. Each run lists only the views successfully built from its inputs. Measurement protocols with verified hashes live beside their producers.
 
 ### Managing local data
 

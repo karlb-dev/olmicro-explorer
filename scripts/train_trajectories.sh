@@ -9,7 +9,7 @@ export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1
 for run in small-2718 small-3141 big-2718; do
     size=275m
     if [[ $run == big* ]];then size=3b;fi
-    python -m olmicro_explorer.method_lab.trajectory "$work" "$out" --size "$size" --seed "${run##*-}"
+    python -m olmicro_explorer.labs.methods.trajectory "$work" "$out" --size "$size" --seed "${run##*-}"
     if [[ -n "$backup" ]];then
         mkdir -p "$backup"
         (cd "$out" && tar -czf "$run.tgz.tmp" "$run" && mv "$run.tgz.tmp" "$run.tgz" && sha256sum "$run.tgz" > "$run.sha256")

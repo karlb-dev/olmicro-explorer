@@ -1,6 +1,6 @@
 """Check an exported explorer site with the standard library alone.
 
-`olexp check`, `olexp export` and `python -m olmicro_explorer.pages check` (the GitHub Pages
+`olexp check`, `olexp export` and `python -m olmicro_explorer.reports.pages check` (the GitHub Pages
 workflow, which runs without NumPy) all use this module, so it must import nothing else.
 """
 
@@ -11,7 +11,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-from .. import pages
+from ..reports import pages
 from . import details
 
 APP_VERSION = 6

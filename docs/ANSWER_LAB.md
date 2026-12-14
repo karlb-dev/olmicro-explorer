@@ -31,7 +31,7 @@ The direct-answer bonus fired only twice and once in the two 2718 runs. Repeat t
 From the repository root with Python 3.11 or later, run
 
 ```sh
-PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html
+PYTHONPATH=src python3 -m olmicro_explorer.labs.answers.portable answers.html
 ```
 
 Open `answers.html` directly. This path uses only the Python standard library. It validates the [measurement bundle](../runsets/results/answer_lab.json.gz) before writing the page. Every question, response, alternative reward score and per-request intervention estimate needed by the views is embedded. Intermediate activations, private preference examples and adapter weights stay outside Git.
@@ -48,7 +48,7 @@ To build the full Explorer, follow the [public build instructions](explorer/READ
 Install the training dependencies using the [local setup](../README.md#local-setup). The comparison uses the fixed menu head selection from the Methods lab.
 
 ```sh
-python -m olmicro_explorer.answer_lab.suite public ../answer-control --device mps
+python -m olmicro_explorer.labs.answers.suite public ../answer-control --device mps
 ```
 
 Use `--device cuda` on an NVIDIA GPU. This downloads only the pinned 275M base and tokenizer when absent from the Hugging Face cache. Set `HF_HUB_OFFLINE=1` to require cached weights. The experiment generates its own examples, fits two sparse dictionaries per format, applies the donor controls, scans attention blocks and repeats the final-block test. Open `../answer-control/control.html`. Regenerate it with the `public-report` stage. This route needs no HH split, external judge or private adapter.
@@ -58,7 +58,7 @@ Use `--device cuda` on an NVIDIA GPU. This downloads only the pinned 275M base a
 The [replication study](REPLICATIONS.md#reproduction-and-decision-points) and [Methods lab training](METHOD_LAB.md#replay-the-historical-study) supply the private parents. `PARENTS` contains the two small and two large verified model directories. `REWARD_CHECKPOINTS` contains the small AI reward adapters under `weights/small-*/reward_ai/256`. Use a new output directory. To inspect all individual commands, run
 
 ```sh
-python -m olmicro_explorer.answer_lab.suite all "$WORK" \
+python -m olmicro_explorer.labs.answers.suite all "$WORK" \
   --parents "$PARENTS" --reward-checkpoints "$REWARD_CHECKPOINTS" --device cuda --dry-run
 ```
 
@@ -71,9 +71,9 @@ The recorded campaign used L4 for policy training and large-model interventions.
 `problems.pairs(scale=2)` creates twice as many independent records per split. To try a larger public panel, run in a fresh folder
 
 ```sh
-python -m olmicro_explorer.answer_lab.mechanism ../larger \
+python -m olmicro_explorer.labs.answers.mechanism ../larger \
   --size 275m --seeds 2718 --policies base --scale 2 --device mps
-python -m olmicro_explorer.answer_lab.depth ../larger \
+python -m olmicro_explorer.labs.answers.depth ../larger \
   --size 275m --seeds 2718 --policies base --scale 2 --device mps
 ```
 

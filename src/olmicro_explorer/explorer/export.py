@@ -17,11 +17,19 @@ import tempfile
 import time
 from pathlib import Path
 
-from .. import pages
+from ..reports import pages
 from . import build, details, runs
 from .common import dumps
 from .server import WEB
-from .site import APP_VERSION, LIMIT, PRIVATE, SITE_SCHEMA, check, site_wrapper, wrapper  # noqa: F401  (re-exported for callers)
+from .site import (  # noqa: F401  (re-exported for callers)
+    APP_VERSION,
+    LIMIT,
+    PRIVATE,
+    SITE_SCHEMA,
+    check,
+    site_wrapper,
+    wrapper,
+)
 
 ABSOLUTE = re.compile(r"(?:/Users|/home|/private|/tmp|/content|[A-Z]:\\)[^\s'\"]*")
 

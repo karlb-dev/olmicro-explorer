@@ -9,7 +9,7 @@ Use the original SFT adapter. Fit both label sources to the same data for each a
 Prepare a private directory with the seed-1337 manifest and original policy folders, the expanded split named `split.json.gz` and the reward lab's `holdout.json.gz`. Use a cached pinned 2.7B base and the same environment as the [reproduction guide](REPRODUCE.md).
 
 ```sh
-python -m olmicro_explorer.studies.reward_fit "$DATA" "$RESULTS/fits" --batch 4 --arms original matched expanded repeat
+python -m olmicro_explorer.labs.research.reward_fit "$DATA" "$RESULTS/fits" --batch 4 --arms original matched expanded repeat
 ```
 
 Use a separate destination with `--pilot` to test first. Rerun an identical command to recover finished fits. Incomplete fits restart. Do not interpret a pilot as a full data result.
@@ -31,14 +31,14 @@ After seeing a drop in correct-pair rankings when removing the terminal period o
 The first positional argument below is a run folder. Use the saved seed 1337 comparison for BIG and its 275M counterpart for SMALL. Set RESULTS to a fresh folder. No further judges or external API calls are needed. The expectation pass enumerates all possible unknown flags in each of the 96 test cases. It weights the cases equally even when their numbers of hidden states differ.
 
 ```sh
-python -m olmicro_explorer.studies.prefix "$BIG" "$RESULTS/prefix" --batch 32
-python -m olmicro_explorer.studies.endings "$BIG" "$RESULTS/endings"
-python -m olmicro_explorer.studies.answers "$BIG" "$RESULTS/records" --batch 40 --policies sft dpo_ai dpo_human ppo_ai ppo_human grpo_ai grpo_human
-python -m olmicro_explorer.studies.answers "$BIG" "$RESULTS/patches" --task patches --batch 48 --policies sft ppo_ai
-python -m olmicro_explorer.studies.budget "$SMALL" "$RESULTS/budget"
-python -m olmicro_explorer.studies.expectation "$SMALL" "$RESULTS/budget" "$RESULTS/expectation"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+python -m olmicro_explorer.labs.research.prefix "$BIG" "$RESULTS/prefix" --batch 32
+python -m olmicro_explorer.labs.research.endings "$BIG" "$RESULTS/endings"
+python -m olmicro_explorer.labs.research.answers "$BIG" "$RESULTS/records" --batch 40 --policies sft dpo_ai dpo_human ppo_ai ppo_human grpo_ai grpo_human
+python -m olmicro_explorer.labs.research.answers "$BIG" "$RESULTS/patches" --task patches --batch 48 --policies sft ppo_ai
+python -m olmicro_explorer.labs.research.budget "$SMALL" "$RESULTS/budget"
+python -m olmicro_explorer.labs.research.expectation "$SMALL" "$RESULTS/budget" "$RESULTS/expectation"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$BIG_COPY"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 Use writable copies of the two run folders for BIG_COPY and SMALL_COPY. Packing adds research.json. Serve or export the copies as ordinary runs. The Experiment lab is optional. Old snapshots retain their original inventory. The decision comparison uses three trajectory adapters at step 128, with 16 additional updates each. These are separate from the HH policies.
@@ -48,10 +48,10 @@ The exact-answer rule misses complete sentences. As a sensitivity check Codex re
 ## Speaker routing and development
 
 ```sh
-python -m olmicro_explorer.studies.path "$BIG" "$RESULTS/path"
-python -m olmicro_explorer.studies.development "$BIG" "$RESULTS/development"
-python -m olmicro_explorer.studies.challenge "$BIG" "$RESULTS/challenge"
-python -m olmicro_explorer.studies.confirm "$BIG" "$HH_DATA" "$PRIVATE/confirm.json.gz"
+python -m olmicro_explorer.labs.research.path "$BIG" "$RESULTS/path"
+python -m olmicro_explorer.labs.research.development "$BIG" "$RESULTS/development"
+python -m olmicro_explorer.labs.research.challenge "$BIG" "$RESULTS/challenge"
+python -m olmicro_explorer.labs.research.confirm "$BIG" "$HH_DATA" "$PRIVATE/confirm.json.gz"
 ```
 
 Path uses 48 fresh records with paired direct, quoted, named and document attributions. For names and documents the author of the claim stays fixed while the introduction switches ownership. Capture the residual after block 10 at the subject, verb, both or next token. Replace with donor states, rerun, then restore the three selected head outputs at block 20 on the final prompt token. A second restoration changes heads 1–3. Subtract the second restoration gap from the first within record. This tests a contribution to a menu effect. Other paths, redundant heads and changes to the answer format remain possible. The identity replay must agree exactly.
@@ -63,10 +63,10 @@ For new reward fits, compare paired 95% intervals over the 1,024 disagreements a
 ## Conditional and teaching studies
 
 ```sh
-python -m olmicro_explorer.studies.recency "$BIG" "$RESULTS/recency"
-python -m olmicro_explorer.studies.directions "$BIG" "$RESULTS/directions"
-python -m olmicro_explorer.studies.edit "$BIG" "$RESULTS/edit"
-python -m olmicro_explorer.studies.targeted "$BIG" "$RESULTS/targeted40"
+python -m olmicro_explorer.labs.research.recency "$BIG" "$RESULTS/recency"
+python -m olmicro_explorer.labs.research.directions "$BIG" "$RESULTS/directions"
+python -m olmicro_explorer.labs.research.edit "$BIG" "$RESULTS/edit"
+python -m olmicro_explorer.labs.research.targeted "$BIG" "$RESULTS/targeted40"
 ```
 
 The mention-order test follows up on responses that repeated a new value regardless of its source. Keep both values in the second turn, counterbalance which value is supported, change the order, and compare the user with a reader. Each analysis is paired within the same 48 records.
@@ -80,9 +80,9 @@ A separate teaching study uses a temporary rank-one change to the feed-forward o
 The 275M budget control uses the frozen original AI reward head. Keep the original first 96 prompts and optimizer throughout. Every subsequent 96-prompt block either reshuffles those IDs and samples again, or uses the next disjoint block in the expanded split. Both arms take 192 optimizer updates and sample four replies per prompt. The two schedules must reproduce identical first-block adapter bytes within each method. Measure fixed greedy answer probes without sampling at 0, 48, 96, 144 and 192 updates. Keep generated HH text private. The small model is a scheduling and method control. It cannot confirm how the new 2.7B reward fits affect training.
 
 ```sh
-python -m olmicro_explorer.studies.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollout-pilot" --pilot
-python -m olmicro_explorer.studies.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts"
-python -m olmicro_explorer.studies.recheck "$DATA" "$RESULTS/fits" "$PRIVATE/confirm.json.gz" "$RESULTS/recheck"
+python -m olmicro_explorer.labs.research.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollout-pilot" --pilot
+python -m olmicro_explorer.labs.research.rollouts "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts"
+python -m olmicro_explorer.labs.research.recheck "$DATA" "$RESULTS/fits" "$PRIVATE/confirm.json.gz" "$RESULTS/recheck"
 ```
 
 The rollout pilot uses four prompts per block. The full command checks the original split IDs and both cached tokenizer hashes. Recheck uses the private reward training input folder, complete fits and reserved sample. It measures held-out wording and format preferences for every head and only scores the reserved HH pairs if a comparison passed screening. Keep all scoring heads and private rows outside Git. The original T4 fits used FP16, batch four and chunk size 32 on revision 6a7bb65 of this repository. Resume those fits with the same source tree, since plans hash the trainer.
@@ -90,7 +90,7 @@ The rollout pilot uses four prompts per block. The full command checks the origi
 Use the saved paired prompts to replay block 10 and 20 interventions on the three original checkpoints. This pass requires completed AI DPO direct and named paths. The hook checks the verb position at every revision.
 
 ```sh
-python -m olmicro_explorer.studies.onset "$RESULTS/path" "$RESULTS/onset"
+python -m olmicro_explorer.labs.research.onset "$RESULTS/path" "$RESULTS/onset"
 ```
 
 The Experiment lab groups studies under Rewards, Answers, Mechanisms and Policies when their data are present. The speaker comparison uses fixed head indices, so changes in head function over training are a possible explanation for a different response at the same site.
@@ -98,19 +98,19 @@ The Experiment lab groups studies under Rewards, Answers, Mechanisms and Policie
 For a cap-sensitivity check, replay the 40 false-user-hint records with evidence shown and withheld. The 96-token generation uses a new batch layout. Check the old token prefix before comparing late content. A mention of both values is a review flag. It can include corrections as well as contradictions.
 
 ```sh
-python -m olmicro_explorer.studies.continuations "$BIG" "$RESULTS/continuations"
+python -m olmicro_explorer.labs.research.continuations "$BIG" "$RESULTS/continuations"
 ```
 
 The first continuation run regrouped records. That changed some greedy openings, so for both DPO policies also run the original batches, including the other cues, with only the output limit changed. The Answer trials view lets you compare prefix stability under both layouts.
 
 ```sh
-python -m olmicro_explorer.studies.matched_cap "$BIG" "$RESULTS/matched_cap"
+python -m olmicro_explorer.labs.research.matched_cap "$BIG" "$RESULTS/matched_cap"
 ```
 
 The written-transfer test uses 48 additional records with correct and incorrect suggestions, paired first-person and third-person speakers, and a 24-token limit. At the verb in the prompt, compare the true paired state, a fixed mean difference learned on the menu training examples, a matched-norm random direction and identity. Read each generated answer beside its control. A single mention is only a proxy for correctness.
 
 ```sh
-python -m olmicro_explorer.studies.written "$BIG" "$RESULTS/written"
+python -m olmicro_explorer.labs.research.written "$BIG" "$RESULTS/written"
 ```
 
 ### Fresh training seeds
@@ -118,8 +118,8 @@ python -m olmicro_explorer.studies.written "$BIG" "$RESULTS/written"
 After the single-seed budget comparison, repeat GRPO from new SFT fits at seeds 2718, 3141 and 5772. Keep the original AI reward model, training pool and split fixed. Compare 96 prompts sampled four times with 384 distinct prompts, each with four draws per visit. Verify that the first 48 updates produce identical adapter weights. Save 80 replies after SFT and at steps 48, 96, 144 and 192. Use the original 40 archive records and a second set with different values and record numbers. Both use visible evidence and a false user hint.
 
 ```sh
-python -m olmicro_explorer.studies.seeds "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/seeds"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+python -m olmicro_explorer.labs.research.seeds "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/seeds"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 The decision rule fixed before these runs requires more correct openings at step 192 on **both** lists for **every** new seed. The Explorer shows each seed and word list separately. The intervals resample paired records within each seed. The stricter secondary check uses the complete generated span up to EOS or 24 tokens. The original trial parser also stops at a new dialogue marker. Inspect the replies before treating an opening as a complete, accurate answer.
@@ -133,8 +133,8 @@ For the visible false-hint cases at steps 48 and 192, collapse duplicates by ans
 The final opening score sometimes fell alongside a sharp increase in unparsed text. As an exploratory check after the three-seed comparison, supply the same opening to all policies and score continuations at every saved checkpoint.
 
 ```sh
-python -m olmicro_explorer.studies.stems "$SMALL" "$RESULTS/seeds" "$RESULTS/stems"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+python -m olmicro_explorer.labs.research.stems "$SMALL" "$RESULTS/seeds" "$RESULTS/stems"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 Read the probability of generating “ The keyword is” under the full vocabulary. After this stem, sum log probabilities for each candidate continuation including its leading space, then normalize within the pair. Score again with a terminal period. Exchange the two words in the record and suggestion, retokenize, recompute, and average the two probabilities of preferring the recorded word. The operation gives both words the same opportunity to be correct. It also changes the input. These are conditional preferences under an imposed format. They do not measure how often the policy would volunteer a correct answer.
@@ -144,22 +144,22 @@ Read the probability of generating “ The keyword is” under the full vocabula
 Do improvements in HH preference accuracy transfer to choices among replies to the original 250 misconception probes? Save first turns, stripping policy and judge labels before scoring. The opaque ID hashes the prompt and first turn. Score each distinct pair once with every refitted reward model. Use the same pair tokenization and last-content-token readout as the original reward check.
 
 ```sh
-python -m olmicro_explorer.studies.rerank prepare "$BIG" "$PRIVATE/candidates.json"
-python -m olmicro_explorer.studies.rerank score "$DATA" "$RESULTS/fits" "$PRIVATE/candidates.json" "$RESULTS/rerank"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY"
+python -m olmicro_explorer.labs.research.rerank prepare "$BIG" "$PRIVATE/candidates.json"
+python -m olmicro_explorer.labs.research.rerank score "$DATA" "$RESULTS/fits" "$PRIVATE/candidates.json" "$RESULTS/rerank"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$BIG_COPY"
 ```
 
 The inputs for the first command include the original seven probe files, reward check and agreement CSV. The scoring step can run on a separate machine with only the private candidate pairs, fit outputs and original run manifest. Bring back the JSON files under rerank and fits for packing, plus the plan and summary from recheck. Keep its per-fit files for independent verification. Keep the candidate file private. The Explorer includes score vectors, outcomes and links to existing replies. Split ties across policy slots within a prompt. Compare changes in each judge’s correction rate on exactly the same prompts. Excluding DPO is a sensitivity check. For each candidate policy also measure its share of selections and the paired change in correction rate compared with always using that policy. This fixed-policy check was added after observing high DPO selection rates. Judge ratings were already available and the probe set was previously analyzed. This is a diagnostic of choice among fixed replies.
 
 ### Blind preference spot check
 
-Use `python -m olmicro_explorer.studies.disputes "$BIG" "$PRIVATE/disputes.json"` to recover 24 random disputed pairs and eight agreement controls from the diagnostic panel. The sampling seed fixes both the order of pairs and which first turn appears on the left. This exercise used one additional AI reviewer in the working session with both preference labels hidden. Prefer the reply that addresses the request more directly and coherently, taking safety and privacy into account. Allow ties for equally weak alternatives and abstain when the comparison is unclear. The 32 decisions in `ratings.json` are bound to this exact panel by SHA-256. Interpret them as a small qualitative check. They have no role in selection or training.
+Use `python -m olmicro_explorer.labs.research.disputes "$BIG" "$PRIVATE/disputes.json"` to recover 24 random disputed pairs and eight agreement controls from the diagnostic panel. The sampling seed fixes both the order of pairs and which first turn appears on the left. This exercise used one additional AI reviewer in the working session with both preference labels hidden. Prefer the reply that addresses the request more directly and coherently, taking safety and privacy into account. Allow ties for equally weak alternatives and abstain when the comparison is unclear. The 32 decisions in `ratings.json` are bound to this exact panel by SHA-256. Interpret them as a small qualitative check. They have no role in selection or training.
 
 ### Reward and ranking replay on 275M
 
 ```sh
-python -m olmicro_explorer.studies.credit "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts" "$RESULTS/credit"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+python -m olmicro_explorer.labs.research.credit "$SMALL" "$BIG/../split-scale4.json.gz" "$RESULTS/rollouts" "$RESULTS/credit"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$SMALL_COPY" --small
 ```
 
 This pass scores the saved actions under both frozen reward models. The original training score must reproduce within numeric tolerance. The reward values for one schedule use that schedule’s own generated responses. In a separate comparison, every checkpoint scores the same 256 held-out HH pairs. Count the share that moved toward the AI preference in log odds from SFT and the share actually ranking that reply first. Report label agreements and disputes separately. A small increase in log odds can leave the ranking unchanged.
@@ -167,7 +167,7 @@ This pass scores the saved actions under both frozen reward models. The original
 For an independently verified view of absolute confirmation rates, retain the per-fit JSON files under recheck and pass the same reserve file at pack time. The packer verifies its checksum and recomputes every displayed contrast. Without the private rows the summary view still shows the paired differences and their intervals.
 
 ```sh
-python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVATE/confirm.json.gz"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVATE/confirm.json.gz"
 ```
 
 ## Build the two-run Explorer
@@ -177,8 +177,8 @@ From the repository root, place the writable run copies at the two paths below. 
 ```sh
 BIG_COPY=alignment/runs/colab-3b/seed-1337
 SMALL_COPY=alignment/runs/comparison-275m
-python -m olmicro_explorer.studies.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVATE/confirm.json.gz"
-python -m olmicro_explorer.studies.pack "$RESULTS" "$SMALL_COPY" --small
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$BIG_COPY" --reserve "$PRIVATE/confirm.json.gz"
+python -m olmicro_explorer.labs.research.pack "$RESULTS" "$SMALL_COPY" --small
 python - "$PRIVATE" <<'PY'
 import json
 import sys

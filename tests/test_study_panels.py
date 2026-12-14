@@ -5,9 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from olmicro_explorer.explorer import build
-from olmicro_explorer.studies import panel
-from olmicro_explorer.studies.common import check_plan, interval
-from olmicro_explorer.studies.reward_fit import sample, summarize
+from olmicro_explorer.labs.common import check_plan, interval
+from olmicro_explorer.labs.research import panel
+from olmicro_explorer.labs.research.reward_fit import sample, summarize
 
 
 class Experiments(unittest.TestCase):
@@ -133,7 +133,7 @@ class Experiments(unittest.TestCase):
 
 class PackTests(unittest.TestCase):
     def test_align_prefixes(self):
-        from olmicro_explorer.studies.pack import paired_scores
+        from olmicro_explorer.labs.research.pack import paired_scores
 
         rows = [
             {
@@ -154,7 +154,7 @@ class PackTests(unittest.TestCase):
                 paired_scores(rows, broken)
 
     def test_readout_sensitivity(self):
-        from olmicro_explorer.studies.pack import broad_label, first_diff
+        from olmicro_explorer.labs.research.pack import broad_label, first_diff
 
         r = {
             "answer": "apple",
@@ -172,7 +172,7 @@ class ConditionalStudyTests(unittest.TestCase):
     def test_calibration(self):
         import numpy as np
 
-        from olmicro_explorer.studies.analysis import calibration, margins
+        from olmicro_explorer.labs.research.analysis import calibration, margins
 
         raw = [[3, 1], [3, 1], [0, 0]]
         z = margins(raw, np.array([True, False, True]), "ai")
@@ -184,7 +184,7 @@ class ConditionalStudyTests(unittest.TestCase):
             margins([[1, float("inf")]], np.array([True]), "human")
 
     def test_site_specificity(self):
-        from olmicro_explorer.studies.analysis import path_stats
+        from olmicro_explorer.labs.research.analysis import path_stats
 
         row = {
             "scores": {
@@ -201,7 +201,7 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(stats["specificity"], [4, 0.2, 0.2, 0.2])
 
     def test_budget_contrasts_are_paired_by_case(self):
-        from olmicro_explorer.studies.analysis import budget_effects
+        from olmicro_explorer.labs.research.analysis import budget_effects
 
         runs = []
         for seed in [17, 29]:
@@ -232,7 +232,7 @@ class ConditionalStudyTests(unittest.TestCase):
     def test_confirmation_gate(self):
         import numpy as np
 
-        from olmicro_explorer.studies.recheck import select
+        from olmicro_explorer.labs.research.recheck import select
 
         labels = np.array([True, True, False, False])
         z = {
@@ -249,7 +249,7 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(select(z, labels), {"repeat-ai": ["original-ai"]})
 
     def test_paired_checkpoint_change(self):
-        from olmicro_explorer.studies.analysis import contrasts
+        from olmicro_explorer.labs.research.analysis import contrasts
 
         def trial(k, x):
             return {
@@ -272,7 +272,7 @@ class ConditionalStudyTests(unittest.TestCase):
             contrasts(p)
 
     def test_seed_pairing(self):
-        from olmicro_explorer.studies.analysis import seed_contrast
+        from olmicro_explorer.labs.research.analysis import seed_contrast
 
         def word(bank, key, opening):
             return {
@@ -299,7 +299,7 @@ class ConditionalStudyTests(unittest.TestCase):
     def test_review_never_scores_partial_panels(self):
         import hashlib
 
-        from olmicro_explorer.studies.analysis import review_rollout
+        from olmicro_explorer.labs.research.analysis import review_rollout
 
         row = {
             "cue": "user-false",
@@ -322,7 +322,7 @@ class ConditionalStudyTests(unittest.TestCase):
     def test_stem_scores_condition_before_averaging(self):
         import math
 
-        from olmicro_explorer.studies.analysis import word_preference
+        from olmicro_explorer.labs.research.analysis import word_preference
 
         # 3:1 odds on one assignment, 1:1 on the other.
         rows = [[-2, math.log(p), math.log(p / 2)] for p in (0.6, 0.2, 0.1, 0.1)]
@@ -333,8 +333,8 @@ class ConditionalStudyTests(unittest.TestCase):
             word_preference(rows)
 
     def test_rescore_splits_ties_across_policies(self):
-        from olmicro_explorer.studies.rerank import candidates, identifier
-        from olmicro_explorer.studies.selection import choose, compare_fixed
+        from olmicro_explorer.labs.research.rerank import candidates, identifier
+        from olmicro_explorer.labs.research.selection import choose, compare_fixed
 
         def row(t, label):
             return {
@@ -361,7 +361,7 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(choose(rows, z, ["a", "b", "c"])[0, 0], 1)
 
     def test_dispute_sample(self):
-        from olmicro_explorer.studies.disputes import sample
+        from olmicro_explorer.labs.research.disputes import sample
 
         rows = [{"id": i, "agrees": i % 3 == 0} for i in range(100)]
         paired = list(sample(rows))
@@ -373,7 +373,7 @@ class ConditionalStudyTests(unittest.TestCase):
     def test_movement_can_leave_ranking_unchanged(self):
         import numpy as np
 
-        from olmicro_explorer.studies.analysis import policy_credit
+        from olmicro_explorer.labs.research.analysis import policy_credit
 
         data = policy_credit(
             [[4, 2], [3, 2]], [[3, 2], [4, 2]], np.array([True, False])
@@ -384,7 +384,7 @@ class ConditionalStudyTests(unittest.TestCase):
         self.assertEqual(data["agreement"]["rank"][1], 1)
 
     def test_confirmation_rejects_wrong_reserve(self):
-        from olmicro_explorer.studies.analysis import confirmation
+        from olmicro_explorer.labs.research.analysis import confirmation
 
         with tempfile.TemporaryDirectory() as tmp:
             reserve = Path(tmp) / "reserve"

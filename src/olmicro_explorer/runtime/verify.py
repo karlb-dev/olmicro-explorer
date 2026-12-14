@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 from safetensors import safe_open
 
-from ..policies import DEFAULTS, POLICIES, verify
+from ..models.policies import DEFAULTS, POLICIES, verify
 from .bases import HERE, sha
 
 

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import torch
 
-from .blind import first_turn
-from .policies import DEFAULTS, POLICIES, Policies
+from .models.policies import DEFAULTS, POLICIES, Policies
+from .review.blind import first_turn
 
 HELP = f"""Type a message to continue the conversation.
 /compare TEXT  Compare all policies on this message without changing the chat.

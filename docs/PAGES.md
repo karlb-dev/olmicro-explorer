@@ -28,7 +28,7 @@ To verify the release, compare `provenance.commit` in [the live manifest](https:
 
 - Edit the interface in `src/olmicro_explorer/explorer/web/`. Every build uses these files directly.
 - The two model entries and claims live in [the public collection](../runsets/olmicro-research.json). Public measurements, study attachments and their input digests live under [runsets/results](../runsets/results/). The [data guide](../runsets/results/README.md) explains how to replace a measurement.
-- The build regenerates findings, study navigation, JSON files and the equivalent offline scripts. Historical study links and direct downloads are preserved. Check the complete output with `PYTHONPATH=src python -m olmicro_explorer.pages check build/site`.
+- The build regenerates findings, study navigation, JSON files and the equivalent offline scripts. Historical study links and direct downloads are preserved. Check the complete output with `PYTHONPATH=src python -m olmicro_explorer.reports.pages check build/site`.
 - Review every new public input, including text embedded in HTML, before committing. Keep private preference examples, log files, local paths, credentials, weights and adapters outside the repository. Preserve source attribution on the SQuAD sample. Automated checks cover only some forms of private data.
 
 ## Local experiments

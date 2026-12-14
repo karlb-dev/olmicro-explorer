@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .. import home, pages
+from ..reports import home, pages
 
 # The smaller run also has the evidence, training and credit studies.
 ALLOWED = (

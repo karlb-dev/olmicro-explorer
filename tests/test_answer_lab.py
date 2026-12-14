@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from olmicro_explorer.answer_lab import collect, features, problems, suite, train
+from olmicro_explorer.labs.answers import collect, features, problems, suite, train
 
 
 class Protocol(unittest.TestCase):
@@ -122,7 +122,7 @@ class Protocol(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("torch"), "GPU study dependencies")
     def test_donor_matching(self):
-        from olmicro_explorer.answer_lab import patch, terminal
+        from olmicro_explorer.labs.answers import patch, terminal
 
         self.assertTrue(
             set(terminal.NEW).isdisjoint(problems.DEV + problems.TRAIN + problems.TEST)

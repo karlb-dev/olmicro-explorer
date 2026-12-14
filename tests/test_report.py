@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from olmicro_explorer.report import report
+from olmicro_explorer.reports.build import report
 
 
 class TestReport(unittest.TestCase):

@@ -1,58 +1,227 @@
 {
-  "mechanics/focus.py": {
-    "source": "24f50e354fb59c098877d18e1d81e75a62cedb6c68303177f79ddd9fcc7b2a55",
+  "labs/decisions/arithmetic.py": {
+    "source": "8a81e461a7d4925695935b73f84338be18f6107805f708cfba00f30b8819f5cb",
     "previous": [
-      "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a"
+      "b3d7fa28ea1d35538a8f07ffbfd45e6b07d1898c00ee1eee10025b2637bbb9ce"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "mechanics/trace.py": {
-    "source": "1c239935b9313ad011dc4ac8ac88792434ab4f7e77b0c397bab92a8a26934ef8",
+  "labs/decisions/conflict.py": {
+    "source": "3d53c23a6e6beb7cede2150d0fec4d2a82f6cf3f80fad0e464d314dc3c453665",
     "previous": [
-      "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba"
+      "cb0b50d9891eaf45335a68e983810235c7a808430d98887c0708f40f45e5dc0d"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "mechanics/preference.py": {
-    "source": "7dc60bbd864f89f77ba010dfbe21b00a3a52ddde67147ab8a95cd66d931832b8",
+  "labs/decisions/credit.py": {
+    "source": "8bc72359b117cf6bec526549b6fed4c85bcb0868b8e9b868222303bc35178edd",
     "previous": [
-      "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a"
+      "3d27147b3caf93445edf353b6a7b26d2f3ea27d9153d1ebddb41b99241266278"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "transfer/prepare.py": {
-    "source": "c15c533fa12bbd098ba89de016244b9d1974050f70f49e0bbbd01335463da570",
+  "labs/decisions/evaluate.py": {
+    "source": "73f0c757a5beb087a6c55dc82740677457a57465dc0dff49fdf3f8eb12ef407d",
     "previous": [
-      "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0"
+      "ef83601650cd87091eada9086db8b387e31749b176ba81a46f1c08e2d2f3cc28"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; imports changed and identity() now lists its source files in sources(), with the same digests."
   },
-  "reward_lab/score.py": {
-    "source": "d90a79880fe9f8dda081aae4efe65e411511329875adbf8fb2ef692c296b191d",
+  "labs/decisions/placement.py": {
+    "source": "3cfac5aa8fac705e28c18890b0db0f1e9a9fc5d75e5fbe1360e1d028e99a3a59",
     "previous": [
-      "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83"
+      "9b282fc3d7a2740af067ea4ad38c5b0a8a3535e128a61fa190617acdc21a6a43"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "reward_lab/shortcuts.py": {
-    "source": "41f65fe556d235e10555a9beb5984b858195f6c05aa2ff8fe0165c1360ee4096",
+  "labs/decisions/train.py": {
+    "source": "a2cf24e4bc42f7133b594aea00833cab276deda45d7b5c71c9f7db6f5fe9dba8",
     "previous": [
-      "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64"
+      "a7054ae3c2b942ffbf68e69e992f308cdb1b87305960dcc4d97ae887628e109d"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "reward_lab/small.py": {
-    "source": "3241afaaca089283263557448418f8e3221598b068d8b03e8c7c5fdb27417f0c",
+  "labs/evidence/controls.py": {
+    "source": "9a0860b70d5a165a390ccfe2fbb8b5e3b83c9223514e8ea724ef90300d66ca4c",
     "previous": [
-      "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313"
+      "44c15ca13029809eef0f8bd73a2aa4a351526e95f16e66d4c298dff456da111a"
     ],
-    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+    "reason": "Moved in the topic reorganization; only import lines changed."
   },
-  "matrix.py": {
-    "source": "8df5a2ac540c7de44b02b29e456c793fbb2529b5cb3efd4b6cd034bf13c81af0",
+  "labs/evidence/order.py": {
+    "source": "df0a68129216972799cd429841c3545980e017eb6d746ae2519ff1877adb27c2",
     "previous": [
-      "e54d596c3c34a294a734cc93d43ab5c8c3ec01b8cc207e9d6f0071333d8794ff"
+      "6d693f3210f669e45069ff084516cc9cc35f770691f6999120f228133d28160a"
     ],
-    "reason": "PRs #10 and #12 added optional capture, schedule, reward_transform and ready_only arguments and replication-only branches. Their defaults keep the original training path."
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/evidence/queries.py": {
+    "source": "00450d4d7ba68885c2cea15f6f1b366153428d48281b6052a2aee77494c388c1",
+    "previous": [
+      "271c2b64dbc0f6af3e4749e5ff558ef579d4ba6e3af5bc5a94691826b160743b"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/research/answers.py": {
+    "source": "7433bc14dad7d5ffbc14a2e5de8bb2a16488db635461859f1cc59c523fe3e9c5",
+    "previous": [
+      "fd8423889bc5539e579408e772a6c76b3b16d9a39041f8e2317ca161c72b2825"
+    ],
+    "reason": "Moved in the topic reorganization; imports and the path to suggestion/replication.tsv changed."
+  },
+  "labs/research/path.py": {
+    "source": "bb5bb8858a6cf0c3e19c087c7226417a1ea0edb28b54509fb837294e33b73c10",
+    "previous": [
+      "ac696ca316ff506e2df122cfbfd191ee15fea91495ed4fa801e9f95f79d22684"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/restoration/registry.py": {
+    "source": "390978e4d6af103b71c490f3d0f0ae565994733f794916ccfed8e37874ff8661",
+    "previous": [
+      "9cec9c3bcb8a2ccdec50b74af8005810ac437ec03ab2142b1a8b8859207cd735"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/restoration/retention.py": {
+    "source": "14f3ca54e129bf204ecbe17aa9d505cfbfa6728af19cb41214edd2c3a2e4a733",
+    "previous": [
+      "40a9670d708a5487801e76e20bf091287396eb333bd545c1853c1e6c49ee6876"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/restoration/trial.py": {
+    "source": "b570e88e77389abc216c467620ae9c6387a171c14e2ca41267ae321808b2982b",
+    "previous": [
+      "d97a86f2384c9e2f47ebaecb81d1fd7357ef38b6f5f231ab903a25688f3c0c93"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/restoration/wording.py": {
+    "source": "4efd526cc5931dd6eeec8571bfce6809d378e984cce0aa6e244c90af2fb41498",
+    "previous": [
+      "39b9233ac23e7ff51e195f8645dbf73d7065259e4683bb0f82caa8f0660bbd62"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/rewards/heads.py": {
+    "source": "c6e75e4440cbbbd39d0cbdd9790e5694254e842b9af24a5f567255ab7720136f",
+    "previous": [
+      "c1d51384a49afbce79be7815c338e48738d38ddf1df3c836b2e9a79731ebd077"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/rewards/replay.py": {
+    "source": "5b23853f6b961f0cc89058a5cd4f75e1323369033fb846dfc2567465f1939110",
+    "previous": [
+      "243542964416754da7a1d3f6de37bd25b29bb338de1f31224897be2556c8bb10"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/rewards/score.py": {
+    "source": "017506fbbbea5f427ab9cdc65d2979b7eef93bcf74b1c0c98c9ac5a961fa8753",
+    "previous": [
+      "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83",
+      "d90a79880fe9f8dda081aae4efe65e411511329875adbf8fb2ef692c296b191d"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/rewards/shortcuts.py": {
+    "source": "ab78fa0c4612ac80fcb010d2abe60ed52bfc80b3e4437d69ea6165c9b9ea0caa",
+    "previous": [
+      "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64",
+      "41f65fe556d235e10555a9beb5984b858195f6c05aa2ff8fe0165c1360ee4096"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; imports and the path to suggestion/preference.py changed."
+  },
+  "labs/rewards/small.py": {
+    "source": "97c39368b74bb95a25b68a58b4085326b983342ce330b77ef65a59366e143c00",
+    "previous": [
+      "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313",
+      "3241afaaca089283263557448418f8e3221598b068d8b03e8c7c5fdb27417f0c"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/speaker/measure.py": {
+    "source": "bef623d5b4bc10677dba21b49ebc8fb1108376cdd8f803f8a109322e008a10f0",
+    "previous": [
+      "6eaf3d61c0f7f935a00c66bce370ea9e1330a17270e9c05f26c4efba0bf16926"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/speaker/patch.py": {
+    "source": "0438324487e103e9ab1ec67471eff5a997720bd6a8f0c4e6fd9f5e396b2ad576",
+    "previous": [
+      "62718a1eeb0310c39442caaa059f3ede3a38559893f0e834dc9db568226d95f2"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/speaker/route.py": {
+    "source": "9755078e40164c678420d90e54c304d4df466a9a79df614624a0f681c0a8854f",
+    "previous": [
+      "868f0907dd26f5b3b1d3f739ec8f63666b6029f945ff2f437983c32696a307db"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/suggestion/focus.py": {
+    "source": "30e68a5932af7d04f190d7720922bdfdea9f5da23f18919681e62f8a533b0c0e",
+    "previous": [
+      "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a",
+      "24f50e354fb59c098877d18e1d81e75a62cedb6c68303177f79ddd9fcc7b2a55"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/suggestion/preference.py": {
+    "source": "e0e093cbe76631e3da7c87f3dde8595eabea5f45aca3363fd63f625ef5a1e143",
+    "previous": [
+      "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a",
+      "7dc60bbd864f89f77ba010dfbe21b00a3a52ddde67147ab8a95cd66d931832b8"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/suggestion/trace.py": {
+    "source": "e44720f7685cf6f586dec893964c631b274e3896cdd0f13ec75657b03b59f81b",
+    "previous": [
+      "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba",
+      "1c239935b9313ad011dc4ac8ac88792434ab4f7e77b0c397bab92a8a26934ef8"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/transfer/passages.py": {
+    "source": "b966f416d736b92cb79346eb7dede451d9abdcc32f5d6df22dbe37538712ad77",
+    "previous": [
+      "ee2a61e3c01e2cafd8c6b98c269198724214419ea3ba9fe8561563d0bdd952e0"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/transfer/patches.py": {
+    "source": "0c3545533b519105c76cec62cb7b05d629f4eef89b9d2d6d84d5a15328601533",
+    "previous": [
+      "9f0ff8aeacdfd66fc5c309f5bcdae14dae430869808b45a304c96067a4f20910"
+    ],
+    "reason": "Moved in the topic reorganization; imports and the path to suggestion/neutral.py changed."
+  },
+  "labs/transfer/prepare.py": {
+    "source": "3facfea165d043c319871e5bb97fc276948481f9b4b97e18a47612c93121af79",
+    "previous": [
+      "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0",
+      "c15c533fa12bbd098ba89de016244b9d1974050f70f49e0bbbd01335463da570"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import. Moved in the topic reorganization; only import lines changed."
+  },
+  "labs/transfer/swaps.py": {
+    "source": "ecee90cce9fa3835e7dfde77737a43fe559404ccf35b691a06db7cd291108452",
+    "previous": [
+      "16a4829f8a85a5ed0e8bfd3d0b21d2c37a6e34d48dda35a3e80b5ac350e98a33"
+    ],
+    "reason": "Moved in the topic reorganization; only import lines changed."
+  },
+  "training/matched.py": {
+    "source": "30c864442ce2b9adbba61eb32b487f0f34c29c93b6c86d26b82458324c0cff8e",
+    "previous": [
+      "e54d596c3c34a294a734cc93d43ab5c8c3ec01b8cc207e9d6f0071333d8794ff",
+      "8df5a2ac540c7de44b02b29e456c793fbb2529b5cb3efd4b6cd034bf13c81af0"
+    ],
+    "reason": "PRs #10 and #12 added optional capture, schedule, reward_transform and ready_only arguments and replication-only branches. Their defaults keep the original training path. Moved in the topic reorganization; only import lines changed."
   }
 }

@@ -3,7 +3,7 @@
 import hashlib
 from math import isclose
 
-from ..speaker.design import record
+from ..labs.speaker.design import record
 from .common import r
 
 

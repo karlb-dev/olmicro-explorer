@@ -11,8 +11,8 @@ from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 
-from .corpus import EXPERIMENTS, corpus, split
-from .paths import DATA, RUNS
+from .data.corpus import EXPERIMENTS, corpus, split
+from .data.paths import DATA, RUNS
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ def main():
         action="store_true",
         help="Reuse completed stages with the same configuration",
     )
-    from .loader import REVISIONS, add_model_args, load_model
+    from .models.loader import REVISIONS, add_model_args, load_model
 
     add_model_args(parser)
     for key, value in asdict(Config()).items():
@@ -127,8 +127,8 @@ def main():
     import torch
     import transformers
 
-    from .evaluate import write_json
-    from .experiment import run
+    from .evaluation.probes import write_json
+    from .training.stages import run
 
     size = "2.7b" if args.size == "3b" else args.size
     revision = args.revision or REVISIONS[size]

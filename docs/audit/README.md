@@ -1,7 +1,7 @@
 # Offline answerability audit
 
 This adds a comparison report to the measurements already produced by
-olmicro_explorer.answerability. It loads no model, changes no adapter, and
+olmicro_explorer.labs.policy_tests.answerability. It loads no model, changes no adapter, and
 makes no network calls. The existing qualities.py remains useful.
 The audit extends it with arbitrary item/policy counts, paired cluster
 intervals, explicit output-format diagnostics, selective-answering curves,
@@ -12,7 +12,7 @@ and a more flexible held-out response-rule baseline.
 Python 3.10+ and NumPy are the only dependencies. From the repository root use the module entry point.
 
 ~~~bash
-python -m olmicro_explorer.audit.report \
+python -m olmicro_explorer.labs.policy_tests.audit \
   alignment/runs/colab-3b/seed-1337/reading/answerability.json \
   --out /tmp/new-answerability-audit \
   --reference sft --bootstrap 2000 --seed 1414

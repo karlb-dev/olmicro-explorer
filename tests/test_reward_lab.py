@@ -10,12 +10,12 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from olmicro_explorer.corpus import Pair, digest
-from olmicro_explorer.reward_lab import analysis as lab
-from olmicro_explorer.reward_lab.heads import fit
-from olmicro_explorer.reward_lab.prepare import holdout
-from olmicro_explorer.reward_lab.replay import SavedActions
-from olmicro_explorer.reward_lab.shortcuts import logistic
+from olmicro_explorer.data.corpus import Pair, digest
+from olmicro_explorer.labs.rewards import analysis as lab
+from olmicro_explorer.labs.rewards.heads import fit
+from olmicro_explorer.labs.rewards.prepare import holdout
+from olmicro_explorer.labs.rewards.replay import SavedActions
+from olmicro_explorer.labs.rewards.shortcuts import logistic
 
 
 class RewardStudy(unittest.TestCase):

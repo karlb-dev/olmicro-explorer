@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from olmicro_explorer.campaign import (
+from olmicro_explorer.labs.decisions import (
     answers,
     arithmetic,
     conflict,
@@ -18,7 +18,7 @@ from olmicro_explorer.campaign import (
     results,
     train,
 )
-from olmicro_explorer.campaign import decisions as d
+from olmicro_explorer.labs.decisions import decisions as d
 from olmicro_explorer.runtime import campaign as store
 
 

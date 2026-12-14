@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from ..paths import WORKSPACE
+from ..data.paths import WORKSPACE
 from .workspace import Workspace
 
 

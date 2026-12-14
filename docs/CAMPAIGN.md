@@ -10,7 +10,7 @@ The strongest evidence is for sensitivity to **how the same information reaches 
 | [275M · Learning from rewards](../alignment/runs/comparison-275m/credit.html) | Compare the same 100 worlds after four further training treatments. Inspect group ties and the expected reward of each available action. |
 | [3B · Adapter fingerprints](../alignment/runs/colab-3b/seed-1337/geometry.html#transfer) and [275M · Adapter fingerprints](../alignment/runs/comparison-275m/geometry.html#transfer) | Select GRPO as recipient and compare label mass, false-card answers and sign controls. |
 
-The [design recorded before training](../src/olmicro_explorer/campaign/protocol.md) and [previous results](FOLLOWUP.md) explain the primary comparisons. The additional speaker, weight transfer and reward studies are exploratory. All reports use paired 95% percentile intervals over 10,000 resamples where shown. They condition on fitted models. They do not include uncertainty over independently repeated pretraining or HH tuning. No adjustment for the number of comparisons was made.
+The [design recorded before training](../src/olmicro_explorer/labs/decisions/protocol.md) and [previous results](FOLLOWUP.md) explain the primary comparisons. The additional speaker, weight transfer and reward studies are exploratory. All reports use paired 95% percentile intervals over 10,000 resamples where shown. They condition on fitted models. They do not include uncertainty over independently repeated pretraining or HH tuning. No adjustment for the number of comparisons was made.
 
 ## 3B · What does the user actually change?
 
@@ -101,8 +101,8 @@ Without the budget mask, every cheap-query comparison with the start includes ze
 In the project environment, use the saved files to build the explorers. No model download, judge call or new inference is needed.
 
 ```bash
-python -m olmicro_explorer.report alignment/runs/comparison-275m
-python -m olmicro_explorer.report alignment/runs/colab-3b/seed-1337
+python -m olmicro_explorer.reports alignment/runs/comparison-275m
+python -m olmicro_explorer.reports alignment/runs/colab-3b/seed-1337
 python -m unittest discover -s tests
 ```
 
@@ -111,12 +111,12 @@ See the [recovery guide](runtime/README.md) for a new Colab VM. The Drive manife
 For a clean repeat use a separate copy of the original comparison inputs, with an empty campaign directory for both sizes and `OLMICRO_CAMPAIGN` unset or set to a separate empty backup directory. The first three commands were run on the L4. The 3B conflict and placement measurements and both sizes of weight-transfer tests ran on the Mac. Measurement jobs retain source and input identities and refuse mismatched previous data. Completed checkpoints are evaluation adapters. Optimizer state is retained only for the latest training save on the working VM.
 
 ```bash
-python -m olmicro_explorer.campaign.train
-python -m olmicro_explorer.campaign.evaluate
-python -m olmicro_explorer.campaign.credit
-python -m olmicro_explorer.campaign.conflict --device mps
-python -m olmicro_explorer.campaign.placement --device mps
-python -m olmicro_explorer.campaign.arithmetic --device mps
+python -m olmicro_explorer.labs.decisions.train
+python -m olmicro_explorer.labs.decisions.evaluate
+python -m olmicro_explorer.labs.decisions.credit
+python -m olmicro_explorer.labs.decisions.conflict --device mps
+python -m olmicro_explorer.labs.decisions.placement --device mps
+python -m olmicro_explorer.labs.decisions.arithmetic --device mps
 ```
 
 If running the last three commands on another accelerator, pass its device explicitly. Run the report commands again after generation.

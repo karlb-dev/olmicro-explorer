@@ -13,6 +13,6 @@ if python -m olmicro_explorer.runtime.recover --complete; then
 fi
 for name in patches passages swaps; do
   echo "Checking $name"
-  python -u -m "olmicro_explorer.transfer.$name" 2>&1 | tee -a "$store/logs/resume-$name.log"
+  python -u -m "olmicro_explorer.labs.transfer.$name" 2>&1 | tee -a "$store/logs/resume-$name.log"
 done
 python -m olmicro_explorer.runtime.publish

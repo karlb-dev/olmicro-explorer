@@ -69,13 +69,13 @@ Run from the repository root. Rebuilding the offline explorer uses the saved mea
 py=.venv/bin/python
 run=alignment/runs/colab-3b/seed-1337
 (cd "$run/reading" && shasum -a 256 -c measurements.sha256)
-"$py" -m olmicro_explorer.report "$run"
+"$py" -m olmicro_explorer.reports "$run"
 "$py" -m unittest discover -s tests
 ```
 
 To run measurements again, choose unused destinations. Omit --out for a new complete run using --run. Use --size 275m for the smaller comparison. The answerability script checks the Lab 14 file hash. Place the external file at `alignment/data/certainty_calibration_items.csv` or set `OLMICRO_CERTAINTY` to its path.
 
 ```sh
-"$py" -m olmicro_explorer.reading --size 3b --out alignment/runs/card-repeat.json
-"$py" -m olmicro_explorer.answerability --size 3b --out alignment/runs/answerability-repeat.json
+"$py" -m olmicro_explorer.labs.policy_tests.reading --size 3b --out alignment/runs/card-repeat.json
+"$py" -m olmicro_explorer.labs.policy_tests.answerability --size 3b --out alignment/runs/answerability-repeat.json
 ```

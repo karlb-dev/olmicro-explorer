@@ -6,9 +6,15 @@ from types import SimpleNamespace
 
 import torch
 
-from olmicro_explorer.corpus import Pair, parse_hh, split
-from olmicro_explorer.model import Model
-from olmicro_explorer.objectives import clipped, dpo, gae, kl_estimate, standardize
+from olmicro_explorer.data.corpus import Pair, parse_hh, split
+from olmicro_explorer.models.lora import Model
+from olmicro_explorer.training.objectives import (
+    clipped,
+    dpo,
+    gae,
+    kl_estimate,
+    standardize,
+)
 
 
 class TestCorpus(unittest.TestCase):
@@ -130,7 +136,7 @@ class TestArchive(unittest.TestCase):
         from pathlib import Path
         from unittest.mock import patch
 
-        from olmicro_explorer.corpus import SEPARATOR, corpus, digest
+        from olmicro_explorer.data.corpus import SEPARATOR, corpus, digest
 
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -192,8 +198,8 @@ class TestArchive(unittest.TestCase):
                 )
             )
             with (
-                patch("olmicro_explorer.corpus.FILES", ["train"]),
-                patch("olmicro_explorer.corpus.verify"),
+                patch("olmicro_explorer.data.corpus.FILES", ["train"]),
+                patch("olmicro_explorer.data.corpus.verify"),
             ):
                 matched, other, _, audit = corpus(root, root)
             self.assertEqual([p.prompt for p in matched], ["p"])

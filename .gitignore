@@ -96,3 +96,7 @@ dist/
 
 /.venv-colab/
 /reproductions/
+
+# Package code that shares a name with the ignored folders above
+!/src/olmicro_explorer/data/
+!/src/olmicro_explorer/models/

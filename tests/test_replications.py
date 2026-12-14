@@ -12,8 +12,8 @@ from zipfile import ZipFile
 
 import numpy as np
 
-from olmicro_explorer import judge
-from olmicro_explorer.studies import (
+from olmicro_explorer.labs.common import save
+from olmicro_explorer.labs.research import (
     atlas,
     binding_transfer,
     conflict_panel,
@@ -25,7 +25,7 @@ from olmicro_explorer.studies import (
     style_transfer,
     wording_check,
 )
-from olmicro_explorer.studies.common import save
+from olmicro_explorer.review import judge
 
 
 class RoundThree(unittest.TestCase):
@@ -162,7 +162,7 @@ class RoundThree(unittest.TestCase):
             self.assertEqual(replication_review.sign_p(np.array(x)), expected)
 
     def test_within_policy_sampling(self):
-        from olmicro_explorer.studies import sample_pool
+        from olmicro_explorer.labs.research import sample_pool
 
         prompts = list(sample_pool.requests())
         self.assertEqual(len(prompts), 160)
@@ -194,7 +194,7 @@ class RoundThree(unittest.TestCase):
         self.assertEqual(result[1]["endorse"], 0.5)
 
     def test_length_control_pairs_prefixes(self):
-        from olmicro_explorer.studies.pool_length import aggregate
+        from olmicro_explorer.labs.research.pool_length import aggregate
 
         def example(i, ended):
             row = {

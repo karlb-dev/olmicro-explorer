@@ -89,7 +89,7 @@ On a machine with the original HH and preference files, the pinned tokenizer and
 
 ```sh
 mkdir -p reproductions/inputs
-HF_HUB_OFFLINE=1 python -m olmicro_explorer.prepared --model 3b \
+HF_HUB_OFFLINE=1 python -m olmicro_explorer.data.splits --model 3b \
   --out reproductions/inputs/split.json.gz
 shasum -a 256 reproductions/inputs/split.json.gz
 ```

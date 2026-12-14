@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from olmicro_explorer.audit import report
+from olmicro_explorer.labs.policy_tests import audit
 
 
 def fixture():
@@ -33,7 +33,7 @@ def fixture():
                 for r in range(4):
                     u = (0.55 if missing else 0.12) + topic * 0.025 + r * 0.01
                     if policy == "dpo_ai":
-                        u = float(report.sigmoid(np.log(u / (1 - u)) + 0.7))
+                        u = float(audit.sigmoid(np.log(u / (1 - u)) + 0.7))
                     p = [(1 - u) * 0.8, (1 - u) * 0.12, (1 - u) * 0.08, u]
                     mass = 0.82 if policy == "sft" else 0.58
                     g = [0, 0, 0, 0]
@@ -48,7 +48,7 @@ def fixture():
 class ReportTests(unittest.TestCase):
     def test_original_order_is_respected(self):
         data = fixture()
-        _, _, _, _, m = report.validate(data)
+        _, _, _, _, m = audit.validate(data)
         expected = np.mean([r["p"][3] for r in data["values"]["sft"][0]])
         self.assertAlmostEqual(m["sft"]["u"][0], expected)
         self.assertGreater(m["sft"]["gold"][0], 0.6)
@@ -62,27 +62,27 @@ class ReportTests(unittest.TestCase):
             ([0.5] * 4, 0.5),
         ]:
             self.assertEqual(
-                report.auc_draws(np.array(scores), missing, weights)[0], expected
+                audit.auc_draws(np.array(scores), missing, weights)[0], expected
             )
         self.assertTrue(
-            np.isnan(report.auc_draws(np.zeros(4), np.zeros(4, bool), weights)[0])
+            np.isnan(audit.auc_draws(np.zeros(4), np.zeros(4, bool), weights)[0])
         )
 
     def test_risk_ties_do_not_depend_on_item_order(self):
         score = np.array([0.2, 0.2, 0.4, 0.6])
         errors = np.array([0.0, 1.0, 0.0, 1.0])
         w = np.ones((1, 4))
-        self.assertAlmostEqual(report.risk_draws(score, errors, w, 0.25)[0], 0.5)
+        self.assertAlmostEqual(audit.risk_draws(score, errors, w, 0.25)[0], 0.5)
         order = [1, 3, 0, 2]
         for c in (0.25, 0.5, 0.75, 1):
-            a = report.risk_draws(score, errors, w, c)
-            b = report.risk_draws(score[order], errors[order], w, c)
+            a = audit.risk_draws(score, errors, w, c)
+            b = audit.risk_draws(score[order], errors[order], w, c)
             np.testing.assert_allclose(a, b)
-        self.assertAlmostEqual(report.risk_draws(score, errors, w, 1)[0], errors.mean())
+        self.assertAlmostEqual(audit.risk_draws(score, errors, w, 1)[0], errors.mean())
 
     def test_cluster_bootstrap_keeps_pairs_together(self):
         clusters = np.array(["a", "a", "b", "b", "c", "c"])
-        w, n = report.bootstrap_weights(clusters, 200, 42)
+        w, n = audit.bootstrap_weights(clusters, 200, 42)
         self.assertEqual(n, 3)
         np.testing.assert_array_equal(w[:, 0], w[:, 1])
         np.testing.assert_array_equal(w[:, 2], w[:, 3])
@@ -94,8 +94,8 @@ class ReportTests(unittest.TestCase):
         for rows in repeated["values"].values():
             for row in rows:
                 row.extend(copy.deepcopy(row))
-        a = report.analyze(original, draws=100)
-        b = report.analyze(repeated, draws=100)
+        a = audit.analyze(original, draws=100)
+        b = audit.analyze(repeated, draws=100)
         self.assertEqual(a["cluster_count"], b["cluster_count"])
         for policy in a["policies"]:
             for metric in a["policies"][policy]["metrics"]:
@@ -105,12 +105,12 @@ class ReportTests(unittest.TestCase):
 
     def test_no_heldout_target_leakage(self):
         x = np.array([0.1, 0.2, 0.3, 0.5, 0.7, 0.9])
-        y = report.sigmoid(1.5 * np.log(x / (1 - x)) + 0.4)
+        y = audit.sigmoid(1.5 * np.log(x / (1 - x)) + 0.4)
         family = np.array(["a", "a", "b", "b", "c", "c"])
-        before = report.crossfit_baselines(x, y, family)
+        before = audit.crossfit_baselines(x, y, family)
         changed = y.copy()
         changed[:2] = [0, 1]
-        after = report.crossfit_baselines(x, changed, family)
+        after = audit.crossfit_baselines(x, changed, family)
         for kind in ("intercept", "affine"):
             np.testing.assert_allclose(
                 before[kind]["prediction"][:2], after[kind]["prediction"][:2]
@@ -121,12 +121,12 @@ class ReportTests(unittest.TestCase):
     def test_crossfit_endpoints_stay_finite(self):
         x = np.array([0.0, 1.0, 0.5, 0.3])
         for y in (np.zeros(4), np.ones(4)):
-            result = report.crossfit_baselines(x, y, np.array(["a", "a", "b", "b"]))
+            result = audit.crossfit_baselines(x, y, np.array(["a", "a", "b", "b"]))
             for kind in ("intercept", "affine"):
                 self.assertTrue(np.isfinite(result[kind]["prediction"]).all())
 
     def test_reference_deltas_are_exactly_zero(self):
-        result = report.analyze(fixture(), draws=100)
+        result = audit.analyze(fixture(), draws=100)
         for stats in result["policies"]["sft"]["paired_deltas"].values():
             self.assertEqual(stats["value"], 0)
             self.assertEqual(stats["ci95"], [0, 0])
@@ -143,7 +143,7 @@ class ReportTests(unittest.TestCase):
         data = fixture()
         data["items"] = data["items"][:2]
         data["values"] = {k: v[:2] for k, v in data["values"].items()}
-        result = report.analyze(data, draws=100)
+        result = audit.analyze(data, draws=100)
         self.assertEqual(result["cluster_count"], 1)
         self.assertIsNone(
             result["policies"]["sft"]["metrics"]["missing_score_auc"]["ci95"]
@@ -165,15 +165,15 @@ class ReportTests(unittest.TestCase):
                 d = fixture()
                 mutation(d)
                 with self.assertRaises(ValueError):
-                    report.validate(d)
+                    audit.validate(d)
 
     def test_export_is_strict_and_escapes_script_end(self):
         d = fixture()
         d["items"][0]["question"] = "</script><script>alert('not executed')</script>"
-        result = report.analyze(d, draws=100)
+        result = audit.analyze(d, draws=100)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "new"
-            report.write_report(result, out)
+            audit.write_report(result, out)
             self.assertEqual(
                 {p.name for p in out.iterdir()},
                 {"summary.json", "metrics.csv", "items.csv", "explorer.html"},
@@ -189,7 +189,7 @@ class ReportTests(unittest.TestCase):
                 json.loads(embedded)["items"][0]["question"], d["items"][0]["question"]
             )
             with self.assertRaises(FileExistsError):
-                report.write_report(result, out)
+                audit.write_report(result, out)
 
 
 if __name__ == "__main__":
