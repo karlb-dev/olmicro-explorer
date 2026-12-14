@@ -28,15 +28,30 @@ def tex_routes(src):
             yield f"#/{rid}/{suffix}"
 
 
+def check_commands(src):
+    """Check the guide's Python entry points without importing training dependencies."""
+    modules = set(
+        re.findall(
+            r"\bpython3?\s+-m\s+(olmicro_explorer(?:\.\w+)*)\b", src.replace(r"\_", "_")
+        )
+    )
+    for module in sorted(modules):
+        path = DOCS.parent / "src" / Path(*module.split("."))
+        if not (path.with_suffix(".py").is_file() or (path / "__main__.py").is_file()):
+            raise ValueError(f"Unknown report command: python -m {module}")
+
+
 def check(root):
     catalogs = {
         rid: json.loads((root / "data" / rid / "catalog.json").read_bytes())
         for rid in PACKS
     }
     report = (DOCS / "reports/report.tex").read_text()
-    links = list(tex_routes(report))
+    sections = [report]
     for section in re.findall(r"\\input\{([\w-]+)\}", report):
-        links.extend(tex_routes((DOCS / "reports" / f"{section}.tex").read_text()))
+        sections.append((DOCS / "reports" / f"{section}.tex").read_text())
+    check_commands("\n".join(sections))
+    links = [link for src in sections for link in tex_routes(src)]
     if not links:
         raise ValueError("No TeX routes found")
     for src in (DOCS / "RESEARCH_RESULTS.md", root / "research.html"):
@@ -59,6 +74,25 @@ def check(root):
                     or "compare" not in mods[name]["files"]
                 ):
                     raise ValueError(f"Unknown comparison tab {link}")
+            elif name == "methods":
+                if (
+                    tab
+                    not in {
+                        "map",
+                        "decode",
+                        "sparse",
+                        "swap",
+                        "circuit",
+                        "inspect",
+                        "training",
+                        "language",
+                        "reward",
+                        "editing",
+                        "prices",
+                    }
+                    or "methods" not in mods[name]["files"]
+                ):
+                    raise ValueError(f"Missing Methods lab tab {link}")
             elif name == "answers":
                 if (
                     tab
