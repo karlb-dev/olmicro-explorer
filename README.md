@@ -31,6 +31,8 @@ PYTHONPATH=src python3 -m olmicro_explorer.answer_lab.portable answers.html
 
 ## Can we change what the model knows, or just which letter it picks?
 
+[Follow a hint through the model](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=map&tour=hint) from a linear probe to a head intervention, or [compare preference training across seeds](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication&tour=training) and inspect which replies changed labels.
+
 In the [Methods lab](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=swap&arm=sft), changing eight sparse features moved the 2.7B supervised model’s conditional score for the correct A/B choice by **+18.8 and +16.1 percentage points** across two training seeds. On the same 27 questions without the menu, the change for the actual answer word was **−0.4 and −0.2 points**. Try the full residual swap as a comparison. Then inspect a feature’s strongest example, its prompts in both orders and the alternatives for each token the model wrote.
 
 Build the interactive lab from the checked-in data with Python 3.11+ from the repository root. Open `methods.html` directly. It works offline without installing packages.

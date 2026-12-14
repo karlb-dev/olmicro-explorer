@@ -28,11 +28,21 @@ def write(data, out, *, screen="methods"):
     if screen not in {"methods", "answers"}:
         raise ValueError(screen)
     title = "Methods lab" if screen == "methods" else "Answer lab"
-    css = "\n".join((WEB / k).read_text() for k in ["app.css", "css/research.css"])
-    js = "\n".join(
-        (WEB / "js" / k).read_text()
-        for k in ("core.js", "ui.js", f"screens/{screen}.js")
+    css = "\n".join(
+        (WEB / k).read_text() for k in ["app.css", "css/research.css", "css/lab.css"]
     )
+    # The Methods lab draws its mechanism views with the shared chart and lab components.
+    scripts = ("core.js", "ui.js", f"screens/{screen}.js")
+    if screen == "methods":
+        scripts = (
+            "core.js",
+            "ui.js",
+            "charts.js",
+            "lab.js",
+            "screens/mechanism.js",
+            "screens/methods.js",
+        )
+    js = "\n".join((WEB / "js" / k).read_text() for k in scripts)
     payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )

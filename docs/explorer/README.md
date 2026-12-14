@@ -179,6 +179,10 @@ The [Answer lab](../ANSWER_LAB.md) includes eight views for reward interventions
 
 The [Methods lab](../METHOD_LAB.md) compares probes, interventions and controls across both model sizes. Select the model size, training seed, policy and task inside this screen. These selections are independent of the model selected on the overview. The URL retains a selected item and token. Start at **Interventions** to compare answer letters with words. **Training** includes saved updates and raw metric trajectories. **Item inspector** includes both option orders and generated text where measured.
 
+Try [the hint tour](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/methods?tab=map&tour=hint). On **Map**, select a depth to inspect the readouts, or select a track name for its explanation. The seed overlay compares the two letter probes and the running margin. The patch grid always uses a false hint. In **Circuits**, switch the recipient to a true hint to reverse the direction of the head intervention. Compare the paired donor contrast with its interval. In **Interventions**, both ends of the slope chart condition on two candidate tokens. Open **Show the tables** for absolute probabilities and controls.
+
+In [Replications](https://karlb-dev.github.io/olmicro-explorer/#/colab-3b--seed-1337/compare?tab=replication), each arrow compares one policy with its own SFT baseline. Select an arrow or scorecard cell to see the paired transitions. The 1337 matrices come from the individual public ratings. Their row and column totals must match the published label counts. Only seeds 2718 and 3141 share both reviewers and the matched training setup. Each interval resamples prompts while holding the models and reviewers fixed.
+
 The publisher validates the compressed release, writes its data alongside each run and loads it when the screen opens. Existing exports without these data retain their original views. To build this screen alone, run `PYTHONPATH=src python3 -m olmicro_explorer.method_lab.portable methods.html` at the repository root.
 
 ## Rebuild the public research Explorer

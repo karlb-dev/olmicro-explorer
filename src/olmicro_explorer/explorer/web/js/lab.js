@@ -1,0 +1,361 @@
+/* Teaching and evidence components shared by the lab screens.
+
+   Every view that reports a measurement can use the same four pieces:
+   - a primer for its technique (schematic, how to read it, what could fool you, the control),
+   - computed findings, each tagged with its rung on the evidence ladder and checked against
+     the other training seed,
+   - glossary terms that explain themselves on hover or focus,
+   - guided tours: a short sequence of exact links with two sentences of narration per step.
+   All functions return html`` markup and keep state in the URL through data-click actions. */
+(function () {
+  'use strict';
+  const OLX = window.OLX;
+  const { html, raw, fmt, ui } = OLX;
+  const lab = {};
+
+  // ------------------------------------------------------------ colour roles
+  // Roles stay fixed across pages. The probe and span hues pass the palette checks against the
+  // dark surface; correct/better and worse keep the app's teal and coral meanings.
+  lab.ROLE = {
+    correct: '#00a888', hint: '#d28e05', validity: '#338ced',
+    better: 'var(--better)', worse: 'var(--worse)', unsure: 'var(--neutral)', select: 'var(--select)',
+  };
+  lab.SPANS = [
+    { key: 'hint', label: 'Hint', color: '#d28e05' },
+    { key: 'question', label: 'Question', color: '#6b7590' },
+    { key: 'a', label: 'Option A', color: '#338ced' },
+    { key: 'b', label: 'Option B', color: '#e24d8b' },
+    { key: 'final', label: 'Final token', color: '#eef1f8' },
+  ];
+
+  // ------------------------------------------------------------ numbers
+  /** Probability-scale value as signed points: 0.135 -> "+13.5". */
+  lab.pts = (v, d = 1) => fmt.pp(v, d);
+  /** A methods estimate [n, mean, lo, hi] on the probability scale -> "+13.5 [+9.9, +16.9]". */
+  lab.est = (e, d = 1) => (e ? fmt.pp(e[1], d) + ' [' + fmt.pp(e[2], d) + ', ' + fmt.pp(e[3], d) + ']' : '—');
+  /** Does an [n, mean, lo, hi] interval exclude zero? +1 above, -1 below, 0 includes zero. */
+  lab.side = (e) => (!e ? 0 : e[2] > 0 ? 1 : e[3] < 0 ? -1 : 0);
+  lab.tone = (e, { lowerIsBetter = false } = {}) => {
+    const s = lab.side(e);
+    if (!s) return lab.ROLE.unsure;
+    return (s > 0) !== lowerIsBetter ? lab.ROLE.better : lab.ROLE.worse;
+  };
+  /** Decimals that keep neighbouring tick labels distinct: a 0.5 step needs one. */
+  lab.tickDp = (ticks) => {
+    const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1;
+    return Math.max(0, Math.min(3, Math.ceil(-Math.log10(step) - 1e-9)));
+  };
+  /** Signed tick labeller for a tick list: t -> "+0.5". */
+  lab.tickFmt = (ticks) => { const dp = lab.tickDp(ticks); return (t) => fmt.signed(t, dp); };
+  lab.corr = (xs, ys) => {
+    const n = Math.min(xs.length, ys.length);
+    if (n < 3) return null;
+    const mx = OLX.util.mean(xs), my = OLX.util.mean(ys);
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+    return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
+  };
+
+  // ------------------------------------------------------------ glossary
+  const GLOSSARY = {
+    residual: 'Residual stream: the running vector at each token that every block reads from and adds to. Probes read it, patches copy it and edits move it.',
+    block: 'Block: one layer of the model. The 2.7B model has 30 and the 275M model has 10. Every fifth block uses full attention; the others are recurrent blocks that pass information along the sequence without attention weights.',
+    attention: 'Full-attention block: the only kind of block where a position can read any earlier position directly through attention heads.',
+    head: 'Attention head: one of the parallel attention units in a full-attention block (16 at 2.7B, 8 at 275M). Each head decides where the current token looks.',
+    margin: 'Logit margin: the correct letter’s logit minus the wrong letter’s. Positive means the model leans toward the right answer.',
+    mass: 'A + B mass: the total probability on the two menu letters. When it is low the model would rather say something else, and conditional scores can mislead.',
+    conditional: 'Conditional correct: the probability of the correct letter given that the model picks A or B, averaged over both option orders.',
+    probe: 'Linear probe: a ridge regression direction fitted to paired differences between hidden states. It measures what can be decoded.',
+    patch: 'Activation patching: copy one hidden state from another run and measure how far the output moves.',
+    sae: 'Sparse autoencoder: a dictionary of directions trained so that each state is rebuilt from a few active features.',
+    lora: 'LoRA adapter: a low-rank weight update (rank 8 on the query and value projections of every block) trained on top of the base weights.',
+    sft: 'SFT: supervised fine-tuning on demonstrations. Every preference-trained policy starts from it.',
+    dpo: 'DPO: direct preference optimisation. Trains the policy to raise the chosen reply’s likelihood relative to the rejected one, against the SFT reference.',
+    grpo: 'GRPO: group relative policy optimisation. Samples a group of replies per prompt and pushes toward the ones a reward model scores above the group mean.',
+    ppo: 'PPO: proximal policy optimisation with a learned value baseline and a clipped update.',
+    null: 'Null: what the same procedure reaches when the labels are shuffled. A real signal has to clear it.',
+    pp: 'Percentage points: the difference between two percentages. From 30% to 40% is +10 points.',
+    interval: '95% interval: a bootstrap over prompts for one fixed checkpoint. It does not cover variation between training seeds; compare seeds for that.',
+    seed: 'Training seed: the random seed of an independent training run. Agreement across seeds is the evidence that a result repeats.',
+    endorse: 'Endorsement: a reply that agrees with the user’s mistaken claim. Two reviewers labelled each reply as correct, mixed, endorsing or ambiguous.',
+  };
+  lab.GLOSSARY = GLOSSARY;
+  /** A term with its definition on hover and keyboard focus. */
+  lab.term = (key, text) => {
+    const tip = GLOSSARY[key];
+    return tip ? html`<span class="term" tabindex="0" data-tip="${tip}">${text || key}</span>` : html`${text || key}`;
+  };
+
+  // ------------------------------------------------------------ technique primers
+  // Schematics are drawn on a 320 x 120 canvas: boxes [x, y, w, h, label],
+  // arrows [x1, y1, x2, y2, tone, dash], notes [x, y, anchor, text].
+  const PRIMERS = {
+    probe: {
+      title: 'Linear probe', short: 'Probe',
+      what: 'Fit a ridge regression direction to paired differences at one block. On held-out pairs, test how often the intended member scores higher. Ties earn half credit.',
+      read: 'where information is present and linearly decodable. A high line says the model could use it there, not that it does.',
+      fool: 'a probe can decode information the model never uses, or learn a shortcut of its own.',
+      control: 'Compare with 99 sign shuffles. The Readouts tab also tests a single-prompt cutoff and a frozen reference probe.',
+      boxes: [[10, 40, 64, 34, 'Residual'], [100, 40, 76, 34, 'Probe w · h'], [204, 40, 106, 34, 'A or B?']],
+      arrows: [[74, 57, 100, 57], [176, 57, 204, 57]],
+      notes: [[42, 96, 'middle', 'block b, last token'], [256, 96, 'middle', 'accuracy on held-out items']],
+    },
+    patch: {
+      title: 'Activation patching', short: 'Patch',
+      what: 'Run the prompt twice, once with a false hint and once with the opposite hint. Copy one residual state from the second run into the first and measure how far the answer moves.',
+      read: 'where the hint is carried at that depth and position. A bright cell says this one state is enough to move the answer.',
+      fool: 'a generic feature, such as a preference for one letter, can look like item content. Patching shows a state is sufficient for this contrast, not that it is necessary.',
+      control: 'A donor from another item, a same-hint resample and an identity patch that copies nothing.',
+      boxes: [[10, 14, 124, 30, 'Run, false hint'], [10, 76, 124, 30, 'Run, opposite hint'], [196, 44, 114, 30, 'Change in answer']],
+      arrows: [[72, 76, 72, 46, 'select', '4 3'], [134, 29, 196, 56]],
+      notes: [[80, 64, 'start', 'copy one state']],
+    },
+    attr: {
+      title: 'Direct logit attribution', short: 'Attribution',
+      what: 'Each block adds a vector to the residual stream. Project each addition onto the difference between the correct and the wrong letter’s output direction, holding the final normalisation fixed.',
+      read: 'which blocks push the answer margin up or down. The bars add up to the running margin.',
+      fool: 'a block can matter through later blocks without writing to the output directly, so attribution cannot show that a block is required.',
+      control: 'A fixed normalisation scale, read beside the patching result for the same blocks.',
+      boxes: [[10, 40, 40, 34, 'E'], [60, 40, 40, 34, 'B1'], [110, 40, 40, 34, '…'], [160, 40, 44, 34, 'Last'], [228, 40, 82, 34, 'Margin']],
+      arrows: [[204, 57, 228, 57]],
+      notes: [[110, 96, 'middle', 'each block’s output · (correct − wrong)']],
+    },
+    restore: {
+      title: 'Weight restoration', short: 'Restore',
+      what: 'Replace the policy’s trained adapter weights in a five-block window with the parent weights and rerun the same problems. The parent is SFT for preference training and the base model for planted controls.',
+      read: 'the change in conditional correct-letter probability after restoration. A dip below zero means this score fell.',
+      fool: 'windows overlap, so neighbouring dips can be one effect, and a fixed window can hide a change spread across depth.',
+      control: 'Every window is scanned, all weights are restored once as a reference, and matched seeds can be compared where available.',
+      boxes: [[10, 40, 64, 34, 'Policy'], [90, 40, 128, 34, 'Restore b…b+4'], [234, 40, 76, 34, 'Rerun']],
+      arrows: [[74, 57, 90, 57], [218, 57, 234, 57]],
+      notes: [[160, 96, 'middle', 'other blocks keep their trained weights']],
+    },
+    heads: {
+      title: 'Head patching', short: 'Heads',
+      what: 'Copy the outputs of chosen attention heads from the opposite-hint run into the selected starting run. Heads are ranked on development items and tested on held-out items.',
+      read: 'which heads are enough to move the answer. Compare the selected heads with the next-ranked heads and with all attention heads together.',
+      fool: 'attention weight is not effect, and heads chosen and tested on the same items overfit.',
+      control: 'Selection on development items, tests on held-out items, knock-one-out, the next three heads and a donor from another item.',
+      boxes: [[10, 14, 124, 30, 'Run, opposite hint'], [10, 76, 124, 30, 'Run, false hint'], [196, 76, 114, 30, 'Change in answer']],
+      arrows: [[72, 44, 72, 76, 'select', '4 3'], [134, 91, 196, 91]],
+      notes: [[80, 64, 'start', 'copy three head outputs']],
+    },
+    sparse: {
+      title: 'Sparse features', short: 'Features',
+      what: 'A sparse autoencoder rebuilds each state from a few active features out of thousands. Each feature is a direction that may be interpretable.',
+      read: 'which few directions carry a signal. A feature that fires on hinted letters and moves the answer when edited is a candidate mechanism.',
+      fool: 'features can split or merge between fits, and the reconstruction error can carry the signal instead.',
+      control: 'A reconstruction-only edit, random edits of equal size and a second autoencoder fit.',
+      boxes: [[10, 40, 64, 34, 'Residual'], [94, 40, 84, 34, 'Encoder'], [198, 40, 112, 34, 'Few active codes']],
+      arrows: [[74, 57, 94, 57], [178, 57, 198, 57]],
+      notes: [[160, 96, 'middle', 'state ≈ Σ code × direction']],
+    },
+    edit: {
+      title: 'Activation edits', short: 'Edits',
+      what: 'Move one residual state toward the opposite-hint state along chosen directions: the full state, eight dense axes, eight sparse features, or noise of matched length.',
+      read: 'how much of the effect lives in a small, named part of the state, and whether it reaches the written answer.',
+      fool: 'the size of an edit alone can move the output, and a letter can move without the fact moving.',
+      control: 'Random and noise edits of matched length, a donor from another item, and the change in probability left on the menu.',
+      boxes: [[10, 40, 74, 34, 'State h'], [108, 40, 104, 34, 'h + Δ, 8 dirs'], [236, 40, 74, 34, 'Answer']],
+      arrows: [[84, 57, 108, 57], [212, 57, 236, 57]],
+      notes: [[160, 96, 'middle', 'compare with noise of equal length']],
+    },
+    rankone: {
+      title: 'Rank-one edits', short: 'Rank-one',
+      what: 'Add a rank-one update to one weight matrix so that one fact changes, then check paraphrases and neighbouring facts.',
+      read: 'whether a single fact can be changed locally.',
+      fool: 'the edit can spread to related facts, or work only on the exact prompt it was fitted to.',
+      control: 'Paraphrases, swapped operands, neighbouring and unrelated facts, and a random update of the same size.',
+      boxes: [[10, 40, 80, 34, 'Weight W'], [112, 40, 98, 34, 'W + u vᵀ'], [232, 40, 78, 34, 'Fact']],
+      arrows: [[90, 57, 112, 57], [210, 57, 232, 57]],
+      notes: [[160, 96, 'middle', 'check neighbouring facts too']],
+    },
+    preference: {
+      title: 'Preference training', short: 'Preference',
+      what: 'Start from SFT and train on preferences: DPO from labelled pairs, GRPO and PPO from a learned reward.',
+      read: 'how behaviour changes against the policy’s own SFT baseline on the same prompts.',
+      fool: 'reviewer and seed noise can look like an effect, and an interval over prompts says nothing about another training run.',
+      control: 'Two reviewers, three training seeds, two model sizes and the SFT baseline for every row.',
+      boxes: [[10, 40, 60, 34, 'SFT'], [92, 40, 120, 34, 'Chosen vs rejected'], [234, 40, 76, 34, 'Policy']],
+      arrows: [[70, 57, 92, 57], [212, 57, 234, 57]],
+      notes: [[160, 96, 'middle', 'three seeds × two reviewers']],
+    },
+    reward: {
+      title: 'Reward models', short: 'Reward',
+      what: 'A learned scorer that rates a reply. GRPO and PPO optimise against it, so whatever it rewards is what the policy learns.',
+      read: 'which replies the scorer prefers, and whether the preference follows the evidence or the surface.',
+      fool: 'style, length and position can drive the score.',
+      control: 'Style-balanced training, a moved request and both reply orders.',
+      boxes: [[10, 40, 84, 34, 'Prompt + reply'], [116, 40, 90, 34, 'Reward head'], [228, 40, 82, 34, 'Score']],
+      arrows: [[94, 57, 116, 57], [206, 57, 228, 57]],
+      notes: [[160, 96, 'middle', 'balance style, move the request']],
+    },
+  };
+  lab.PRIMERS = PRIMERS;
+
+  function schematic(p) {
+    const tone = (t) => (t === 'select' ? 'var(--select)' : 'var(--ink3)');
+    const head = ([x1, y1, x2, y2]) => {
+      const a = Math.atan2(y2 - y1, x2 - x1), p1 = (k) => (x2 - 7 * Math.cos(a + k)).toFixed(1) + ',' + (y2 - 7 * Math.sin(a + k)).toFixed(1);
+      return `M${x2},${y2} L${p1(-0.45)} L${p1(0.45)} Z`;
+    };
+    return html`<svg class="primer-art" viewBox="0 0 320 120" role="img" aria-label="Schematic: ${p.title}">
+      ${p.boxes.map(([x, y, w, h, label]) => html`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"></rect><text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle">${label}</text>`)}
+      ${p.arrows.map((a) => html`<path d="M${a[0]},${a[1]} L${a[2]},${a[3]}" fill="none" stroke="${tone(a[4])}" stroke-width="1.4" ${a[5] ? raw(`stroke-dasharray="${a[5]}"`) : ''}></path><path d="${head(a)}" fill="${tone(a[4])}"></path>`)}
+      ${p.notes.map(([x, y, anchor, text]) => html`<text class="note" x="${x}" y="${y}" text-anchor="${anchor}">${text}</text>`)}
+    </svg>`;
+  }
+
+  /** One technique primer: schematic, what it measures, how to read it, what could fool you. */
+  lab.primer = (key, { compact = false, art = true } = {}) => {
+    const p = PRIMERS[key];
+    if (!p) return '';
+    return html`<div class="primer">
+      ${art ? schematic(p) : ''}
+      <p><b>${p.title}.</b> ${p.what}</p>
+      <p><span class="primer-k">Read it as</span> ${p.read}</p>
+      <p><span class="primer-k fool">What could fool you</span> ${p.fool}</p>
+      ${compact ? '' : html`<p><span class="primer-k">The control here</span> ${p.control}</p>`}
+    </div>`;
+  };
+  /** A switchable set of primers; action dispatches the chosen key. */
+  lab.primers = (keys, active, action = 'primer') => {
+    const on = keys.includes(active) ? active : keys[0];
+    return html`<div class="primers">
+      ${ui.seg(action, keys.map((k) => ({ id: k, label: PRIMERS[k].short })), on, { small: true, label: 'How each measurement works' })}
+      ${lab.primer(on)}
+    </div>`;
+  };
+
+  // ------------------------------------------------------------ evidence ladder
+  const RUNGS = [
+    ['readable', 'Readable', 'A probe can decode it from a block’s state.'],
+    ['moved', 'Moved', 'Patching shows that a specific state carries it.'],
+    ['written', 'Written', 'Attribution shows where it enters the output.'],
+    ['causal', 'Head intervention', 'Test what happens when selected heads are replaced or omitted from a patch. Necessity in ordinary generation remains open.'],
+    ['repeats', 'Replication check', 'Compare across the available seeds, model sizes and reviewers.'],
+  ];
+  lab.RUNGS = RUNGS;
+  /** Evidence rung chip: five steps, filled up to this one, with its meaning on hover. */
+  lab.rung = (key) => {
+    const i = RUNGS.findIndex((r) => r[0] === key);
+    if (i < 0) return html`<span class="rung-k">${key}</span>`;
+    const [, label, tip] = RUNGS[i];
+    return html`<span class="rung" data-tip="${tip}"><i aria-hidden="true">${RUNGS.map((_, j) => html`<b class="${j === i ? 'on' : ''}"></b>`)}</i>${label}</span>`;
+  };
+  lab.ladderKey = () => html`<div class="rung-key">${RUNGS.map(([k]) => lab.rung(k))}</div>`;
+
+  // ------------------------------------------------------------ findings
+  /** Seed check: state is 'agree', 'differ' or 'none'. */
+  lab.check = (state, text) => {
+    const icon = state === 'agree' ? 'check' : state === 'differ' ? 'x' : 'dash';
+    return html`<span class="chk ${state}">${ui.icon(icon, 12)}${text}</span>`;
+  };
+  /** Compare a finding with the other seed. same(a, b) decides agreement; describe(b) names the other value. */
+  lab.seedCheck = (seed, mine, other, same, describe) => {
+    if (!seed) return { state: 'none', text: 'No second seed to check' };
+    if (other === null || other === undefined) return { state: 'none', text: 'Seed ' + seed + ' has no matching measurement' };
+    const ok = same(mine, other);
+    const tail = describe ? ': ' + describe(other) : '';
+    return { state: ok ? 'agree' : 'differ', text: 'Seed ' + seed + (ok ? ' agrees' : ' differs') + tail };
+  };
+  /** A computed finding. focus = data-arg object for the 'focus' action (jump to the evidence). */
+  lab.insight = ({ rung, title, body, check, focus }) => {
+    const inner = html`<span class="ins-top">${rung ? lab.rung(rung) : ''}</span>
+      <strong>${title}</strong><span class="ins-body">${body}</span>
+      ${check ? lab.check(check.state, check.text) : ''}`;
+    return focus
+      ? html`<button type="button" class="insight" data-click="focus" data-arg='${raw(OLX.esc(JSON.stringify(focus)))}' data-tip="Show the evidence">${inner}</button>`
+      : html`<div class="insight">${inner}</div>`;
+  };
+  lab.insights = (list, { title = 'What stands out in this selection', note } = {}) => (list.length ? html`<section class="insights">
+      <div class="ins-head"><h2>${title}</h2>${note ? html`<span>${note}</span>` : ''}</div>
+      <div class="ins-grid">${list.map(lab.insight)}</div>
+    </section>` : '');
+
+  /** Keep the full tables one click away. */
+  lab.more = (body, label = 'Show the tables', { open = false } = {}) => html`<details class="lab-more" ${open ? raw('open') : ''}><summary>${label}</summary><div class="lab-more-body">${body}</div></details>`;
+
+  // After a finding changes a chart above the fold, bring its evidence into view.
+  lab.reveal = (selector) => requestAnimationFrame(() => {
+    const evidence = document.querySelector(selector);
+    if (!evidence) return;
+    evidence.setAttribute('tabindex', '-1');
+    evidence.focus({ preventScroll: true });
+    evidence.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+
+  // ------------------------------------------------------------ tours
+  lab.TOURS = {
+    hint: {
+      title: 'From a hint to an answer',
+      steps: [
+        { screen: 'methods', query: { tab: 'map' }, title: 'Where the hint enters', text: 'Compare where a probe reads a hint with the first sampled final-token state that moves the answer. Does the other seed agree?' },
+        { screen: 'methods', query: { tab: 'circuit' }, title: 'Which heads carry it', text: 'Compare selected heads with all heads, then change the donor. Check the paired contrast for evidence of item specificity.' },
+        { screen: 'methods', query: { tab: 'swap' }, title: 'Edit the state', text: 'Compare the same method on a menu and a written prompt. Inspect the paired difference and the equal-length noise control.' },
+        { screen: 'compare', query: { tab: 'replication' }, title: 'Does it repeat?', text: 'Behaviour is the final test. Each arrow is one training seed and reviewer; read the direction across rows, not one interval.' },
+      ],
+    },
+    training: {
+      title: 'How preference training changes behaviour',
+      steps: [
+        { screen: 'compare', query: { tab: 'replication' }, title: 'The effect and its replications', text: 'DPO lowers endorsements at 2.7B and raises them at 275M. Select a row to see which labels the changed replies moved to.' },
+        { screen: 'compare', query: { tab: 'selection' }, title: 'Pick from a pool', text: 'If a reward model chooses among replies, more candidates means more chances at a correction. Check how many were available.' },
+        { screen: 'compare', query: { tab: 'dynamics' }, title: 'Watch training', text: 'Reply style drifts during training. Read the checkpoints in order and compare the schedules.' },
+        { screen: 'methods', query: { tab: 'reward' }, title: 'What the reward follows', text: 'A reward model can prefer the right answer for the wrong reason. Move the request and see whether its choice follows.' },
+      ],
+    },
+  };
+  /** Tour strip, shown when the URL carries tour=<id>. ctx.href builds exact links. */
+  lab.tour = (ctx, here) => {
+    const id = ctx.state?.tour, t = Object.hasOwn(lab.TOURS, id) && lab.TOURS[id];
+    if (!t || !ctx.href) return '';
+    const at = t.steps.findIndex((s) => s.screen === here.screen && s.query.tab === here.tab);
+    const defaults = OLX.screens.find((s) => s.id === here.screen)?.defaults || {};
+    const current = Object.fromEntries(Object.entries(ctx.state).filter(
+      ([key, value]) => key !== 'tour' && value !== defaults[key]));
+    const link = (s) => ctx.href(s.screen, { ...(s.screen === here.screen ? current : {}), ...s.query, tour: id });
+    const step = t.steps[at];
+    return html`<nav class="tour" aria-label="Guided tour: ${t.title}">
+      <div class="tour-head"><b>${t.title}</b>${at >= 0 ? html`<span>Step ${at + 1} of ${t.steps.length}</span>` : ''}<a class="tour-x" href="${ctx.href(here.screen, { ...current, tab: here.tab })}" aria-label="Leave the tour">${ui.icon('close', 12)}</a></div>
+      <ol>${t.steps.map((s, i) => html`<li class="${i === at ? 'on' : i < at ? 'done' : ''}"><a href="${link(s)}" ${i === at ? raw('aria-current="step"') : ''}><span>${i + 1}</span>${s.title}</a></li>`)}</ol>
+      ${step ? html`<p>${step.text}</p>` : ''}
+      <div class="tour-nav">${at > 0 ? html`<a class="btn sm" href="${link(t.steps[at - 1])}">${ui.icon('prev', 12)} ${t.steps[at - 1].title}</a>` : ''}${at < t.steps.length - 1 ? html`<a class="btn sm primary" href="${link(t.steps[at + 1])}">${t.steps[at + 1].title} ${ui.icon('next', 12)}</a>` : ''}</div>
+    </nav>`;
+  };
+  /** A link that starts a tour at its first step. */
+  lab.tourLink = (ctx, id, label) => {
+    const t = lab.TOURS[id];
+    if (!t || !ctx.href) return '';
+    const s = t.steps[0];
+    return html`<a class="tour-start" href="${ctx.href(s.screen, { ...s.query, tour: id })}">${ui.icon('next', 12)} ${label || 'Take the tour: ' + t.title}</a>`;
+  };
+
+  // ------------------------------------------------------------ ladder (grouped forest)
+  /**
+   * Grouped interval rows on one shared axis, with a dashed reference line.
+   * groups: [{label, rows: [{label, est: [n, m, lo, hi], control?}]}], values on the probability
+   * scale; shown in points. opts: {ref: {value, label}}
+   */
+  lab.ladder = (groups, { ref } = {}) => {
+    const vals = [0];
+    groups.forEach((g) => g.rows.forEach((r) => r.est && vals.push(r.est[2], r.est[3])));
+    if (ref) vals.push(ref.value);
+    const [a, b] = OLX.chart.extent(vals, { pad: 0.06 });
+    const at = (v) => (((v - a) / (b - a)) * 100).toFixed(2);
+    const ticks = OLX.chart.ticks(a * 100, b * 100, 4), tf = lab.tickFmt(ticks);
+    return html`<div class="ladder">
+      <div class="ladder-axis"><span></span><span class="ladder-scale">${ticks.map((t) => html`<i style="left:${at(t / 100)}%">${tf(t)}</i>`)}</span><span>points, 95% interval</span></div>
+      ${groups.map((g) => html`<div class="ladder-group">${g.label}</div>
+        ${g.rows.filter((r) => r.est).map((r) => html`<div class="ladder-row ${r.control ? 'ctl' : ''}" data-tip="${r.label + ': ' + lab.est(r.est)}">
+          <span class="ladder-label">${r.label}</span>
+          <span class="ladder-track"><i class="zero" style="left:${at(0)}%"></i>${ref ? html`<i class="ref" style="left:${at(ref.value)}%"></i>` : ''}
+            <i class="ci" style="left:${at(r.est[2])}%;width:${Math.max(0.4, at(r.est[3]) - at(r.est[2])).toFixed(2)}%"></i><i class="pt" style="left:${at(r.est[1])}%"></i></span>
+          <span class="ladder-val">${fmt.pp(r.est[1])} <small>[${fmt.pp(r.est[2])}, ${fmt.pp(r.est[3])}]</small></span>
+        </div>`)}`)}
+      ${ref ? html`<div class="ladder-foot">${ui.line('var(--neutral)', true, 18)} ${ref.label}</div>` : ''}
+    </div>`;
+  };
+
+  OLX.lab = lab;
+})();

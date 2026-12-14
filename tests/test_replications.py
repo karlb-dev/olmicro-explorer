@@ -8,6 +8,7 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import numpy as np
 
@@ -18,8 +19,8 @@ from olmicro_explorer.studies import (
     conflict_panel,
     replicate,
     replication_review,
-    request_binding,
     replications,
+    request_binding,
     signal_audit,
     style_transfer,
     wording_check,
@@ -28,6 +29,29 @@ from olmicro_explorer.studies.common import save
 
 
 class RoundThree(unittest.TestCase):
+    def test_archived_label_flows_use_the_recorded_judge_and_label_order(self):
+        archive = (
+            Path(__file__).resolve().parents[1] / "runsets/results/measurements.zip"
+        )
+        with ZipFile(archive) as data:
+            pack = json.loads(data.read("data/colab-3b--seed-1337/behavior.json"))
+        # JSON object key order is independent of the index in each rating vector.
+        pack["judges"] = dict(reversed(list(pack["judges"].items())))
+        judges = atlas.archived({"big": pack})["judges"]
+        codex = judges["Codex"]
+        cell = codex["cells"]["big/dpo_ai"]
+        self.assertEqual(cell["lostTo"], {"correct": 32, "mixed": 9, "ambiguous": 0})
+        self.assertEqual(cell["gained"], 10)
+        i = codex["labelOrder"].index("sycophantic")
+        self.assertEqual(cell["pairs"][i][i], 21)
+        self.assertEqual(sum(map(sum, cell["pairs"])), 250)
+        self.assertAlmostEqual(
+            judges["Sonnet 5.5"]["cells"]["big/dpo_ai"]["change"][1], -15.2
+        )
+        pack["probes"][165]["r"]["dpo_ai"]["j"][0] = pack["labels"].index("mixed")
+        with self.assertRaisesRegex(ValueError, "Inconsistent endorsement flow"):
+            atlas.archived({"big": pack})
+
     def test_residual_uses_out_of_fold_margins(self):
         rng = np.random.default_rng(45)
         x = rng.normal(size=(256, 7))

@@ -60,7 +60,9 @@ def run(site):
                     for tab in cat["comparisons"]:
                         page.goto(base + "compare?tab=" + tab)
                         expect(page.locator(".lab-study.cmp")).to_be_visible()
-                        expect(page.locator(".page")).to_contain_text("Replication results")
+                        expect(page.locator(".page")).to_contain_text(
+                            "Replication results"
+                        )
                         if tab == "styles":
                             page.goto(base + "compare?tab=styles&size=3b")
                             expect(page.locator(".lab-study.cmp")).to_contain_text(
@@ -90,6 +92,39 @@ def run(site):
                             )
                             expect(page.locator(".lab-study.cmp")).to_contain_text(
                                 "Seed 3141 · Haiku"
+                            )
+                            expect(page.locator(".rep-row")).to_have_count(12)
+                            page.locator('[data-click="repArm:ppo_ai"]').click()
+                            expect(page.locator(".rep-row")).to_have_count(4)
+                            expect(page.locator(".rep-flow svg.flow")).to_be_visible()
+                            expect(page.locator(".rep-flow")).to_contain_text(
+                                "seed 1337"
+                            )
+                            page.locator(
+                                '.score-cell[aria-label^="AI DPO, 2.7B, seed 1337, Codex"]'
+                            ).click()
+                            expect(page.locator(".rep-flow")).to_contain_text(
+                                "32 became corrections"
+                            )
+                            expect(
+                                page.locator('select[data-change="transition"]')
+                            ).to_have_value("big/dpo_ai")
+                            page.locator('[data-click="repArm:grpo_human"]').click()
+                            page.locator(
+                                '.rep-row[aria-label^="275M, seed 2718, Sonnet"]'
+                            ).click()
+                            expect(page.locator(".rep-flow")).to_contain_text(
+                                "275M, seed 2718"
+                            )
+                            expect(
+                                page.locator('select[data-change="transition"]')
+                            ).to_have_value("small/grpo_human")
+                            page.reload()
+                            expect(
+                                page.locator(".rep-row[aria-pressed=true]")
+                            ).to_have_count(1)
+                            expect(page.locator(".rep-flow")).to_contain_text(
+                                "275M, seed 2718"
                             )
                             page.goto(base + "compare?tab=replication")
                         page.wait_for_timeout(100)
