@@ -182,3 +182,14 @@
     views: {},
   };
 })();
+
+// ---- helpers added for feature/web-compare
+(function () {
+  'use strict';
+  const { OLX } = window;
+  /**
+   * The check for a comparison that exists at one model size only, in the 'none' state.
+   * size names the size that was measured; why says what the other size lacks.
+   */
+  OLX.compare.onlyAt = (size, why) => ({ state: 'none', text: 'Measured at ' + size + ' only' + (why ? ': ' + why : '') });
+})();
