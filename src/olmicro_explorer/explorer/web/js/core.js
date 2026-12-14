@@ -40,7 +40,11 @@
     return a.nodeName === b.nodeName && a.getAttribute('data-key') === b.getAttribute('data-key');
   }
   // A <details> keeps the open state the reader chose; markup only sets its initial state.
-  const ownState = (a, name) => name === 'open' && a.nodeName === 'DETAILS';
+  // An element focused from script (tabindex="-1", as lab.reveal sets) keeps its tabindex while
+  // it has focus, so a render queued by the same action does not blur it.
+  const ownState = (a, name) =>
+    (name === 'open' && a.nodeName === 'DETAILS') ||
+    (name === 'tabindex' && a === document.activeElement && a.getAttribute('tabindex') === '-1');
   function syncAttrs(a, b) {
     const ba = b.attributes;
     for (let i = 0; i < ba.length; i++) {
