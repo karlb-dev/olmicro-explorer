@@ -302,6 +302,8 @@ button.dots-row:hover { background: var(--raised); }
   .dots-label { white-space: normal; line-height: 1.25; }
   .dots-val { white-space: normal; line-height: 1.2; }
   .dots-val small { display: block; font-size: 10.5px; }
+  /* A narrow track keeps every other tick label so neighbours do not collide. */
+  .dots-scale i:nth-child(even) { display: none; }
 }
 
 /* ------------------------------------------------------------ stacked shares */
@@ -317,6 +319,8 @@ button.stack-row:hover { background: var(--raised); }
 @media (max-width: 620px) {
   .stack-row { grid-template-columns: minmax(64px, 92px) minmax(0, 1fr) 54px; gap: 8px; padding: 2px; }
   .stack-label { white-space: normal; line-height: 1.25; }
+  /* Segments under a sixth of the bar are too narrow for a label on a phone; the tip keeps it. */
+  .stack-bar i.narrow { font-size: 0; }
 }
 
 /* ------------------------------------------------------------ intervention matrix groups */

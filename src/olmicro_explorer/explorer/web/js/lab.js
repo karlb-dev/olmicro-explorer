@@ -682,7 +682,7 @@
           const c = r.counts[k.key] || 0,
             w = n ? (100 * c) / n : 0;
           return w
-            ? html`<i style="width:${w.toFixed(2)}%;background:${k.color}" data-tip="${k.label + ': ' + (shares ? show(c) : c + ' of ' + n)}">${w >= 9 ? show(c) : ''}</i>`
+            ? html`<i class="${w < 16 ? 'narrow' : ''}" style="width:${w.toFixed(2)}%;background:${k.color}" data-tip="${k.label + ': ' + (shares ? show(c) : c + ' of ' + n)}">${w >= 9 ? show(c) : ''}</i>`
             : '';
         },
       )}</span>`;
