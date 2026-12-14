@@ -611,11 +611,10 @@
           Object.entries(d.audit.disagreements).map(([k, v]) => [title(k), v]),
         ),
         note:
-          'The blinded packet is private. Human ratings completed · ' +
-          d.audit.ratings +
-          ' of ' +
-          2 * d.audit.controls +
-          '.',
+          'The blinded packet is private. ' +
+          (d.audit.ratings
+            ? `Human ratings completed · ${d.audit.ratings} of ${2 * d.audit.controls}.`
+            : `No human ratings yet: ${2 * d.audit.controls} replies await review, half of them controls.`),
       })}`;
   }
 

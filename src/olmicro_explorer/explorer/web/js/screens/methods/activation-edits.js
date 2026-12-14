@@ -1,4 +1,11 @@
-/* Methods lab → Interventions: activation edits along chosen directions. */
+/* Methods lab → Interventions: activation edits along chosen directions.
+
+   An activation edit moves one residual state (the final token at the autoencoder's block)
+   toward the opposite-hint state: the whole state (a full swap), along a probe direction, along
+   eight dense principal axes, or by changing eight sparse autoencoder features. Each edit is
+   read against controls of the same length (noise), an edit borrowed from another item, and a
+   reconstruction-only pass. The view shows whether the edit reaches the written word, what it
+   does for its size, how each method travels across policies, and computed findings. */
 (function () {
   'use strict';
   const OLX = window.OLX;
@@ -72,190 +79,225 @@
     return html`<div class="wide-scroll" tabindex="0" style="--min-w:520px"><svg class="mech-svg" viewBox="0 0 660 320" width="100%" role="img" aria-label="Slope chart: the same edits scored on the letter menu and on the written answer">${out}</svg></div>`;
   }
 
+  /**
+   * Two panels that share the vertical axis (change in conditional correct-letter probability):
+   * against edit length on the left, and against the change in A + B mass on the right.
+   */
   function sizeScatter(ed) {
     const keys = Object.keys(EDIT_NAMES).filter((k) => ed[k] && k !== 'identity');
     const ys = keys.flatMap((k) => [ed[k].change[2], ed[k].change[3]]).concat([0]);
     const [ylo, yhi] = OLX.chart.extent(ys, { pad: 0.06 });
     const EY = (v) => 318 - ((v - ylo) / (yhi - ylo)) * 290;
-    const xr = Math.max(...keys.map((k) => ed[k].rms)) * 1.08,
-      AX = (v) => 70 + (v / xr) * 440;
-    const mr = Math.max(0.02, ...keys.flatMap((k) => [Math.abs(ed[k].mass[2]), Math.abs(ed[k].mass[3])])) * 1.1,
-      BX = (v) => 800 + (v / mr) * 180;
+    const xr = Math.max(...keys.map((k) => ed[k].rms)) * 1.08;
+    const AX = (v) => 70 + (v / xr) * 440;
+    const mr = Math.max(0.02, ...keys.flatMap((k) => [Math.abs(ed[k].mass[2]), Math.abs(ed[k].mass[3])])) * 1.1;
+    const BX = (v) => 800 + (v / mr) * 180;
     const out = [];
     const yt = OLX.chart.ticks(ylo * 100, yhi * 100, 6),
-      yf = lab.tickFmt(yt),
-      bt = OLX.chart.ticks(-mr * 100, mr * 100, 5),
+      yf = lab.tickFmt(yt);
+    const xt = OLX.chart.ticks(0, xr, 5),
+      xf = lab.tickFixed(xt);
+    const bt = OLX.chart.ticks(-mr * 100, mr * 100, 5),
       bf = lab.tickFmt(bt);
+    const y = (t) => r1(EY(t / 100));
     yt.forEach((t) =>
-      out.push(
-        html`<line class="${t === 0 ? 'zero' : 'grid'}" x1="62" x2="990" y1="${r1(EY(t / 100))}" y2="${r1(EY(t / 100))}"></line><text class="ax" x="56" y="${r1(EY(t / 100) + 3.5)}" text-anchor="end">${yf(t)}</text>`,
-      ),
+      out.push(html`<line class="${t === 0 ? 'zero' : 'grid'}" x1="62" x2="990" y1="${y(t)}" y2="${y(t)}"></line>
+        <text class="ax" x="56" y="${r1(EY(t / 100) + 3.5)}" text-anchor="end">${yf(t)}</text>`),
     );
-    OLX.chart
-      .ticks(0, xr, 5)
-      .forEach((t) =>
-        out.push(
-          html`<line class="grid" x1="${r1(AX(t))}" x2="${r1(AX(t))}" y1="20" y2="318"></line><text class="ax" x="${r1(AX(t))}" y="334" text-anchor="middle">${fmt.num(t, 2)}</text>`,
-        ),
-      );
+    xt.forEach((t) =>
+      out.push(html`<line class="grid" x1="${r1(AX(t))}" x2="${r1(AX(t))}" y1="20" y2="318"></line>
+        <text class="ax" x="${r1(AX(t))}" y="334" text-anchor="middle">${xf(t)}</text>`),
+    );
     bt.forEach((t) =>
-      out.push(
-        html`<line class="${t === 0 ? 'zero' : 'grid'}" x1="${r1(BX(t / 100))}" x2="${r1(BX(t / 100))}" y1="20" y2="318"></line><text class="ax" x="${r1(BX(t / 100))}" y="334" text-anchor="middle">${bf(t)}</text>`,
-      ),
+      out.push(html`<line class="${t === 0 ? 'zero' : 'grid'}" x1="${r1(BX(t / 100))}" x2="${r1(BX(t / 100))}" y1="20" y2="318"></line>
+        <text class="ax" x="${r1(BX(t / 100))}" y="334" text-anchor="middle">${bf(t)}</text>`),
     );
-    out.push(html`<text class="hd" x="290" y="354" text-anchor="middle">Edit length · mean Euclidean norm</text><text class="hd" x="800" y="354" text-anchor="middle">Change in probability on A and B, points</text>
+    out.push(html`<text class="hd" x="290" y="354" text-anchor="middle">Edit length · mean Euclidean norm</text>
+      <text class="hd" x="800" y="354" text-anchor="middle">Change in probability on A and B, points</text>
       <text class="ax" x="62" y="12">Change in conditional correct-letter probability, points</text>`);
-    // Labels take the first free slot near their point; boxes are estimated from text length.
+
+    // Labels take the first free slot near their point, on either side and inside their panel.
+    // Marks and whiskers are reserved first; text widths are estimated from the label length.
     const boxes = [
       [0, 320, 1000, 362],
       [0, 0, 1000, 16],
     ];
-    const label = (x, y, text, ctl, side) => {
-      const w = text.length * 6.3 + 4,
-        right = side ? x < 900 : x < 400;
-      const x0 = right ? x + 9 : x - 9 - w;
-      const free = (yy) => !boxes.some((b) => x0 < b[2] && x0 + w > b[0] && yy - 9 < b[3] && yy + 3 > b[1]);
-      const yy = [0, -12, 12, -24, 24, 36].map((d) => y + 4 + d).find(free);
-      if (yy === undefined) return '';
-      boxes.push([x0, yy - 9, x0 + w, yy + 3]);
-      return html`<text class="${ctl ? 'ax' : 'nm'}" x="${r1(x + (right ? 9 : -9))}" y="${r1(yy)}" text-anchor="${right ? 'start' : 'end'}">${text}</text>`;
-    };
-    // Reserve the marks first so labels avoid them.
-    keys.forEach((k) =>
-      [AX(ed[k].rms), BX(ed[k].mass[1])].forEach((x) =>
-        boxes.push([x - 6, EY(ed[k].change[1]) - 6, x + 6, EY(ed[k].change[1]) + 6]),
-      ),
-    );
-    const labels = [];
-    keys
-      .sort((a, b) => ed[b].change[1] - ed[a].change[1])
-      .forEach((k) => {
-        const e = ed[k],
-          ctl = CONTROLS.has(k),
-          tip =
-            EDIT_NAMES[k] +
-            ': ' +
-            lab.est(e.change) +
-            ' points · length ' +
-            fmt.num(e.rms, 3) +
-            ' · A + B mass ' +
-            fmt.pp(e.mass[1]);
-        [
-          [AX(e.rms), 0],
-          [BX(e.mass[1]), 1],
-        ].forEach(([x, side]) => {
-          out.push(html`<g data-tip="${tip}"><line x1="${r1(x)}" x2="${r1(x)}" y1="${r1(EY(e.change[2]))}" y2="${r1(EY(e.change[3]))}" stroke="var(--ink3)" stroke-width="1.3"></line>
-          <circle cx="${r1(x)}" cy="${r1(EY(e.change[1]))}" r="5.5" fill="${ctl ? 'var(--surface)' : 'var(--ink)'}" stroke="${ctl ? 'var(--ink3)' : 'var(--ink)'}" stroke-width="2"></circle></g>`);
-          labels.push([x, EY(e.change[1]), EDIT_NAMES[k], ctl, side]);
-        });
-      });
-    // Edits are labelled before controls, so the controls give way when space runs out.
-    labels.sort((a, b) => a[3] - b[3]).forEach((l) => out.push(label(...l)));
-    return html`<div class="wide-scroll" tabindex="0" style="--min-w:760px"><svg class="mech-svg" viewBox="0 0 1000 362" width="100%" role="img" aria-label="Edit effect against edit length, and against the change in probability on the two letters">${out}</svg></div>`;
-  }
-
-  function transfer(d, group, part, cue, title, arm) {
-    const TR = [
-      ['swap', 'Full swap'],
-      ['other', 'Other problem'],
-      ['ridge', 'Probe direction'],
-      ['pca', 'Eight dense axes'],
-      ['sparse', 'Eight features'],
-      ['random', 'Noise, sparse length'],
+    const free = (b) => !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const missing = new Set();
+    const PANELS = [
+      [62, 590],
+      [612, 996],
     ];
-    const arms = Object.keys(d.cells[group]).filter((p) => d.cells[group][p].patch);
-    const get = (p, k) => d.cells[group][p].patch.parts[part][cue][k];
-    const tmax = Math.max(
-      0.05,
-      ...arms.flatMap((p) => TR.map(([k]) => Math.abs((get(p, k) || { change: [0, 0] }).change[1]))),
-    );
-    return html`<div class="dotm" style="grid-template-columns:150px repeat(${arms.length},minmax(62px,1fr))">
-      <span></span>${arms.map((p) => html`<button type="button" class="dotm-col ${p === arm ? 'on' : ''}" data-click="arm:${p}">${title(p)}</button>`)}
-      ${TR.map(
-        ([k, label]) =>
-          html`<span class="dotm-row">${label}</span>${arms.map((p) => {
-            const e = get(p, k),
-              v = e ? e.change[1] : 0,
-              dd = Math.max(4, Math.sqrt(Math.abs(v) / tmax) * 30);
-            return html`<span class="dotm-cell" data-tip="${title(p) + ', ' + label + ': ' + (e ? lab.est(e.change) + ' points' : 'not run')}"><i style="width:${r1(dd)}px;height:${r1(dd)}px;background:${e ? lab.tone(e.change) : 'var(--hair)'}"></i><span>${e ? fmt.pp(v) : '—'}</span></span>`;
-          })}`,
-      )}
-    </div>`;
+    const label = ([x, py, text, ctl, panel]) => {
+      const w = text.length * 6.3 + 4,
+        [minX, maxX] = PANELS[panel];
+      const prefer = x < minX + 0.7 * (maxX - minX) ? 1 : -1;
+      // Near slots first; farther slots get a leader line back to the mark.
+      for (const gap of [9, 34, 64]) {
+        for (const dy of [0, -13, 13, -26, 26, -39, 39, -52, 52, -65, 65, -78, 78, -91, 91]) {
+          for (const side of [prefer, -prefer]) {
+            const tx = x + side * gap,
+              x0 = side > 0 ? tx : tx - w,
+              yy = py + 4 + dy,
+              box = [x0, yy - 10, x0 + w, yy + 3];
+            if (x0 < minX || x0 + w > maxX || yy < 28 || yy > 316 || !free(box)) continue;
+            boxes.push(box);
+            const leader =
+              dy || gap > 9
+                ? html`<line class="leader" x1="${r1(x + side * 6)}" y1="${r1(py)}" x2="${r1(tx - side * 2)}" y2="${r1(yy - 4)}"></line>`
+                : '';
+            return html`${leader}<text class="${ctl ? 'ax' : 'nm'}" x="${r1(tx)}" y="${r1(yy)}" text-anchor="${side > 0 ? 'start' : 'end'}">${text}</text>`;
+          }
+        }
+      }
+      missing.add(text + (panel ? ' on the right' : ' on the left'));
+      return '';
+    };
+    const marks = keys.flatMap((k) => [
+      [AX(ed[k].rms), k, 0],
+      [BX(ed[k].mass[1]), k, 1],
+    ]);
+    marks.forEach(([x, k]) => {
+      const e = ed[k].change;
+      boxes.push([x - 7, EY(e[1]) - 7, x + 7, EY(e[1]) + 7], [x - 2, EY(e[3]), x + 2, EY(e[2])]);
+    });
+    marks.forEach(([x, k]) => {
+      const e = ed[k],
+        ctl = CONTROLS.has(k);
+      const tip = `${EDIT_NAMES[k]}: ${lab.est(e.change)} points · length ${fmt.num(e.rms, 3)} · A + B mass ${fmt.pp(e.mass[1])}`;
+      out.push(html`<g data-tip="${tip}"><line x1="${r1(x)}" x2="${r1(x)}" y1="${r1(EY(e.change[2]))}" y2="${r1(EY(e.change[3]))}" stroke="var(--ink3)" stroke-width="1.3"></line>
+        <circle cx="${r1(x)}" cy="${r1(EY(e.change[1]))}" r="5.5" fill="${ctl ? 'var(--surface)' : 'var(--ink)'}" stroke="${ctl ? 'var(--ink3)' : 'var(--ink)'}" stroke-width="2"></circle></g>`);
+    });
+    // Edits are labelled before controls and larger effects first, so controls give way.
+    marks
+      .map(([x, k, panel]) => [
+        x,
+        EY(ed[k].change[1]),
+        EDIT_NAMES[k],
+        CONTROLS.has(k),
+        panel,
+        Math.abs(ed[k].change[1]),
+      ])
+      .sort((a, b) => a[3] - b[3] || b[5] - a[5])
+      .forEach((l) => out.push(label(l)));
+    return html`<div class="wide-scroll" tabindex="0" style="--min-w:760px"><svg class="mech-svg" viewBox="0 0 1000 362" width="100%" role="img" aria-label="Edit effect against edit length, and against the change in probability on the two letters">${out}</svg></div>
+      ${missing.size ? html`<p class="note">No room to label ${[...missing].join(', ')}; hover a mark to read it.</p>` : ''}`;
   }
 
+  // ------------------------------------------------------------ the same methods across policies
+  const MATRIX = [
+    ['swap', 'Full swap'],
+    ['other', 'Other problem'],
+    ['ridge', 'Probe direction'],
+    ['pca', 'Eight dense axes'],
+    ['sparse', 'Eight features'],
+    ['random', 'Noise, sparse length'],
+  ];
+
+  /**
+   * One column per policy and one row per method. Trained policies and planted controls get
+   * separate groups, each with its own circle scale: a planted shortcut can move the letter by
+   * close to 100 points and would shrink every trained policy to a dot on a shared scale.
+   */
+  function methodMatrix({ d, group, part, cue, arm, title }) {
+    const cells = d.cells[group];
+    const get = (p, k) => cells[p].patch.parts[part][cue][k];
+    const patched = Object.keys(cells).filter((p) => cells[p].patch);
+    const groups = [
+      { label: 'Trained policies', arms: patched.filter((p) => !M.planted(p)) },
+      { label: 'Planted controls', arms: patched.filter((p) => M.planted(p)) },
+    ].filter((g) => g.arms.length);
+    // Each group's largest effect sets its circle scale, with a floor of 5 points.
+    groups.forEach((g) => {
+      g.max = Math.max(0.05, ...g.arms.flatMap((p) => MATRIX.map(([k]) => Math.abs(get(p, k)?.change[1] ?? 0))));
+    });
+    const cols = groups.map((g) => `repeat(${g.arms.length},minmax(64px,1fr))`).join(' 18px ');
+    const divider = (i) => (i ? html`<span class="dotm-div"></span>` : '');
+    const cell = (g, p, k, name) => {
+      const e = get(p, k),
+        v = e ? e.change[1] : 0,
+        size = Math.max(4, Math.sqrt(Math.abs(v) / g.max) * 30);
+      const tip = title(p) + ', ' + name + ': ' + (e ? lab.est(e.change) + ' points' : 'not run');
+      return html`<span class="dotm-cell" data-tip="${tip}"><i style="width:${r1(size)}px;height:${r1(size)}px;background:${e ? lab.tone(e.change) : 'var(--hair)'}"></i><span>${e ? fmt.pp(v) : '—'}</span></span>`;
+    };
+    const matrix = html`<div class="dotm" style="grid-template-columns:150px ${cols}">
+      ${groups.length > 1 ? html`<span></span>${groups.map((g, i) => html`${divider(i)}<span class="dotm-group" style="grid-column:span ${g.arms.length}">${g.label}</span>`)}` : ''}
+      <span></span>${groups.map((g, i) => html`${divider(i)}${g.arms.map((p) => html`<button type="button" class="dotm-col ${p === arm ? 'on' : ''}" data-click="arm:${p}">${title(p)}</button>`)}`)}
+      ${MATRIX.map(([k, name]) => html`<span class="dotm-row">${name}</span>${groups.map((g, i) => html`${divider(i)}${g.arms.map((p) => cell(g, p, k, name))}`)}`)}
+    </div>`;
+    const planted = groups.find((g) => g.label === 'Planted controls');
+    let note = '';
+    if (planted) {
+      const [p, k] = planted.arms
+        .flatMap((q) => MATRIX.map(([m]) => [q, m]))
+        .filter(([q, m]) => get(q, m))
+        .sort((a, b) => Math.abs(get(b[0], b[1]).change[1]) - Math.abs(get(a[0], a[1]).change[1]))[0];
+      const name = MATRIX.find((m) => m[0] === k)[1].toLowerCase();
+      note = `Circle area is scaled within each group: the largest circle stands for ${fmt.fixed(100 * groups[0].max, 1)} points among trained policies and ${fmt.fixed(100 * planted.max, 1)} among planted controls. The planted adapters were trained on known shortcuts; the ${name} on ${title(p)} moves the letter by ${fmt.pp(get(p, k).change[1])} points.`;
+    }
+    return { matrix, note };
+  }
+
+  // ------------------------------------------------------------ computed findings
   function editFindings({ c, oc, part, cue, otherSeed }) {
-    const out = [],
-      ed = c.patch.parts[part][cue],
-      oe = oc && oc.patch ? oc.patch.parts[part][cue] : null;
-    const w = c.words && c.words[part],
-      ov = w && w.overlap,
-      sp = ov && ov.sparse;
+    const out = [];
+    const ed = c.patch.parts[part][cue],
+      oe = oc?.patch?.parts[part][cue];
+    const check = (mine, other) =>
+      lab.seedCheck(
+        otherSeed,
+        mine,
+        other,
+        (a, b) => lab.side(a) === lab.side(b),
+        (b) => lab.est(b) + ' points',
+      );
+    const sp = c.words?.[part]?.overlap?.sparse;
     if (sp && cue === 'false') {
-      const osp = oc?.words?.[part]?.overlap?.sparse;
+      const gap = sp[2],
+        strength = lab.strength(gap),
+        more = gap[1] > 0 ? 'more' : 'less';
       out.push({
         rung: 'Sparse edit',
-        title: 'Menu minus word effect ' + fmt.pp(sp[2][1]) + ' points',
-        body:
-          'Across ' +
-          sp[0][0] +
-          ' matched records the sparse edit changes the correct letter’s share by ' +
-          lab.est(sp[0]) +
-          ' points and the correct word’s share by ' +
-          lab.est(sp[1]) +
-          '. The paired difference is ' +
-          lab.est(sp[2]) +
-          ' points.',
-        check: lab.seedCheck(
-          otherSeed,
-          sp[2],
-          osp?.[2],
-          (a, b) => lab.side(a) === lab.side(b),
-          (b) => lab.est(b) + ' points',
-        ),
+        title:
+          strength === 'none'
+            ? 'Menu and word effects do not clearly differ'
+            : strength === 'tiny'
+              ? `The edit moves the menu slightly ${more} than the word`
+              : `The edit moves the menu ${fmt.pp(Math.abs(gap[1])).replace('+', '')} points ${more} than the word`,
+        body: `Across ${sp[0][0]} matched records the sparse edit changes the correct letter’s share by ${lab.est(sp[0])} points and the correct word’s share by ${lab.est(sp[1])}. The paired difference is ${lab.est(gap)} points; its interval ${lab.zeroText(gap)} zero.`,
+        check: check(gap, oc?.words?.[part]?.overlap?.sparse?.[2]),
       });
     }
     if (ed.other && ed.swap) {
+      const e = ed.other.change,
+        strength = lab.strength(e);
       out.push({
         rung: 'Transferred shift',
-        title: 'An edit from another item moves the letter score by ' + fmt.pp(ed.other.change[1]) + ' points',
-        body:
-          'Add the change vector from another problem in the same order and hint direction. Its effect is ' +
-          lab.est(ed.other.change) +
-          ' points. A full swap on this item gives ' +
-          lab.est(ed.swap.change) +
-          '. A similar shift can reflect a shared bias toward one letter.',
-        check: lab.seedCheck(
-          otherSeed,
-          ed.other.change,
-          oe?.other?.change,
-          (a, b) => lab.side(a) === lab.side(b),
-          (b) => lab.est(b) + ' points',
-        ),
+        title:
+          strength === 'none'
+            ? 'An edit from another item has no clear effect'
+            : strength === 'tiny'
+              ? `An edit from another item moves the letter by only ${fmt.pp(e[1])} points`
+              : `An edit from another item moves the letter score by ${fmt.pp(e[1])} points`,
+        body: `Add the change vector from another problem in the same order and hint direction. Its effect is ${lab.est(e)} points. A full swap on this item gives ${lab.est(ed.swap.change)}. A similar shift can reflect a shared bias toward one letter.`,
+        check: check(e, oe?.other?.change),
       });
     }
     if (ed.sparse?.control && ed.random) {
       const ctl = ed.sparse.control,
-        octl = oe?.sparse?.control;
+        strength = lab.strength(ctl);
       out.push({
         rung: 'Size control',
-        title: 'Sparse minus matched noise ' + fmt.pp(ctl[1]) + ' points',
-        body:
-          'The sparse edit moves the score by ' +
-          fmt.pp(ed.sparse.change[1]) +
-          ' points and matched noise by ' +
-          fmt.pp(ed.random.change[1]) +
-          '. The paired difference is ' +
-          lab.est(ctl) +
-          ' points. Its interval ' +
-          (lab.side(ctl) ? 'excludes' : 'includes') +
-          ' zero.',
-        check: lab.seedCheck(
-          otherSeed,
-          ctl,
-          octl,
-          (a, b) => lab.side(a) === lab.side(b),
-          (b) => lab.est(b) + ' points',
-        ),
+        title:
+          strength === 'none'
+            ? 'The sparse edit does not clearly beat matched noise'
+            : ctl[1] < 0
+              ? 'Matched noise moves the score more than the sparse edit'
+              : strength === 'tiny'
+                ? `The sparse edit beats matched noise by only ${fmt.pp(ctl[1])} points`
+                : `The sparse edit beats matched noise by ${fmt.pp(ctl[1])} points`,
+        body: `The sparse edit moves the score by ${fmt.pp(ed.sparse.change[1])} points and noise of the same length by ${fmt.pp(ed.random.change[1])}. The paired difference is ${lab.est(ctl)} points; its interval ${lab.zeroText(ctl)} zero.`,
+        check: check(ctl, oe?.sparse?.control),
       });
     }
     return out;
@@ -266,18 +308,17 @@
     if (!c.patch) return ui.empty('No intervention data for this policy');
     const cue = pick(['false', 'true'], s.hint),
       ed = c.patch.parts[part][cue];
-    const og = M.partner(d, group),
-      otherSeed = M.seed(og),
-      oc = og && d.cells[og][arm] ? d.cells[og][arm] : null;
-    const w = c.words && c.words[part],
-      ov = w && w.overlap;
-    const mt = c.location && c.location[part] && c.location[part][cue];
+    const { seed: otherSeed, cell: oc } = M.twin(d, group, arm);
+    const ov = c.words?.[part]?.overlap;
+    const mt = c.location?.[part]?.[cue];
     const site = c.sae.block;
     // Five or more policies need the full width; fewer sit beside the findings.
+    const matrix = methodMatrix({ d, group, part, cue, arm, title });
     const transferCard = ui.card({
       title: 'How does each method work across policies?',
       sub: 'Each policy uses its own directions at the same relative depth. Values show changes in conditional correct-letter probability. Circle area follows the size of the effect; teal and coral intervals exclude zero, slate ones include it. Select a policy to open it.',
-      body: transfer(d, group, part, cue, title, arm),
+      body: matrix.matrix,
+      note: matrix.note,
     });
     const editInsights = lab.insights(editFindings({ c, oc, part, cue, otherSeed }));
     const transferRow =

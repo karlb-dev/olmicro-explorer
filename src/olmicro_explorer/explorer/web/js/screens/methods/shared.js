@@ -110,15 +110,17 @@
     seed: (group) => (group ? group.split('-')[1] : null),
     /** The same policy trained with the other seed of this size: {seed, cell}, cell null if absent. */
     twin: (d, group, arm) => {
-      const og = M.partner(d, group);
-      return { seed: M.seed(og), cell: og && d.cells[og][arm] ? d.cells[og][arm] : null };
+      const og = M.partner(d, group),
+        cell = og && d.cells[og][arm] ? d.cells[og][arm] : null;
+      // Without the same policy at the other seed there is nothing to check against.
+      return { seed: cell ? M.seed(og) : null, cell };
     },
     planted: (arm) => PLANTED.includes(arm),
   };
   // Descriptive thresholds for the computed findings.
-  const TH = { readable: 0.9, handoff: 0.6, written: 0.8, minEffect: 0.03 };
+  const TH = { readable: 0.9, handoff: 0.6, written: 0.8, minEffect: 0.03, minLogit: 0.1 };
   const THRESHOLDS =
-    'These are descriptive rules. Readability starts at 90% paired accuracy. For a peak gain of at least 3 points, mark the first sampled final token to reach 60% of that peak. Attribution ranks positive block contributions until they cover 80% of the positive total.';
+    'These are descriptive rules. Readability starts at 90% paired accuracy. For a peak gain of at least 3 points, mark the first sampled final token to reach 60% of that peak. Attribution ranks positive block contributions until they cover 80% of the positive total, and calls a positive total under 0.1 logits almost nothing.';
 
   OLX.methods = {
     LABELS,

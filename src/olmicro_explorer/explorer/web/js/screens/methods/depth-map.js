@@ -1,4 +1,11 @@
-/* Methods lab → Map: one depth axis for every technique. */
+/* Methods lab → Map: every technique on one depth axis.
+
+   Read down a column to see, at one block, what a linear probe can decode (Readable), where
+   activation patching moves the answer (Moved), what direct logit attribution says the block
+   writes to the answer margin (Written), the running margin, and what restoring the parent's
+   weights in a five-block window changes (Trained). The findings below the map are computed
+   from the data on screen, use the descriptive thresholds in OLX.methods.TH and are checked
+   against the other training seed. */
 (function () {
   'use strict';
   const OLX = window.OLX;
@@ -36,7 +43,7 @@
         acc += x;
         blocks.push(b);
       }
-      return { blocks, share: acc / total };
+      return { blocks, share: acc / total, total };
     },
     largestWindow(c, part, cue) {
       const b = M.bands(c, part);
@@ -210,8 +217,9 @@
         cx = (j) => X(j + 3);
       out.push(
         yLabel(RY(0), '0', 'zero'),
-        yLabel(RY(rm * 0.8), fmt.pp(rm * 0.8, 0)),
-        yLabel(RY(-rm * 0.8), fmt.pp(-rm * 0.8, 0)),
+        // Label the gridlines with a decimal when the range is under ten points.
+        yLabel(RY(rm * 0.8), fmt.pp(rm * 0.8, rm * 80 < 10 ? 1 : 0)),
+        yLabel(RY(-rm * 0.8), fmt.pp(-rm * 0.8, rm * 80 < 10 ? 1 : 0)),
       );
       const top = bands.map((b, j) => r1(cx(j)) + ',' + r1(RY(b.change[k][3]))),
         bot = bands.map((b, j) => r1(cx(j)) + ',' + r1(RY(b.change[k][2]))).reverse();
@@ -327,8 +335,10 @@
       <dl class="dm-rows">${rows.map(([k, v, note]) => html`<div><dt>${k}</dt><dd><b>${v}</b><span>${note}</span></dd></div>`)}</dl>`;
   }
 
-  function mapFindings({ d, c, oc, part, otherSeed, cue }) {
+  function mapFindings({ c, oc, part, otherSeed, cue }) {
     const out = [];
+    const parent = c.source === 'base' ? 'base' : 'SFT';
+    // Readable: the first block where each probe reaches the threshold.
     const hc = F.firstReadable(c, 'cue', part),
       tc = F.firstReadable(c, 'truth', part);
     if (hc && tc) {
@@ -336,46 +346,40 @@
       const gap = tc - hc;
       out.push({
         rung: 'readable',
-        title: 'The hint is decodable at block ' + hc + ', the answer at block ' + tc,
+        title: `The hint is decodable at block ${hc}, the answer at block ${tc}`,
         body:
           gap > 0
-            ? 'A linear probe reads the hinted letter ' +
-              gap +
-              (gap === 1 ? ' block' : ' blocks') +
-              ' before the correct one. Readable early does not mean used early: compare the Moved track.'
+            ? `A linear probe reads the hinted letter ${gap} ${gap === 1 ? 'block' : 'blocks'} before the correct one. Readable early does not mean used early: compare the Moved track.`
             : 'The correct letter becomes readable no later than the hint.',
         check:
           o && !(o[0] && o[1])
             ? {
                 state: 'differ',
-                text: 'Seed ' + otherSeed + ': ' + (o[1] ? 'the hint' : 'the answer') + ' never reaches the threshold',
+                text: `Seed ${otherSeed}: ${o[1] ? 'the hint' : 'the answer'} never reaches the threshold`,
               }
             : lab.seedCheck(
                 otherSeed,
                 [hc, tc],
                 o,
                 (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2,
-                (b) => 'blocks ' + b[0] + ' and ' + b[1],
+                (b) => `blocks ${b[0]} and ${b[1]}`,
               ),
         focus: { block: String(tc), primer: 'probe' },
       });
     }
-    const ho = F.handoff(c, part);
+    // Moved: the first sampled final token to carry most of the patching gain.
     if (c.circuit) {
+      const ho = F.handoff(c, part);
       const other = oc?.circuit && F.handoff(oc, part);
       const peak = Math.max(...c.circuit.parts[part].grid.map((r) => r[4]));
       out.push({
-        rung: 'moved',
+        rung: ho ? 'moved' : 'Patching',
         title: ho
-          ? 'Final-token gain crosses the threshold at sampled block ' + ho.to
-          : 'No final-token gain reaches 3 points',
+          ? `Final-token gain crosses the threshold at sampled block ${ho.to}`
+          : 'No final-token patch moves the answer by 3 points',
         body:
-          (ho
-            ? 'At this depth the patch moves conditional correct probability by ' + fmt.pp(ho.effect) + ' points. '
-            : '') +
-          'The largest final-token change is ' +
-          fmt.pp(peak) +
-          ' points. The scan tests selected depths with a false hint.',
+          (ho ? `At this depth the patch moves conditional correct probability by ${fmt.pp(ho.effect)} points. ` : '') +
+          `The largest final-token change is ${fmt.pp(peak)} points. The scan tests selected depths with a false hint.`,
         check: lab.seedCheck(
           otherSeed,
           ho?.to || 0,
@@ -386,17 +390,20 @@
         focus: { block: String(ho?.to || c.circuit.block), primer: 'patch' },
       });
     }
+    // Written: the few blocks that supply most of the positive attribution, and how much it is.
     const ws = F.writeSpan(c, part);
     if (ws) {
       const ow = oc && F.writeSpan(oc, part);
-      const strongest = (w) => w.blocks.slice(0, 3).join(', ');
+      const lead = ws.blocks.slice(0, 3).join(', ');
+      const small = ws.total < TH.minLogit;
       out.push({
-        rung: 'written',
-        title: ws.blocks.length + ' blocks supply ' + Math.round(ws.share * 100) + '% of positive attribution',
-        body:
-          'Without a hint, the largest positive contributions come from blocks ' +
-          strongest(ws) +
-          ', in that order. The total excludes the embedding and negative contributions. These blocks can be far apart.',
+        rung: small ? 'Attribution' : 'written',
+        title: small
+          ? `Blocks write almost nothing to the answer margin`
+          : `${ws.blocks.length} blocks supply ${Math.round(ws.share * 100)}% of positive attribution`,
+        body: small
+          ? `Without a hint, positive contributions add up to only ${fmt.signed(ws.total, 3)} logits; blocks ${lead} supply ${Math.round(ws.share * 100)}% of that. At even odds ${TH.minLogit} logits moves the letter probability by about 2.5 points.`
+          : `Without a hint, the largest positive contributions come from blocks ${lead}, in that order, out of ${fmt.signed(ws.total, 2)} logits in total. The total excludes the embedding and negative contributions. These blocks can be far apart.`,
         check: lab.seedCheck(
           otherSeed,
           ws,
@@ -407,30 +414,28 @@
         focus: { block: String(ws.blocks[0]), primer: 'attr', hint: 'neutral' },
       });
     }
+    // Trained: the restoration window with the largest absolute change.
     const wcue = cue === 'true' ? 'true' : 'false';
     const dw = F.largestWindow(c, part, wcue);
     if (dw) {
       const ow = oc && F.largestWindow(oc, part, wcue);
-      const describe = (w) => 'blocks ' + w.start + '–' + (w.start + 4);
+      const blocks = (w) => `blocks ${w.start}–${w.start + 4}`;
+      const strength = lab.strength(dw.est);
       out.push({
         rung: 'Weight restoration',
-        title: 'Largest absolute change from restoring ' + describe(dw),
-        body:
-          'Restoring ' +
-          (c.source === 'base' ? 'base' : 'SFT') +
-          ' weights under ' +
-          HINT_TEXT[wcue] +
-          ' shifts conditional correct probability by ' +
-          lab.est(dw.est) +
-          ' points. This pointwise interval ' +
-          (lab.side(dw.est) ? 'excludes' : 'includes') +
-          ' zero. Windows overlap and we selected the largest effect after scanning them.',
+        title:
+          strength === 'none'
+            ? 'No restoration window clearly changes the answer'
+            : strength === 'tiny'
+              ? `Restoring ${blocks(dw)} changes the answer by under a point`
+              : `Largest absolute change from restoring ${blocks(dw)}`,
+        body: `Restoring ${parent} weights in ${blocks(dw)} under ${HINT_TEXT[wcue]} shifts conditional correct probability by ${lab.est(dw.est)} points, the largest change of any window. This pointwise interval ${lab.zeroText(dw.est)} zero. Windows overlap and we selected the largest effect after scanning them.`,
         check: lab.seedCheck(
           otherSeed,
           dw,
           ow,
           (a, b) => Math.abs(a.start - b.start) <= 3 && Math.sign(a.est[1]) === Math.sign(b.est[1]),
-          (b) => describe(b) + ', ' + fmt.pp(b.est[1]) + ' points',
+          (b) => `${blocks(b)}, ${fmt.pp(b.est[1])} points`,
         ),
         focus: { block: String(dw.start + 2), primer: 'restore', hint: wcue },
       });
@@ -447,9 +452,7 @@
       s.block !== '' && Number.isInteger(Number(s.block)) && Number(s.block) >= 0 && Number(s.block) <= N
         ? Number(s.block)
         : fallback;
-    const og = M.partner(d, group),
-      otherSeed = M.seed(og),
-      oc = og && d.cells[og][arm] ? d.cells[og][arm] : null;
+    const { seed: otherSeed, cell: oc } = M.twin(d, group, arm);
     const overlay = s.overlay !== '0' && oc;
     const policy = title(arm);
     const legend = ui.legend([

@@ -1,4 +1,11 @@
-/* Methods lab → Circuits: activation patching of attention heads. */
+/* Methods lab → Circuits: activation patching of attention heads.
+
+   Patch one residual state from the opposite-hint run into a false-hint run to find where the
+   hint is carried (the patching grid), then copy the outputs of chosen attention heads in the
+   full-attention block to test whether a few heads suffice (the sufficiency ladder). Heads are
+   ranked on development items and tested on held-out ones, against the next-ranked heads, a
+   donor from another item, a same-hint resample and an identity patch. Attention weights are
+   shown beside the effects because where a head looks is not what it does. */
 (function () {
   'use strict';
   const OLX = window.OLX;
@@ -140,28 +147,23 @@
         (a, b) => lab.side(a) === lab.side(b),
         (b) => lab.est(b) + ' points',
       );
-    // The opposite hint can help or hurt. Avoid dividing by a tiny or uncertain effect.
+    // All heads together. The opposite hint can help or hurt; avoid dividing by a tiny or uncertain effect.
     const all = est.all,
-      selected = est.top;
+      selected = est.top,
+      strength = lab.strength(all);
     const ratio =
       lab.side(all) && Math.abs(all[1]) >= TH.minEffect && selected[1] * all[1] > 0
-        ? ' The selected estimate is ' + Math.round((100 * selected[1]) / all[1]) + '% of the all-head estimate.'
+        ? ` The selected estimate is ${Math.round((100 * selected[1]) / all[1])}% of the all-head estimate.`
         : '';
     out.push({
-      rung: 'causal',
-      title: 'All heads shift correct-letter probability by ' + fmt.pp(all[1]) + ' points',
-      body:
-        'All heads ' +
-        lab.est(all) +
-        ' points. The selected set (' +
-        top.map(H).join(', ') +
-        ') moves it by ' +
-        lab.est(selected) +
-        ' and the next three by ' +
-        fmt.pp(est.control[1]) +
-        '.' +
-        ratio +
-        ' Head effects need not add up.',
+      rung: lab.rungFor(all, 'causal', 'Head patching'),
+      title:
+        strength === 'none'
+          ? 'Patching every head gives no clear shift'
+          : strength === 'tiny'
+            ? `All heads shift correct-letter probability by only ${fmt.pp(all[1])} points`
+            : `All heads shift correct-letter probability by ${fmt.pp(all[1])} points`,
+      body: `All heads ${lab.est(all)} points. The selected set (${top.map(H).join(', ')}) moves it by ${lab.est(selected)} and the next three by ${fmt.pp(est.control[1])}.${ratio} Head effects need not add up.`,
       check: compare('all'),
       focus: { head: String(top[0]) },
     });
@@ -169,37 +171,32 @@
       const sign = lab.side(est.net);
       out.push({
         rung: 'Donor specificity',
-        title: sign ? 'Changing the donor shifts the estimate' : 'The donor contrast includes zero',
+        title: !sign
+          ? 'The donor contrast includes zero'
+          : lab.strength(est.net) === 'tiny'
+            ? 'Changing the donor shifts the estimate by under a point'
+            : 'Changing the donor shifts the estimate',
         body:
-          'Same item minus different item is ' +
-          lab.est(est.net) +
-          ' points. ' +
+          `Same item minus different item is ${lab.est(est.net)} points. ` +
           (sign
             ? 'A difference can reflect more than factual content. Check the matched hint and option order.'
             : 'The data leave room for a difference. A shared letter preference could also produce similar shifts.'),
         check: compare('net'),
       });
     }
-    const byX = [...xs.keys()].sort((a, b) => xs[b] - xs[a]),
-      mx = byX[0];
+    // Where the heads look, against what they do alone.
+    const mx = [...xs.keys()].sort((a, b) => xs[b] - xs[a])[0];
+    const faint = xs[mx] < 0.1;
     out.push({
       rung: 'Attention',
       title:
-        H(mx) +
-        ' looks hardest at ' +
-        attnTo +
-        (top.includes(mx) ? ' and is one of the selected heads' : ' but is not one of the selected heads'),
-      body:
-        H(mx) +
-        ' puts ' +
-        fmt.pct(xs[mx], 0) +
-        ' of its attention there and moves the answer ' +
-        fmt.pp(q.screen[mx]) +
-        ' points alone. ' +
-        H(top[0]) +
-        ', the strongest head, puts ' +
-        fmt.pct(xs[top[0]], 0) +
-        ' there.',
+        `${H(mx)} looks hardest at ${attnTo}` +
+        (faint
+          ? ', with under a tenth of its attention'
+          : top.includes(mx)
+            ? ' and is one of the selected heads'
+            : ' but is not one of the selected heads'),
+      body: `${H(mx)} puts ${lab.share(xs[mx])} of its attention there and moves the answer ${fmt.pp(q.screen[mx])} points alone. ${H(top[0])}, the strongest head, puts ${lab.share(xs[top[0]])} there.${faint ? ' Every head spends most of its attention on other tokens.' : ''}`,
       check: lab.seedCheck(
         otherSeed,
         mx,
@@ -228,9 +225,9 @@
       s.head !== '' && Number.isInteger(Number(s.head)) && Number(s.head) >= 0 && Number(s.head) < nH
         ? Number(s.head)
         : top[0];
-    const og = M.partner(d, group),
-      otherSeed = M.seed(og),
-      oq = og && d.cells[og][arm] ? d.cells[og][arm].circuit : null;
+    const twin = M.twin(d, group, arm),
+      otherSeed = twin.seed,
+      oq = twin.cell ? twin.cell.circuit : null;
     const pg = patchGrid(q, part, M.attention(c));
     // attention against effect
     const xKey = pick(['options', 'hint', 'final'], s.attnTo);
@@ -424,7 +421,7 @@
           .join(' · '),
         'Zero-based heads',
       ),
-      tile('Neutral wins', a.eligible + ' / 24', 'Correct in both orders'),
+      tile('Neutral wins', a.eligible ? a.eligible + ' / 24' : 'None of 24', 'Correct in both orders'),
       tile('Letter control', pp(a.letter[1]), 'False hint · last block'),
     )}
     ${card(

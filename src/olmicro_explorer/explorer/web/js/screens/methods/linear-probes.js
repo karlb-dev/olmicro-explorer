@@ -116,14 +116,19 @@
         points: direct[j].map((v, i) => [i, (sum += v)]),
       };
     });
+    // At 275M the margins stay within a fraction of a logit, so the tick labels take their
+    // decimals from the tick spacing.
+    const axis = OLX.lab.axis(series.flatMap((x) => x.points.map((p) => p[1])));
     return html`${OLX.ui.legend(series.map((x) => ({ label: x.label, color: x.color, line: true, dashed: x.dashed })))}
       ${OLX.chart.line(series, {
-        h: 230,
-        zero: true,
+        w: 900,
+        h: 260,
+        y: axis.domain,
+        yTicks: axis.ticks,
         xLabel: 'Block (0 is the embedding)',
         yLabel: 'Running margin, logits',
         xFmt: (v) => String(v),
-        yFmt: (v) => sign(v, 1),
+        yFmt: axis.fmt,
         tip: (x, p) =>
           x.label + ' · after ' + (p[0] ? 'block ' + p[0] : 'the embedding') + ': ' + sign(p[1], 2) + ' logits',
         label: 'Running answer margin by block under each hint',
