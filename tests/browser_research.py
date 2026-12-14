@@ -63,6 +63,20 @@ def run(site):
                         expect(page.locator(".page")).to_contain_text(
                             "Replication results"
                         )
+                        if tab == "pressure":
+                            panel = page.locator('[data-compare="pressure"]')
+                            # Both conditions measure the wrong letter, even for a true hint.
+                            for value in ("8.18%", "42.45%", "34.27 percentage points"):
+                                expect(panel.locator(".mech-aside")).to_contain_text(
+                                    value
+                                )
+                            mass = panel.locator(".insight").filter(
+                                has_text="Letter mass"
+                            )
+                            expect(mass).to_contain_text("70.4% to 80.8%")
+                            expect(mass).to_contain_text("7.3% to 58.0%")
+                            mass.click()
+                            expect(page.locator("#cmp-mass")).to_be_focused()
                         if tab == "styles":
                             page.goto(base + "compare?tab=styles&size=3b")
                             expect(page.locator(".lab-study.cmp")).to_contain_text(

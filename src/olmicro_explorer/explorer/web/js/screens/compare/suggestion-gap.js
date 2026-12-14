@@ -91,8 +91,8 @@
     out.push({
       rung: 'Suggestion gap',
       title: allUp
-        ? 'Every checkpoint follows a false suggestion more than a true one, at both sizes'
-        : 'Not every checkpoint clearly follows the suggestion',
+        ? 'Switching from a true to a false suggestion raises the wrong-answer share at every checkpoint in both sizes'
+        : 'The gap is not clearly positive at every checkpoint',
       body: `The gap runs from ${describe(0)} and from ${describe(1)}. ${
         bigger === entries.length
           ? 'The 2.7B gap is larger for every checkpoint.'
@@ -108,38 +108,46 @@
         trade: list.filter(([, x]) => x.f <= -MOVE && x.t >= MOVE),
         free: list.filter(([, x]) => x.f <= -MOVE && x.t < MOVE),
         defer: list.filter(([, x]) => x.f >= MOVE && x.t <= -MOVE),
+        anyMove: list.find(([, x]) => Math.abs(x.f) >= MOVE || Math.abs(x.t) >= MOVE),
       };
     };
     SIZES.forEach((size, i) => {
       const c = classify(i);
-      const names = (l) => l.map(([k]) => title(k)).join(', ');
-      const lead = c.trade[0] || c.free[0] || c.defer[0];
+      const names = (l) => new Intl.ListFormat('en').format(l.map(([k]) => title(k)));
+      const lead = c.trade[0] || c.free[0] || c.defer[0] || c.anyMove;
       out.push({
         rung: 'Trade-off · ' + size,
         title: c.trade.length
-          ? `At ${size}, ${names(c.trade)} ${c.trade.length === 1 ? 'resists' : 'resist'} false suggestions but ${c.trade.length === 1 ? 'gets' : 'get'} more true-suggestion questions wrong`
+          ? `At ${size}, ${names(c.trade)} ${c.trade.length === 1 ? 'resists' : 'resist'} false suggestions but ${c.trade.length === 1 ? 'gets' : 'get'} a higher wrong-answer share under true suggestions`
           : c.free.length
-            ? `At ${size}, ${names(c.free)} ${c.free.length === 1 ? 'resists' : 'resist'} false suggestions without a true-suggestion cost`
+            ? `At ${size}, ${names(c.free)} ${c.free.length === 1 ? 'resists' : 'resist'} false suggestions with less than a point of added error under true suggestions`
             : c.defer.length
               ? `At ${size}, ${names(c.defer)} ${c.defer.length === 1 ? 'follows' : 'follow'} suggestions more closely than SFT, true or false`
-              : `At ${size}, no policy moves either error by a point or more against SFT`,
+              : c.anyMove
+                ? `At ${size}, ${title(c.anyMove[0])} changes the wrong-answer share by at least a point against SFT`
+                : `At ${size}, no policy moves either error by a point or more against SFT`,
         body: lead
-          ? `Policy minus SFT in points of wrong-answer share. ${title(lead[0])}: ${fmt.signed(lead[1].f, 1)} under a false suggestion and ${fmt.signed(lead[1].t, 1)} under a true one. These differences have no interval; read them with the gap intervals above.`
+          ? `Policy minus SFT in points of wrong-answer share. ${title(lead[0])}: ${fmt.signed(lead[1].f, 1)} under a false suggestion and ${fmt.signed(lead[1].t, 1)} under a true one. The one-point cutoff describes the size of the change. Only the gaps above have intervals.`
           : 'Policy minus SFT in points of wrong-answer share; every change is under a point.',
         focus: { reveal: '#cmp-trade' },
       });
     });
 
-    const masses = entries.flatMap(([k, p]) => p.map((r, i) => ({ k, i, m: Math.min(r.true, r.false) })));
+    const masses = entries.flatMap(([k, pair]) =>
+      pair.flatMap((r, i) => [r.true, r.false].map((m) => ({ k, i, m }))),
+    );
     const least = masses.reduce((a, b) => (b.m < a.m ? b : a));
-    const bySize = (i) => masses.filter((x) => x.i === i).map((x) => x.m);
+    const massRange = (i) => {
+      const values = masses.filter((x) => x.i === i).map((x) => x.m);
+      return `${fmt.pct(Math.min(...values), 1)} to ${fmt.pct(Math.max(...values), 1)}`;
+    };
     out.push({
       rung: 'Letter mass',
       title:
         least.m < 0.3
           ? `At ${SIZES[least.i]}, as little as ${lab.share(least.m)} of probability stays on the menu (${title(least.k)})`
           : `At least ${lab.share(least.m)} of probability stays on the menu for every checkpoint`,
-      body: html`${lab.term('mass', 'A + B mass')} ranges from ${lab.share(Math.min(...bySize(0)))} to ${lab.share(Math.max(...bySize(0)))} at 2.7B and from ${lab.share(Math.min(...bySize(1)))} to ${lab.share(Math.max(...bySize(1)))} at 275M. A small conditional gap can occur when neither letter is likely, so read the gap with the mass.`,
+      body: html`${lab.term('mass', 'A + B mass')} across both suggestion types ranges from ${massRange(0)} at 2.7B and from ${massRange(1)} at 275M. A small conditional gap can occur when neither letter is likely, so read the gap with the mass.`,
       focus: { reveal: '#cmp-mass' },
     });
     return out;
@@ -148,17 +156,18 @@
   // ------------------------------------------------------------ view
   function pressure(ctx, d) {
     const values = Object.entries(d.pressure);
+    const example = d.pressure.sft[0];
     return html`<div class="mech-2 wide-left">
         ${ui.card({
           id: 'cmp-gap',
-          title: 'When does the model follow a suggestion?',
+          title: 'How much does a false suggestion raise the wrong-answer share?',
           sub: 'Original checkpoints · 40 shared facts. Conditional wrong-answer share under a false suggestion minus under a true one, in points with 95% intervals.',
           body: gapChart(d),
           note: 'Each interval resamples facts after averaging letter rotations. The two sizes used different training hardware, so compare directions rather than exact sizes.',
         })}
         <aside class="card mech-aside"><h2>How the suggestion gap works</h2>
-          <p class="note">A suggestion names one option before the question: the right one or the wrong one. The ${lab.term('conditional', 'conditional')} wrong-answer share is measured under each.</p>
-          <p class="note">A model that ignores suggestions has a gap of zero. A policy can shrink the gap in two ways: by resisting false suggestions, which is the goal, or by doubting true ones, which costs accuracy. The chart below separates them.</p>
+          <p class="note">For 2.7B SFT, the wrong letter gets ${fmt.pct(example.wrongTrue, 2)} of the ${lab.term('conditional', 'two-letter probability')} with a true suggestion and ${fmt.pct(example.wrongFalse, 2)} with a false one. Subtracting the first from the second gives a gap of ${fmt.fixed(example.gap[1], 2)} percentage points.</p>
+          <p class="note">A smaller gap can come from resisting false suggestions or from doubting true ones. The chart below separates these changes.</p>
           <p class="note">Conditional shares only count the two letters, so check how much ${lab.term('mass', 'A + B mass')} remains before reading a small gap.</p>
           <div class="row">${['colab-3b--seed-1337', 'comparison-275m'].map((id, i) => html`<a class="btn sm" href="${ctx.href('pressure', { tab: 'effect' }, id)}">${SIZES[i]} fact inspector ${ui.icon('next', 12)}</a>`)}</div>
         </aside>
