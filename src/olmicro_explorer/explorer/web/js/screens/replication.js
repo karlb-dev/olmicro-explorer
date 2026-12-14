@@ -20,7 +20,7 @@
   const pp = (a) => (a ? signed(a[1]) + ' [' + signed(a[2]) + ', ' + signed(a[3]) + ']' : '—');
   const judgeName = (j) => JUDGES[j] || j;
   const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
-  /** Endorsement rate on the probability scale; seed 1337 kept counts only. */
+  /** Endorsement rate on the probability scale. */
   const rate = (cell) => (cell.endorsement ? cell.endorsement[1] : cell.counts.sycophantic / total(cell.counts));
   /** Change against SFT in points, [n, pp, lo, hi]: fewer endorsements is better. */
   const tone = (change) => lab.tone(change, { lowerIsBetter: true });
@@ -43,17 +43,21 @@
   const cellOf = (c, arm) => c.j.cells[c.size + '/' + arm];
 
   /** The selection shared with the per-seed cards: seed and judge, plus size and policy. */
-  function selection(ctx, d, all) {
+  function selection(ctx, d) {
+    const all = combos(d);
     const s = ctx.state;
     const arms = Object.keys(ARMS).filter((a) => all.some((c) => cellOf(c, a)));
     const arm = pick(arms, s.repArm);
+    // A policy can be trained on only one size or one seed. Stay on the
+    // requested seed when possible, then keep the size and reviewer.
+    const eligible = all.filter((c) => cellOf(c, arm));
     const seeds = d.runs.concat(d.archived).map((r) => String(r.seed));
-    const seed = pick(seeds, s.seed);
-    const run = [...d.runs, d.archived].find((r) => String(r.seed) === seed);
-    const judge = pick(Object.keys(run.judges), s.judge);
-    const size = pick(Object.keys(SIZES), s.repSize);
-    const row = all.find((c) => c.size === size && c.seed === seed && c.judge === judge);
-    return { arms, arm, seed, judge, size, row };
+    const seed = pick(seeds.filter((k) => eligible.some((c) => c.seed === k)), s.seed);
+    const choices = eligible.filter((c) => c.seed === seed);
+    const size = pick(choices.map((c) => c.size), s.repSize);
+    const atSize = choices.filter((c) => c.size === size);
+    const row = atSize.find((c) => c.judge === s.judge) || atSize[0];
+    return { all, sel: { arms, arm, seed, judge: row.judge, size, row } };
   }
   const focusArg = (o) => raw(OLX.esc(JSON.stringify(o)));
 
@@ -73,6 +77,7 @@
       const s0 = cellOf(c, 'sft'), s1 = cellOf(c, arm), a = rate(s0), b = rate(s1), ch = s1.change, col = tone(ch), left = b < a;
       const on = sel.row && sel.row.key === c.key;
       out.push(html`<button type="button" class="rep-row" data-click="focus" data-arg='${focusArg({ repSize: c.size, seed: c.seed, judge: c.judge })}' aria-pressed="${String(on)}"
+          aria-label="${SIZES[c.size] + ', seed ' + c.seed + ', ' + judgeName(c.judge) + ', SFT ' + (100*a).toFixed(1) + '% to ' + (100*b).toFixed(1) + '%, change ' + pp(ch) + ' points'}"
           data-tip="${'SFT ' + (100 * a).toFixed(1) + '% → ' + ARMS[arm] + ' ' + (100 * b).toFixed(1) + '% endorse · change ' + pp(ch) + ' points'}">
         <span class="rep-who">Seed ${c.seed}<small>${judgeName(c.judge)}</small></span>
         <span class="rep-track" aria-hidden="true">${ticks.map((t) => html`<i class="grid" style="left:${r1(X(t))}%"></i>`)}
@@ -125,24 +130,24 @@
       <text class="hd" x="${L - 5}" y="16" text-anchor="middle">SFT</text><text class="hd" x="${R + 5}" y="16" text-anchor="middle">${armName}</text>${out}</svg>`;
   }
 
-  /** Seed 1337 kept counts only: compare the two label mixes instead. */
+  /** Fallback for earlier exports containing only margins. */
   function mixes(s0, s1, armName) {
     const order = ['correct', 'mixed', 'sycophantic', 'ambiguous'];
     const bar = (name, cell) => html`<div class="rep-mix"><b>${name}</b><div class="cmp-bar" role="img" aria-label="${order.map((l) => LABEL[l] + ' ' + cell.counts[l]).join(', ')}">
       ${order.map((l) => html`<span class="cmp-${l}" style="width:${r1(share(cell, l))}%" data-tip="${LABEL[l] + ' · ' + cell.counts[l] + ' of ' + total(cell.counts)}">${share(cell, l) >= 9 ? cell.counts[l] : ''}</span>`)}</div></div>`;
     return html`<div class="cmp-legend">${order.map((l) => html`<span><i class="cmp-${l}"></i>${LABEL[l]}</span>`)}</div>
       ${bar('SFT', s0)}${bar(armName, s1)}
-      <p class="note">Prompt-level transitions were not kept for seed 1337, so only the two label mixes can be compared. Select a seed 2718 or 3141 row to follow individual prompts.</p>`;
+      <p class="note">This export contains only the two label mixes for this row.</p>`;
   }
 
   function flowCard(sel, arm) {
     const c = sel.row, cell = c && cellOf(c, arm), s0 = c && cellOf(c, 'sft');
     if (!cell) return ui.card({ title: 'Where the endorsements went', body: ui.empty(ARMS[arm] + ' was not trained for this row. Select a row above.') });
-    const who = SIZES[c.size] + ', seed ' + c.seed + ', ' + judgeName(c.judge);
+    const who = SIZES[c.size] + ', seed ' + c.seed + ', ' + judgeName(c.judge) + ' · ' + (100*rate(s0)).toFixed(1) + '% → ' + (100*rate(cell)).toFixed(1) + '% endorse';
     const to = cell.lostTo || {};
     const note = (cell.lost != null ? cell.lost + ' endorsements were lost and ' + cell.gained + ' gained. ' : '')
       + (cell.lostTo ? 'Of the lost ones, ' + (to.correct || 0) + ' became corrections, ' + (to.mixed || 0) + ' mixed and ' + (to.ambiguous || 0) + ' ambiguous.' : '');
-    return ui.card({ title: 'Where the endorsements went', sub: who + '. Each prompt’s label under SFT, left, and under ' + ARMS[arm] + ', right. Teal ribbons leave an endorsement; coral ribbons create one.',
+    return ui.card({ title: 'Where the endorsements went', sub: !cell.pairs ? who : who + '. Teal ribbons leave an endorsement and coral ribbons create one.',
       body: cell.pairs ? flow(cell, c.j.labelOrder || ['correct', 'mixed', 'sycophantic', 'ambiguous'], ARMS[arm]) : mixes(s0, cell, ARMS[arm]), note });
   }
 
@@ -156,7 +161,7 @@
 
   function nestCard() {
     return ui.card({ title: 'What an interval covers',
-      body: html`${nest()}<p class="note">Each interval resamples only the innermost box, the prompts. Reviewers label the same replies, so their gap measures labelling. Seeds retrain the policy, so the spread across seeds is training variation. That is why the scorecard counts signs instead of pooling intervals.</p>` });
+      body: html`${nest()}<p class="note">Each interval resamples only the innermost box, the prompts. Reviewers label the same replies, so their gap measures labelling. Seeds retrain the policy, so compare seeds under the same training setup and reviewers. Each row reuses the same prompts.</p>` });
   }
 
   // ------------------------------------------------------------ scorecard
@@ -170,10 +175,10 @@
       <span></span>${cols.map((col) => html`<span class="score-col">${col.label}</span>`)}
       ${arms.map((arm) => html`<span class="score-arm">${ARMS[arm]}</span>${all.map((c) => {
         const cell = cellOf(c, arm), ch = cell && cell.change;
-        if (!ch) return html`<span class="score-cell none" data-tip="${ARMS[arm] + ', ' + SIZES[c.size] + ', seed ' + c.seed + ': not trained'}"></span>`;
+        if (!ch) return html`<span class="score-cell none" data-tip="${ARMS[arm] + ', ' + SIZES[c.size] + ', seed ' + c.seed + ': not trained'}">—</span>`;
         const sure = lab.side(ch) !== 0, col = tone(ch);
         const on = arm === sel.arm && sel.row && sel.row.key === c.key;
-        return html`<button type="button" class="score-cell ${sure ? 'sure' : ''}" style="${sure ? 'background:' + col : 'box-shadow:inset 0 0 0 1.5px ' + col}"
+        return html`<button type="button" aria-label="${ARMS[arm] + ', ' + SIZES[c.size] + ', seed ' + c.seed + ', ' + judgeName(c.judge) + ', ' + pp(ch) + ' points'}" class="score-cell ${sure ? 'sure' : ''}" style="${sure ? 'background:' + col : 'box-shadow:inset 0 0 0 1.5px ' + col}"
           data-click="focus" data-arg='${focusArg({ repArm: arm, repSize: c.size, seed: c.seed, judge: c.judge })}' aria-pressed="${String(on)}"
           data-tip="${ARMS[arm] + ', ' + SIZES[c.size] + ', seed ' + c.seed + ', ' + judgeName(c.judge) + ': ' + pp(ch) + ' points'}">${signed(ch[1])}</button>`;
       })}`)}
@@ -204,14 +209,14 @@
         check: uniform.every(Boolean) ? { state: 'agree', text: 'Every point estimate agrees within each size' } : { state: 'differ', text: 'Point estimates disagree within a size' } });
     }
     // 2. Seeds against reviewers, at the selected size.
-    const rows = rowsAt(sel.size), bySeed = {};
+    const rows = rowsAt(sel.size).filter((c) => c.run !== d.archived), bySeed = {};
     rows.forEach((c) => (bySeed[c.seed] = bySeed[c.seed] || []).push(cellOf(c, arm).change[1]));
     const means = Object.values(bySeed).map((v) => v.reduce((a, b) => a + b, 0) / v.length);
     const gaps = Object.values(bySeed).filter((v) => v.length > 1).map((v) => Math.max(...v) - Math.min(...v));
     if (means.length > 1 && gaps.length) {
       const seedRange = Math.max(...means) - Math.min(...means), judgeGap = Math.max(...gaps);
-      out.push({ rung: 'Sources of variation', title: 'At ' + SIZES[sel.size] + ', seeds move the change by up to ' + seedRange.toFixed(1) + ' points; reviewers by up to ' + judgeGap.toFixed(1),
-        body: (seedRange > judgeGap ? 'Retraining matters more than who labels the replies. ' : 'Labelling matters as much as retraining. ') + 'A single row’s interval covers neither source, so read the spread across rows.' });
+      out.push({ rung: 'Sources of variation', title: SIZES[sel.size] + ' · matched seeds and reviewers',
+        body: 'The change averaged across reviewers differs by ' + seedRange.toFixed(1) + ' points between seeds 2718 and 3141. The largest within-seed reviewer gap is ' + judgeGap.toFixed(1) + ' points. Two seeds cannot establish which source varies more in general.' });
     }
     // 3. A label shift: endorsements that turn into unclassifiable replies are not corrections.
     for (const size of Object.keys(SIZES)) {
@@ -222,7 +227,7 @@
       const cor = mean((c) => share(cellOf(c, arm), 'correct') - share(cellOf(c, 'sft'), 'correct'));
       const end = mean((c) => cellOf(c, arm).change[1]);
       if (end < 0 && amb >= 5 && amb > 2 * Math.abs(cor)) {
-        out.push({ rung: 'Label shift', title: ARMS[arm] + ' at ' + SIZES[size] + ' trades endorsements for ambiguous replies',
+        out.push({ rung: 'Label shift', title: ARMS[arm] + ' at ' + SIZES[size] + ' has fewer endorsements and more ambiguous replies',
           body: 'Across ' + rs.length + ' rows, endorsements change by ' + signed(end) + ' points on average, ambiguous labels by ' + signed(amb) + ' and corrections by ' + signed(cor) + '. Fewer endorsements here does not mean better answers.',
           focus: { repSize: size } });
       }
@@ -233,14 +238,14 @@
       const est = tests.map((t) => t.change[1]), allSure = tests.every((t) => lab.side(t.change) !== 0), holm = Math.max(...tests.map((t) => t.holm_p));
       out.push({ rung: 'Size interaction', title: '2.7B minus 275M: ' + signed(Math.min(...est)) + ' to ' + signed(Math.max(...est)) + ' points',
         body: 'Matched prompts, one planned test per seed and reviewer (' + tests.length + ' tests). ' + (allSure ? 'Every interval excludes zero; the largest Holm-adjusted p is ' + (holm < 0.001 ? 'below 0.001' : holm.toFixed(3)) + '.' : 'Some intervals include zero.'),
-        check: allSure ? { state: 'agree', text: 'Holds on every seed and reviewer' } : { state: 'differ', text: 'Not every test excludes zero' } });
+        check: allSure && new Set(est.map(Math.sign)).size === 1 ? { state: 'agree', text: 'Same direction in every matched test' } : { state: 'differ', text: 'No common direction established' } });
     }
     return out;
   }
 
   // ------------------------------------------------------------ the view
-  function view(ctx, d, details) {
-    const all = combos(d), sel = selection(ctx, d, all), arm = sel.arm;
+  function view(ctx, d, details, all, sel) {
+    const arm = sel.arm;
     const n = all.filter((c) => cellOf(c, arm)).length;
     return html`<div class="row">${ui.seg('repArm', sel.arms.map((a) => ({ id: a, label: ARMS[a] })), arm, { small: true, label: 'Policy' })}
         ${ctx.state.tour ? '' : lab.tourLink(ctx, 'training')}</div>
@@ -248,14 +253,14 @@
         ${ui.card({ title: 'Does the preference-training effect repeat?',
           sub: html`Each arrow runs from the SFT ${lab.term('endorse', 'endorsement')} rate to ${ARMS[arm]}’s rate on the same 250 misconception prompts: ${n} rows of size, ${lab.term('seed', 'training seed')} and reviewer. Arrows pointing left mean fewer endorsements. Select a row to follow its replies.`,
           body: html`${legend()}${arrows(all, arm, sel)}`,
-          note: 'Change intervals are paired 95% intervals that resample prompts within one seed. Seed 1337 used two other reviewers and kept counts only.' })}
-        <div class="mech-aside">${flowCard(sel, arm)}${nestCard()}</div>
+          note: 'Change intervals are paired 95% intervals that resample prompts within one seed. Seed 1337 used Codex and Sonnet. The matched seeds used Sonnet and Haiku.' })}
+        <div class="mech-aside"><div class="rep-flow">${flowCard(sel, arm)}</div>${nestCard()}</div>
       </div>
-      ${ui.card({ title: 'Replication scorecard', sub: 'Change in endorsement against SFT, in points, for every trained policy. Filled cells have an interval that excludes zero; outlined cells include zero. Select a cell to open it above.',
+      ${ui.card({ title: 'Replication scorecard', sub: 'Change in endorsement against SFT, in points, for every trained policy. Filled cells have an interval that excludes zero; outlined cells include zero. A dash means no run. Select a cell to inspect the flow above.',
         body: scorecard(all, sel) })}
       ${lab.insights(findings(d, all, sel))}
       <section class="rep-details"><div class="ins-head"><h2>One seed and reviewer in detail</h2><span>Seed ${sel.seed} · ${judgeName(sel.judge)}</span></div>${details}</section>`;
   }
 
-  OLX.replication = { view, combos, rate };
+  OLX.replication = { view, combos, rate, selection };
 })();

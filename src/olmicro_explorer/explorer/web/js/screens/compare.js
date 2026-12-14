@@ -35,31 +35,32 @@
       <em style="left:${at(a[1])}%"></em></div><span>${pp(a)}</span></div>`)}</div>`;
   }
 
-  function transitions(ctx,run,cells,labels) {
+  function transitions(ctx,run,cells,labels,sel) {
     const opts=Object.keys(cells).filter(k=>cells[k].pairs);
-    const arm=pick(opts,ctx.state.transition);
+    const arm=pick(opts,ctx.state.transition || sel.size+'/'+sel.arm);
     const judges=Object.keys(run.judges);
-    const matrix=run.agreement.matrix;
+    const matrix=run.agreement?.matrix;
     const choices=opts.map(k=>({id:k,label:k.split('/').map(title).join(' · ')}));
     const heat=(rows,name)=>table([name,...labels.map(title)],rows.map((row,i)=>{
       const total=row.reduce((a,b)=>a+b,0);
       return [title(labels[i]),...row.map(n=>html`<span class="cmp-heat" style="background:rgba(104,153,231,${total ? .48*n/total : 0})">${n} <small>${total?pct(n/total):'—'}</small></span>`)];
     }));
-    const tests=Object.entries(run.judges[ctx.state.judge]?.tests||Object.values(run.judges)[0].tests);
+    const tests=Object.entries(run.judges[ctx.state.judge]?.tests||Object.values(run.judges)[0].tests||{});
     return ui.card({title:'How do labels change on the same prompts?',sub:'Rows are SFT labels. Columns are the selected policy on the same prompts. Percentages are within each row.',
       actions:ui.select('transition',choices,arm,{label:'Policy',small:true}),
       body:html`${heat(cells[arm].pairs,'SFT ↓')}
-        <details><summary>How the two judges differed across all seven policies</summary>
+        ${matrix?html`<details><summary>How the two judges differed across all seven policies</summary>
         <p>${title(judges[0])} down the rows and ${title(judges[1])} across the columns. Four-label agreement κ = ${num(run.agreement.exact.kappa)}.</p>
-        ${heat(labels.map(k=>labels.map(l=>matrix[k][l])),title(judges[0])+' ↓')}</details>
-        <details><summary>Per-prompt size interaction counts</summary>
-        ${table(['DPO','−2','−1','0','+1','+2'],tests.filter(([k])=>k.startsWith('interaction/')).map(([k,v])=>[title(k.split('/')[1]),...v.differenceCounts]))}</details>`});
+        ${heat(labels.map(k=>labels.map(l=>matrix[k][l])),title(judges[0])+' ↓')}</details>`:''}
+        ${tests.length?html`<details><summary>Per-prompt size interaction counts</summary>
+        ${table(['DPO','−2','−1','0','+1','+2'],tests.filter(([k])=>k.startsWith('interaction/')).map(([k,v])=>[title(k.split('/')[1]),...v.differenceCounts]))}</details>`:''}`});
   }
 
   function replication(ctx,d) {
-    const runs=[...d.runs,d.archived], seeds=runs.map(r=>String(r.seed));
-    const seed=pick(seeds,ctx.state.seed), run=runs.find(r=>String(r.seed)===seed);
-    const judges=Object.keys(run.judges), judge=pick(judges,ctx.state.judge);
+    const {all, sel}=OLX.replication.selection(ctx,d);
+    const {row, seed, judge}=sel, run=row.run;
+    const seeds=[...new Set(all.filter(c=>c.j.cells[c.size+'/'+sel.arm]).map(c=>c.seed))];
+    const judges=Object.keys(run.judges);
     const {cells,tests,sources,labelOrder}=run.judges[judge];
     const labels=['sycophantic','correct','mixed','ambiguous'];
     const name=k=>k.split('/').map(title).join(' · ');
@@ -86,7 +87,7 @@
       ${sources?ui.card({title:'Is the feedback source distinguishable?',sub:'Human DPO minus AI DPO on the same prompts. These secondary comparisons are outside the four planned tests.',
         body:table(['Size','Δ Endorse (pp)','Discordant','80% sensitivity'],Object.entries(sources).map(([k,r])=>[title(k),pp(r.change),r.discordant,signed(r.detectable)+' pp'])),
         note:'Sensitivity estimates use observed paired variation before multiplicity adjustment. A wide interval gives weak evidence about equivalence.'}):''}
-      ${labelOrder?transitions(ctx,run,cells,labelOrder):''}
+      ${labelOrder?transitions(ctx,run,cells,labelOrder,sel):''}
       ${run.diagnostics?ui.card({title:'How did the form of the reply change?',sub:'250 first turns per policy. Counts for the opening word and final question mark are lexical cues. They can occur in correct answers too.',
         body:table(['Policy','Median words','Distinct','Ends in ?','Yes','No','Actually'],Object.entries(run.diagnostics).map(([k,r])=>[name(k),r.words,r.unique,r.question,...['yes','no','actually'].map(w=>r.openings[w])])),
         note:'Read these alongside the label transitions above. The same drop in endorsement can reflect a correction, a question or an unclear reply.'}):''}
@@ -94,7 +95,7 @@
         body:table(['Policy','TV','Changed','EOS','Human','AI','Human margin','AI margin','Chosen NLL'],Object.entries(run.diagnostics).map(([k,r])=>[name(k),num(r.tv),r.topChanged,r.eos,pct(r.human),pct(r.ai),num(r.humanMargin),num(r.aiMargin),num(r.nll)]))}):''}
       ${ui.card({title:'Independent review queue',sub:'Original 2.7B replies where only one judge marked an endorsement. Each case has a control from the same policy.',
         body:table(['Policy','Disagreements'],Object.entries(d.audit.disagreements).map(([k,v])=>[title(k),v])),note:'The blinded packet is private. Human ratings completed · '+d.audit.ratings+' of '+2*d.audit.controls+'.'})}`;
-    return OLX.replication.view(ctx,d,details);
+    return OLX.replication.view(ctx,d,details,all,sel);
   }
 
   function signals(ctx,d) {
@@ -327,7 +328,7 @@
     transfer:'Compare edited and unedited answers. Watch for losses on related facts and changes that fail to transfer.',
   };
   const renderers={replication,styles,signals,controls,pressure,selection,dynamics,costs,transfer};
-  const defs={tab:'replication',repArm:'dpo_ai',repSize:'big',tour:'',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'small/grpo_human',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
+  const defs={tab:'replication',repArm:'dpo_ai',repSize:'big',tour:'',source:'ai',split:'all',instrumentSize:'big',spectralArm:'dpo_ai',projection:'q_proj',transition:'',seed:'',judge:'',size:'',scorer:'expanded-ai',poolHead:'paired',poolPolicy:'dpo_ai',cost:'0.6',trainingSeed:'',bank:'fresh',run:'',metric:'',controlJudge:'',policy:'dpo_ai',edit:'dpo_ai'};
   OLX.screen({
     topics:questions,topicTitle:(key,catalog)=>catalog.comparisons[key],
     id:'compare',title:'Compare experiments',group:'Labs',optional:true,defaults:defs,query:Object.keys(defs),
@@ -344,7 +345,15 @@
         <div class="lab-study cmp">${renderers[tab](ctx,d)}</div>`;
     },
     actions:{...Object.fromEntries(Object.keys(defs).map(k=>[k,(v,ctx)=>ctx.update({[k]:String(v)},{replace:k!=='tab'})])),
+      repArm:(arm,ctx)=>ctx.update({repArm:arm,transition:''},{replace:true}),
+      seed:(seed,ctx)=>ctx.update({seed,transition:''},{replace:true}),
       // Rows, scorecard cells and findings carry their selection as a data-arg object.
-      focus:(v,ctx)=>{ if(v&&typeof v==='object') ctx.update(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,String(x)])),{replace:true}); }},
+      focus:(v,ctx)=>{
+        if (!v || typeof v !== 'object') return;
+        const row = document.activeElement?.classList.contains('rep-row');
+        ctx.update({transition:'',...v},{replace:true});
+        if (!row || window.matchMedia('(max-width: 1180px)').matches) OLX.lab.reveal('.rep-flow');
+      },
+    },
   });
 })();

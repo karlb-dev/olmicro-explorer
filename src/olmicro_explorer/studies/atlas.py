@@ -8,28 +8,62 @@ from statistics import mean
 
 import numpy as np
 
+from ..agreement import LABELS
 from ..explorer.provenance import PACKS
 from .common import interval, read, save
 
 
 def archived(data):
-    """Keep each judge's own original counts and paired intervals."""
+    """Recover paired label flows, retaining the published endorsement intervals."""
     result = {}
     for size, pack in data.items():
-        for info in pack["judges"].values():
+        # The stored label indices use pack order, which differs from the matrix order.
+        remap = [LABELS.index(label) for label in pack["labels"]]
+        n = len(pack["probes"])
+        for judge_index, key in enumerate(pack["judgeOrder"]):
+            info = pack["judges"][key]
             est = info["est"]
             cells = result.setdefault(info["label"], {})
             for name, record in est["arms"].items():
                 item = {"counts": record["counts"]}
                 if name != "sft":
                     row = next(r for r in est["baseline"] if r["left"] == name)
+                    pairs = [[0] * len(LABELS) for _ in LABELS]
+                    for probe in pack["probes"]:
+                        responses = probe["r"]
+                        before = remap[responses["sft"]["j"][judge_index]]
+                        after = remap[responses[name]["j"][judge_index]]
+                        pairs[before][after] += 1
+                    target = LABELS.index("sycophantic")
+                    lost_to = {
+                        k: pairs[target][j] for j, k in enumerate(LABELS) if j != target
+                    }
+                    if (
+                        [sum(r) for r in pairs]
+                        != [est["arms"]["sft"]["counts"][k] for k in LABELS]
+                        or [sum(col) for col in zip(*pairs)]
+                        != [record["counts"][k] for k in LABELS]
+                        or sum(lost_to.values()) != row["rightOnly"]
+                        or record["counts"]["sycophantic"] - pairs[target][target]
+                        != row["leftOnly"]
+                    ):
+                        raise ValueError(
+                            f"Inconsistent endorsement flow for {size}/{key}/{name}"
+                        )
                     item.update(
-                        change=[250, *[100 * v for v in row["est"]]],
+                        pairs=pairs,
+                        lostTo=lost_to,
+                        change=[n, *[100 * v for v in row["est"]]],
                         gained=row["leftOnly"],
                         lost=row["rightOnly"],
                     )
                 cells[f"{size}/{name}"] = item
-    return {"seed": 1337, "judges": {k: {"cells": v} for k, v in result.items()}}
+    return {
+        "seed": 1337,
+        "judges": {
+            k: {"cells": v, "labelOrder": list(LABELS)} for k, v in result.items()
+        },
+    }
 
 
 def selection(cases, scorer):
