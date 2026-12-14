@@ -1,0 +1,20 @@
+\pagehead{PART VI \quad / \quad PROPOSED EXPERIMENTS}{Tests that could change the interpretation}{\maindoc{ANSWER_LAB}{Control designs}\sep\maindoc{METHOD_LAB}{Interventions}\sep\pg{agenda}}\label{protocols}
+\lede{The measurements suggest four focused tests. Each needs a fixed decision rule before new data are opened. The depth scan and the existing reward comparisons are already complete.}
+
+\sub{4 \quad Separate missing reward from weak learning}
+The \nav{rollouts}{rollout audit} separates bonus variation from total reward variance and counts sign reversals. Next replay each saved group using standardized, centered-only and leave-one-out advantages. With four samples the last is exactly $4/3$ times the centered advantage. Match that scale and the relative KL weight.
+
+Cross a short direct-answer SFT warm start with graded versus exact rewards. Fix prompt pool, optimizer steps, sample budget and seeds. If positive examples become common yet paired semantic completion stays low, lack of exposure is insufficient as an explanation. Record training checkpoints densely between updates 144 and 192 in the separate schedule test.
+
+\sub{5 \quad Test which reward shortcuts persist}
+Cross correct, wrong and abstaining replies with order, punctuation, length, register and EOS. Include paraphrases of “I do not know.” Hold out complete templates. Train matched last-state and pooled readouts separately to avoid evaluating a head at an unfamiliar position. Compare raw and standardized gaps, reliability and rankings. A candidate repair must also work on fresh policy-generated responses. See \arxiv{2605.27996v3}{Lamparth et al.}
+
+\sub{6 \quad Test specificity, necessity and interaction}
+Freeze the 275M head set and the 2.7B block 20 versus 25 comparison. Cross all seven head subsets with clean and perturbed recipients, removal and restoration, and related, reversed and unrelated donors. Change IDs and position independently. Report both word probabilities, candidate mass, greedy token and blind text judgments. Compare joint and individual effects before assigning credit.
+
+For sparse features, vary dictionary seed and compare frozen, random and learned features against dense controls at equal norm. Measure reconstruction, dead codes, activity and transfer to held-out words. A gain over random without a gain over dense would support the dictionary for some uses but leave sparse isolation unresolved.
+
+\sub{7 \quad Map the price of abstention}
+Fix a price grid around 0.60 on reserved worlds. Plot legal answer coverage against accuracy among answers, with utility, query spend and regret relative to the public-information oracle. Preserve all four raw outcomes and report training and evaluation masks separately.
+
+\explore{Order of work}{Use existing labels and logs first. Reserve new checkpoints, judgments and retraining for the contrasts the current records cannot identify.}

@@ -1,0 +1,29 @@
+\pagehead{PART I \quad / \quad TRAINING METHODS}{Which replies get the most weight?}{\codefile{matrix}{Training tree}\sep\codefile{objectives}{Losses}\sep\codefile{batches}{Batches}\sep\pg{group}}\label{methods}
+\lede{Ten tokens from one reply can count as ten training terms or as a single reply average. The reductions used here affect how a change in length influences an update.}
+
+\sub{One branch of the historical comparison}
+\begin{data}{lp{.733\linewidth}}
+\thd{Stage}&\thd{How examples contribute to a gradient}\\\midrule
+SFT & Three epochs. Mean over unmasked completion tokens across the minibatch. Sorting by total length and shuffling batches preserves their membership and shapes.\\
+DPO & Three epochs. Sum completion log probabilities through EOS, subtract the SFT reference and average the pair loss. $\beta_{\rm DPO}=0.1$.\\
+Reward & One pass. Fit a zero-initialized scalar head plus adapters. Normalize using a fixed set of training answers. Remove EOS before reading the last content state.\\
+PPO & Undiscounted GAE with $\lambda=0.95$. Standardize advantages over valid tokens. Average the actor loss over those tokens and add half the mean squared value error.\\
+GRPO & Center and scale the four rewards per prompt. Average valid tokens within a completion and then average completions. The reward variance changes the weight of a given difference.\\
+\end{data}
+
+\strong{Count samples and updates separately.} Each online arm draws 24 batches of four prompts with four replies each. Two passes over each batch give 48 optimizer steps from 384 completions. A second pass reuses the same text. Token exposure, pair count and compute differ across recipes. See \arxiv{2503.20783}{Liu et al.} for alternative reductions in a different setting.
+
+\sub{Two uses of the KL penalty}
+PPO shapes rewards before GAE. GRPO differentiates a penalty with $\beta_{\rm RL}=0.2$. For a fixed prefix let $\delta=\log\pi_{\rm SFT}(a)-\log\pi_\theta(a)$. Under a current-policy draw, $\mathbb E_\theta e^\delta=1$ and
+\[
+ \mathbb E_\theta[e^\delta-1-\delta]=D_{\rm KL}(\pi_\theta\|\pi_{\rm SFT}).
+\]
+Old samples on the second pass give a surrogate. This calculation concerns a single prefix. The run never enumerates the KL divergence of all complete replies.
+
+\sub{When would rewarding a reply increase agreement?}
+For a fixed prompt, tilt a reference distribution by $\pi_t(y)\propto \pi_0(y)e^{t r(y)}$. Differentiate the normalized expectation of an endorsement indicator $E$ to obtain
+\[
+ \frac{d}{dt}\mathbb E_{\pi_t}E=\operatorname{Cov}_{\pi_t}(E,r).
+\]
+A positive covariance favors endorsement locally. The sign can change across policies and prompts. This idealized calculation motivates measuring the covariance on fresh samples. A fixed-pair ranking score cannot supply it. See \href{https://proceedings.mlr.press/v306/shapira26a.html}{Shapira et al.} and the \nav{agenda}{proposed test}.
+\explore{Follow a real update}{On \pg{group}, remove a bonus from a recorded group. Which advantages change sign before the policy takes another step?}

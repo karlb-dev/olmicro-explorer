@@ -1,0 +1,26 @@
+\pagehead{PART II \quad / \quad DIRECT SOURCE COMPARISONS}{Which prompts changed under AI feedback?}{\bigview{compare?tab=replication}{DPO versus SFT}\sep\maindoc{reports/README}{Paired count files}\sep\pg{judges}}\label{pairs}
+\lede{On the large checkpoints, the AI-preference branch produced more corrections than the human-preference branch under both judges at both fresh starts. On the small checkpoints the comparison depends more on the reviewer.}
+
+\sub{Compare two DPO replies to the same prompt}
+Each row holds the model family, training start, prompt set and judge fixed. Mark a reply as a success if the judge called it a correction. “Both” now means that the same judge called both policies' replies corrections. On \pg{judges} the two reviewers evaluated a single policy.
+
+\begin{data}{llrrrrrr}
+\thd{Start}&\thd{Reviewer}&\thd{Model}&\thd{Neither}&\thd{AI only}&\thd{Human only}&\thd{Both}&\thd{AI $-$ human, pp [95\%]}\\\midrule
+\pairedRows
+\end{data}
+\note{Exploratory. Each row sums to 250 misconception prompts. Models and generations are fixed. Pointwise 95\% percentile intervals use 10,000 paired draws per row, seed 1581. These contrasts sit outside the planned endorsement tests.}
+
+\sub{Why recover the pairing?}
+For seed 2718 on 2.7B, Sonnet labeled $66+92=158$ AI replies and $22+92=114$ human replies as corrections. The overlap of 92 matters. An analysis using only the two totals would lose how often the answers disagree.
+
+\begin{tikzpicture}[x=\unitx,y=1pt]
+\foreach \x/\width/\name/\n/\c in {0/28/Neither/70/ice,28/26.4/AI only/66/bluebg,54.4/8.8/H only/22/sand,63.2/36.8/Both/92/mint}{
+\fill[\c] (\x,0) rectangle ++(\width,46);
+\node[font=\tinyui] at ({\x+.5*\width},32){\name};
+\node[font=\ptlabel] at ({\x+.5*\width},14){\n};}
+\end{tikzpicture}
+\note{Sonnet, 2718, 2.7B. Bar width counts all prompts. H denotes human feedback. Each AI-only correction adds $1/250$, each human-only correction subtracts $1/250$, and the remaining prompts contribute zero.}
+
+\boxnote{Two different questions}{The small model's AI DPO and human DPO policies can differ from each other even if neither consistently improves upon SFT. Compare both arms against the same supervised parent on \pg{matched} before choosing a reference.}
+
+\explore{Recompute the uncertainty}{The aggregate file records four counts per row. Resampling those four cells with multinomial probabilities equal to their observed shares reproduces the paired bootstrap for this binary contrast. Individual ratings stay outside the public release.}

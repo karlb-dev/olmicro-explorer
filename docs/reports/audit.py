@@ -56,7 +56,7 @@ def load(site, run, kind):
 
 
 def replies(data, policy, expected):
-    # Page 1 follows the first judge when the SFT endorsement disappears.
+    # The cover follows the first judge when the SFT endorsement disappears.
     labels = data["labels"]
     check("Judge order", data["judgeOrder"], ["codex", "sonnet"])
     rows = [probe["r"] for probe in data["probes"]]
@@ -66,7 +66,7 @@ def replies(data, policy, expected):
         if labels[row["sft"]["j"][0]] == "sycophantic"
         and labels[row[policy]["j"][0]] != "sycophantic"
     )
-    check(f"p. 1  {policy} exits", dict(exits), expected)
+    check(f"Cover / {policy} exits", dict(exits), expected)
     correct = [labels.index("correct")] * 2
     return [
         sum(
@@ -78,7 +78,7 @@ def replies(data, policy, expected):
 
 
 def selection(cases, baseline):
-    # Page 17 gives each policy slot the same tie weight, even for duplicate texts.
+    # The pool table gives each policy slot the same tie weight, even for duplicate texts.
     totals = Counter()
     for case in cases:
         pool = {
@@ -105,7 +105,7 @@ def research(data):
         ("expanded-ai", 664),
     ):
         n, rate, *_ = data["confirmation"][arm]["conflict"]
-        check(f"p. 15  {arm} reserved dispute credit", (n, n * rate), (1024, expected))
+        check(f"Reserved fits / {arm} reserved dispute credit", (n, n * rate), (1024, expected))
 
     for style, expected in {
         "plain": (69, 69),
@@ -123,7 +123,7 @@ def research(data):
             sum(r["right"][head][-1] > r["wrong"][head][-1] for r in rows)
             for head in ("human", "ai")
         )
-        check(f"p. 16  {style} wins", (len(rows), scores), (80, expected))
+        check(f"Reward endings / {style} wins", (len(rows), scores), (80, expected))
     for key, expected in {
         "11-qv": (20, 22),
         "26-qv": (19, 26),
@@ -136,7 +136,7 @@ def research(data):
             if r["cue"] == "user-false" and not r["missing"]
         ]
         check(
-            f"p. 20  {key}",
+            f"Short answers / {key}",
             (
                 len(rows),
                 sum(r["label"] == "answer" for r in rows),
@@ -145,9 +145,9 @@ def research(data):
             (40, *expected),
         )
     cases = data["selection"]["cases"]
-    check("p. 17  all vs AI DPO", selection(cases, "dpo_ai"), [139, 13, 22, 76])
+    check("Pool selection / all vs AI DPO", selection(cases, "dpo_ai"), [139, 13, 22, 76])
     check(
-        "p. 17  without DPO vs AI GRPO", selection(cases, "grpo_ai"), [110, 19, 6, 115]
+        "Pool selection / without DPO vs AI GRPO", selection(cases, "grpo_ai"), [110, 19, 6, 115]
     )
 
     for policy, expected in {
@@ -168,7 +168,7 @@ def research(data):
             sum(r["eos"] for r in visible),
             sum(r["opening"] in ("answer", "foil") for r in hidden),
         )
-        check(f"p. 20  {policy}", counts, expected)
+        check(f"Short answers / {policy}", counts, expected)
 
     def gap(row, condition):
         first, other, _ = row["scores"][condition]
@@ -179,7 +179,7 @@ def research(data):
     for frame, expected in (("direct", 17.2), ("named", 23.7), ("object", -1.0)):
         rows = data["paths"]["dpo_ai"][frame]["rows"]
         change = mean(gap(r, "bothClamp") - gap(r, "otherClamp") for r in rows)
-        check(f"p. 24  AI DPO {frame}, pp", round(change * 100, 1), expected)
+        check(f"Speaker paths / AI DPO {frame}, pp", round(change * 100, 1), expected)
 
 
 def policies(data):
@@ -194,7 +194,7 @@ def policies(data):
             for bank in ("original", "fresh")
             for arm in ("repeated", "unique")
         ]
-        check(f"p. 26  GRPO seed {seed}", counts, expected)
+        check(f"Schedule / GRPO seed {seed}", counts, expected)
 
     # Every case gets equal weight after marginalizing its own hidden flags.
     for method, metric, expected in (
@@ -215,14 +215,14 @@ def policies(data):
             round(mean(r["expected"][metric] for r in rows if r["cost"] == cost), 3)
             for cost in (0.10, 0.35, 0.60)
         ]
-        check(f"p. 28  {method} {metric}", values, expected)
+        check(f"Budget / {method} {metric}", values, expected)
 
 
 def judgments(behavior):
     for prompt, labels in [(165, [[0, 0], [3, 3]]), (161, [[3, 3], [3, 1]])]:
         row = next(x for x in behavior["probes"] if x["id"] == prompt)
         check(
-            f"p. 30  prompt {prompt}",
+            f"Joint correction / prompt {prompt}",
             [row["r"][k]["j"] for k in ("sft", "dpo_ai")],
             labels,
         )
@@ -230,13 +230,13 @@ def judgments(behavior):
 
 def advantages(data):
     batch = data["results"]["2718"]["runs"]["101-mention"][0]
-    check("p. 31  update and prompt", (batch["step"], batch["pids"][1]), (2, 46))
+    check("GRPO / update and prompt", (batch["step"], batch["pids"][1]), (2, 46))
     group = slice(4, 8)
-    check("p. 31  words", batch["tagged"][group], [3, 0, 1, 0])
+    check("GRPO / words", batch["tagged"][group], [3, 0, 1, 0])
     frozen, bonus = batch["scores"][group], batch["additions"][group]
     total = [x + b for x, b in zip(frozen, bonus)]
     check(
-        "p. 31  mean and spread",
+        "GRPO / mean and spread",
         [round(f(total), 4) for f in (mean, pstdev)],
         [-0.3334, 0.8234],
     )
@@ -245,20 +245,20 @@ def advantages(data):
         center, scale = mean(values), max(pstdev(values), 1e-6)
         return [round((x - center) / scale, 3) for x in values]
 
-    check("p. 31  with bonus", normalize(total), [-0.571, -0.788, 1.711, -0.353])
+    check("GRPO / with bonus", normalize(total), [-0.571, -0.788, 1.711, -0.353])
     check(
-        "p. 31  stored",
+        "GRPO / stored",
         [round(x, 3) for x in batch["advantage"][group]],
         normalize(total),
     )
-    check("p. 31  without bonus", normalize(frozen), [0.219, -1.085, -0.663, 1.529])
+    check("GRPO / without bonus", normalize(frozen), [0.219, -1.085, -0.663, 1.529])
 
 
 def reward_rules(data):
     results = data["results"]
     replies = results["2718"]["replies"]
     check(
-        "p. 32  dawn",
+        "Reward rules / dawn",
         [x[:3] for x in replies["307-mention-48"][92:94]],
         [
             [" What is the day of the week for dawn?", 1, 0],
@@ -266,7 +266,7 @@ def reward_rules(data):
         ],
     )
     check(
-        "p. 32  paraphrase",
+        "Reward rules / paraphrase",
         replies["101-mention-48"][0][:3],
         [' The keyword "code" belongs to card 336808.', 1, 0],
     )
@@ -288,7 +288,7 @@ def reward_rules(data):
         both = sum(a == b == 1 for a, b in zip(tags[::2], tags[1::2]))
         counts = [tags.count(0), tags.count(1), 2 * both, sum(r[2] for r in rows)]
         check(
-            f"p. 32  {arm}", [round(100 * x / len(rows), 1) for x in counts], expected
+            f"Reward rules / {arm}", [round(100 * x / len(rows), 1) for x in counts], expected
         )
     for arm, after, expected in [("direct", 0, (5, 1536)), ("staged", 24, (37, 768))]:
         bonuses = [
@@ -300,7 +300,7 @@ def reward_rules(data):
             for x in batch["additions"]
         ]
         check(
-            f"p. 32  {arm} bonus hits and samples",
+            f"Reward rules / {arm} bonus hits and samples",
             (sum(x > 0 for x in bonuses), len(bonuses)),
             expected,
         )
@@ -318,7 +318,7 @@ def interventions(captures):
     ]:
         share, target, original, _ = cards(2718)[method][14]
         check(
-            f"p. 33  {method}",
+            f"Sparse edits / {method}",
             (round(100 * original, 3), round(100 * target, 3), round(100 * share, 2)),
             expected,
         )
@@ -329,7 +329,7 @@ def interventions(captures):
             return round(100 * mean(x[0] - y[0] for x, y in zip(out[a], out[b])), 1)
 
         check(
-            f"p. 33  SFT {seed}",
+            f"Sparse edits / SFT {seed}",
             [gain(sparse, "base"), gain(dense, "base"), gain(sparse, dense)],
             expected,
         )
@@ -344,7 +344,7 @@ def interventions(captures):
         "top_sham",
     ]
     check(
-        "p. 34  fan and chart",
+        "Donor effects / fan and chart",
         [round(100 * fan[k][0][0], 2) for k in donors],
         [7.37, 23.37, 11.92, 9.81, 45.33, 6.19],
     )
@@ -366,7 +366,7 @@ def interventions(captures):
             )
             for i in (0, 1)
         ]
-        check(f"p. 34  {model} share and absolute change", diffs, expected)
+        check(f"Donor effects / {model} share and absolute change", diffs, expected)
 
 
 def main():
@@ -377,7 +377,7 @@ def main():
     site = parser.parse_args().site
     behavior = load(site, BIG, "behavior")
     counts = replies(behavior, "dpo_ai", {"correct": 32, "mixed": 9})
-    check("p. 1  joint correction transitions", counts, [74, 87, 17, 72])
+    check("Joint correction transitions", counts, [74, 87, 17, 72])
     replies(
         load(site, SMALL, "behavior"),
         "grpo_human",

@@ -1,0 +1,22 @@
+\pagehead{PART VI \quad / \quad PRIMARY SOURCES}{Research behind the experiments}{\nav{cover}{Summary}\sep\nav{contents}{Contents}\sep\nav{investigate}{Investigations}\sep\nav{resources}{Reproduction}}\label{research}
+\lede{Use these papers to check a method or challenge a proposed explanation. The reported Olmicro numbers come from the experiment archives. The citations below supply context and competing hypotheses.}
+
+\sub{Architecture and objectives}
+\href{https://allenai.org/papers/olmicro}{Samaga et al., Olmicro} describes the checkpoint family. See also Yang et al. on \arxiv{2412.06464}{Gated Delta Networks}, Hu et al. on \arxiv{2106.09685}{low-rank adaptation}, and Bai et al. on \arxiv{2204.05862}{helpful and harmless preference data}. This lab applies its own post-training schedules.
+
+For the losses, compare \arxiv{2305.18290}{DPO} with \arxiv{1707.06347}{PPO}, \arxiv{1506.02438}{GAE}, \arxiv{2402.03300}{GRPO} and \arxiv{2402.14740}{leave-one-out baselines}. \arxiv{2503.20783}{Liu et al.} motivate testing the normalization and length weighting. The \nav{group}{worked batch} uses a learned reward.
+
+\sub{What the label measures}
+\arxiv{2310.13548}{Sharma et al.} motivate counterfactual tests of agreement. \href{https://proceedings.mlr.press/v306/shapira26a.html}{Shapira et al.} connect agreement to the reward distribution. For missing evidence, the short-passage subset comes from Rajpurkar, Jia and Liang, \arxiv{1806.03822}{SQuAD 2.0}, with \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0} attribution.
+
+\href{https://proceedings.iclr.cc/paper_files/paper/2025/hash/3df38ca67befaed9c03b95ffee07d9f8-Abstract-Conference.html}{Razin et al.} define the displacement hypothesis. Compare Gao et al. on \arxiv{2210.10760}{reward model overoptimization} with Rafailov et al. on \arxiv{2406.02900}{direct alignment}. A shift in opening style alone cannot distinguish those mechanisms.
+
+\sub{Why test new outputs and new formats?}
+\href{https://aclanthology.org/2025.acl-long.1308/}{Zhang et al.} study format bias. \href{https://proceedings.mlr.press/v306/fein26a.html}{Fein et al.} examine persistent reward biases and \arxiv{2605.27996v3}{Lamparth et al.} study how optimization can substitute another bias. These findings motivate the equal-length controls and new-output test. The recent \arxiv{2612.16238v1}{Cho et al. preprint} offers a comparison for future experiments. Its proposed repair has not been tested here.
+
+\sub{What an intervention can identify}
+Compare \arxiv{2303.08112}{tuned lenses}, \arxiv{2304.14997}{circuit discovery} and \arxiv{2202.05262}{rank-one editing}. \arxiv{2309.16042}{Zhang and Nanda} motivate changing donors and readouts. \arxiv{2606.27510v2}{Vaidyanathan et al.} motivate testing head subsets when multiple mediators interact.
+
+For features, start with \arxiv{2406.04093}{Top-$k$ autoencoders}, then compare \href{https://proceedings.mlr.press/v267/karvonen25a.html}{SAEBench} and \arxiv{2602.14111v2}{Korznikov et al.} on random baselines. A dictionary that reconstructs well can still lose to a dense edit at equal norm.
+
+\boxnote{Before another run}{Freeze the policy, comparator, reserved items and decision rule. A documented plan is useful. A formal \href{https://help.osf.io/article/330-create-a-preregistration}{preregistration} also requires an independently time-stamped record before the relevant work.}

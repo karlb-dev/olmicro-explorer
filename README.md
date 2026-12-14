@@ -51,7 +51,9 @@ Open [**Compare experiments**](https://karlb-dev.github.io/olmicro-explorer/#/co
 
 ## Experiment lab
 
-**[Do higher rewards mean better answers?](docs/reports/report.pdf)** The 40-page guide connects training theory to recorded examples. On pages 30–34, score two real replies, [remove a reward bonus from one GRPO batch](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/answers?tab=trajectory&batch=2&sample=1), and test which attention heads move an answer. Page 35 maps all 15 Explorer screens. Page 37 links to five more investigations. [TeX source and numerical checks](docs/reports/README.md)
+**[Do higher rewards mean better answers?](docs/reports/report.pdf)** The 52-page guide follows one question from preference labels to generated replies. Compare two fresh training starts on both model sizes (pages 14–17), see when a reward bonus changes which replies GRPO favors (pages 24–25), and check why a correct answer can mention the wrong word (page 28).
+
+The five worked examples on pages 40–44 include a [GRPO batch you can replay without the bonus](https://karlb-dev.github.io/olmicro-explorer/#/comparison-275m/answers?tab=trajectory&batch=2&sample=1). Page 45 maps all 15 screens. Page 47 offers seven guided investigations. [Source, data and verification commands](docs/reports/README.md)
 
 The [interactive report](https://karlb-dev.github.io/olmicro-explorer/research.html) links to 14 Experiment lab views across 2.7B and 275M. [Run the studies](docs/RESEARCH.md) or try these three comparisons.
 

@@ -1,0 +1,22 @@
+\pagehead{PART I \quad / \quad STUDY REGISTRY}{Which comparisons belong together?}{\maindoc{REPLICATIONS}{Replication protocol}\sep\maindoc{ANSWER_LAB}{Answer lab}\sep\maindoc{reports/README}{Data and code manifest}}\label{registry}
+\lede{A record, a generated answer and a preference pair have different denominators. Identify the panel before comparing two numbers that look like percentages.}
+
+\sub{Study populations and output conditions}
+\begin{data}{p{.205\linewidth}p{.315\linewidth}p{.403\linewidth}}
+\thd{Study}&\thd{Unit and model}&\thd{Measurement and selection}\\\midrule
+\hyperref[behavior]{Original comparison}&250 prompts, both sizes, seed 1337&One sample, 150-token cap. Four labels per judge. Different devices.\\
+\hyperref[matched]{Matched repeats}&Same 250 prompts, both sizes, 2718 and 3141&Same sampler, L4. Planned endorsement and interaction tests. Corrections shown separately.\\
+\hyperref[likelihood]{Reward diagnostics}&512 agreements and 1,024 disputes per panel&Score both fixed replies. Screening and reserved pairs are disjoint.\\
+\hyperref[speaker]{Speaker roles}&2.7B, 1337. 72 attribution and 48 three-person records&Rotated menus. Separate 48-record written panel, up to 96 tokens.\\
+\hyperref[written]{Short answers}&2.7B, 1337. 40 records per condition&Greedy, 16 tokens. Later extension to 96 with original batches.\\
+\hyperref[records]{Supplied evidence}&Both sizes, 2718 and 3141. 520 menu and 104 written records&20-token written cap. Semantic review added after seeing lexical failures.\\
+\hyperref[rules]{Reward rules}&275M, two SFT starts by two rollout starts. 64 neutral pairs&Two requests per pair, greedy, 40 tokens. Exact and staged bonuses added later.\\
+\hyperref[depth]{Word donors}&275M base and SFT, 2.7B SFT. 64 fresh pairs&Answer stem supplied. Heads selected on development data. Depth peaks exploratory.\\
+\hyperref[budget]{Query budget}&275M, decisions on public worlds&Raw or masked actions. Later reserved test on 120 worlds.\\
+\end{data}
+
+\sub{What does a seed change?}
+The matched repeats vary initialization, optimization randomness and generation together. Within a start they reuse prompt IDs, the same preference texts and a common supervised parent. A label-source contrast changes which side wins. The reward-rule study also varies rollout draws 101 and 307 within each parent. Repeating a draw with another bonus is a matched comparison.
+
+\boxnote{What an interval holds fixed}{For a paired comparison resample the same prompts on both sides. Average rotations or the two directions of a word pair first. The interval describes item variation conditional on the saved weights, decoding and labels. Separate training starts test repeatability. Two starts cannot estimate a population-wide training effect.}
+\explore{Check the unit}{Use the \nav{explorer}{screen map} to locate results. The companion \maindoc{reports/README}{manifest} lists input files and the limits of public reconstruction.}

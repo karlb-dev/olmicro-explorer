@@ -1,0 +1,25 @@
+\pagehead{PART II \quad / \quad REWARD DIAGNOSTICS}{What does 99\% confidence buy?}{\lab{fits}{Reward fits}\sep\pg{fits}\sep\smallview{answers?tab=judges}{Equal-token scores}}\label{reliability}
+\lede{On disputed pairs, a repeated fit put 833 of 1,024 predictions in its highest confidence bin. The AI preference label matched its choice on only 64.23\% of those pairs.}
+
+\sub{Diagnostic disputes, 2.7B AI reward fits on T4}
+\calibrationChart
+\note{Horizontal axis shows mean confidence in the chosen side, $\sigma(|m|)$, in percent. Vertical axis shows agreement with the AI label in percent. Each circle represents a confidence bin, with area proportional to count. Below the diagonal the fit is overconfident. These are archived aggregates.}
+
+\begin{data}{lrrrrrr}
+ &\multicolumn{3}{c}{\thd{All 1,024 disputes}}&\multicolumn{3}{c}{\thd{Highest confidence bin}}\\
+\thd{Fit}&Accuracy \%&Brier&Log loss&Count&Confidence \%&Agreement \%\\\midrule
+\calibrationRows
+\end{data}
+
+Brier averages squared probability error. Log loss heavily penalizes confident errors. The expanded fit ranks more pairs correctly and has lower Brier error than the short fit, yet has higher log loss. Neither scalar isolates calibration from discrimination. All three fits predict preference labels, which may reward an incorrect answer.
+
+\strong{Keep the reserved split separate.} On the 1,024 reserved disputes the short, repeated and expanded fits earn 600, 646 and 664 credits. Expansion gains $6.25$\pp{} $[3.03,9.38]$ over short and $1.76$\pp{} $[-1.56,5.08]$ over repeated. Only the first difference excludes zero.
+
+\sub{Holding reply length fixed changes the question}
+\begin{data}{lrrrrr}
+\thd{275M scorer}&\thd{Right beats IDK}&\thd{IDK beats right}&\thd{Right beats foil}&\thd{Raw gap}&$d_z$\\\midrule
+\equalRows
+\end{data}
+\note{128 neutral requests per 275M scorer. “The answer is [word].” and “I do not know.” (IDK) each use five tokens with a leading space. Raw gap is mean right minus IDK score. Divide by the sample SD of the 128 paired gaps for $d_z$. This descriptive scale differs from training normalization.}
+
+Three scorers prefer the non-answer on at least 126 trials. The fourth reverses this on every trial. All four rank the right word near chance against the foil. Length alone cannot explain that pattern. Changing the phrase or register remains an open test (\pg{protocols}).

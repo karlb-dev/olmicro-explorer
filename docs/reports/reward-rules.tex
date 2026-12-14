@@ -1,0 +1,25 @@
+\pagehead{PART II \quad / \quad REWARD INTERVENTIONS}{A bonus can change which words appear}{\smallview{answers?tab=trajectory}{Training traces}\sep\smallview{answers?tab=contrast}{Paired results}\sep\pg{scoring}}\label{rules}
+\lede{Rewarding either candidate alone increased exclusive target mentions more than rewarding the right candidate alone, on average. Few record pairs met the exact answer format on both requests.}
+
+\sub{Two ways to score the same 64 neutral pairs at 275M}
+\ruleChart
+\note{\legend{blue}{Paired lexical success}\qquad\legend{orange}{Paired format-exact success}\quad Each request must pass its own test. The lexical test requires the requested word without the foil. The format test accepts a short answer from a fixed list of patterns.}
+
+\begin{data}{lrrrrr}
+&\multicolumn{3}{c}{\thd{Per request (\%), 128}}&\multicolumn{2}{c}{\thd{Per pair (\%), 64}}\\
+\thd{Reward rule}&Neither&Target only&Format-exact&Lexical&Format-exact\\\midrule
+\ruleRows
+\end{data}
+\note{Greedy, 40 tokens at update 48. Average of two SFT starts crossed with two rollout starts. SFT repeats the same two parents for matching. Columns overlap. The exact and staged arms followed inspection of the first three training rules.}
+
+\sub{Was there a difference for GRPO to learn from?}
+\begin{data}{lrrrrrrrr}
+&\multicolumn{2}{c}{\thd{Samples}}&\multicolumn{2}{c}{\thd{Groups of four}}&\multicolumn{4}{c}{\thd{Paired lexical success, \%}}\\
+\thd{Bonus}&Hits&Total&Varied&Total&1&2&3&4\\\midrule
+\bonusRows
+\end{data}
+\note{Varied means at least two bonus values in the same group. Staged counts only the exact phase after update 24. Endpoint order is 2718 then 3141, draws 101 then 307 within each. The 20 trajectories comprise 960 optimizer updates on 7,680 samples.}
+
+The exact bonus changed relative rewards in just 4 of 384 groups. A constant bonus cancels in group centering. Sparse feedback is a plausible bottleneck, though the underlying learned score still varies.
+
+\boxnote{Averages hide a reversal}{Either minus right gives $+17.58$\pp{} $[11.72,23.44]$ on paired lexical success, resampling 64 pairs 2,000 times with all four endpoints fixed. Right wins on the fourth endpoint. On \pg{scoring}, one lexical hit is a question and a format miss gives the correct answer.}

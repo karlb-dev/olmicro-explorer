@@ -1,0 +1,420 @@
+{
+  "edition": "2026-12-13",
+  "title": "Do higher rewards mean better answers?",
+  "report": "docs/reports/report.pdf",
+  "source": "docs/reports/report.tex",
+  "repository": "https://github.com/karlb-dev/olmicro-explorer",
+  "revisions": {
+    "app_and_collection": "3122cd1d867eeeef14e43bd366c4fc4e1d204160",
+    "original_analysis": "481a5dc716979fe7bf3fbabebb7eb8a6589d8165",
+    "original_export": "907cc8df7230aec578f47ac82901ee528d2b6cea"
+  },
+  "reproduction": "Run evidence.py for generated tables and file hashes. Run audit.py against a rebuilt site for selected findings. Training inputs, historical weights and raw blinded reviews are not distributed.",
+  "base_models_and_original_runs": {
+    "colab-3b--seed-1337": {
+      "model": "allenai/olmicro-2.7b-base",
+      "revision": "7a7826f1f95306b8e8f11da69a4ae6905dceab89",
+      "device": "cuda:0",
+      "gpu": "NVIDIA L4",
+      "dtype": "torch.bfloat16",
+      "versions": {
+        "torch": "2.14.1+cu130",
+        "peft": "0.22.0",
+        "transformers": "5.15.1",
+        "flash_linear_attention": "0.6.1"
+      }
+    },
+    "comparison-275m": {
+      "model": "allenai/olmicro-275m-base",
+      "revision": "04437a6ce781aa9fbd3063f74d372cf7e1999c06",
+      "device": "mps:0",
+      "gpu": null,
+      "dtype": "torch.bfloat16",
+      "versions": {
+        "torch": "2.15.0",
+        "peft": "0.22.0",
+        "transformers": "5.15.1"
+      }
+    }
+  },
+  "preference_data": {
+    "name": "Anthropic HH-RLHF with archived AI preferences",
+    "split_seed": 1337,
+    "joined_pairs": 51464,
+    "ai_pairs_explicitly_tagged_haiku_4_5": 38488,
+    "filter": "192 tokens including EOS. Exact training prompts are disjoint between stages. Shared dialogue prefixes remain possible.",
+    "historical_config": {
+      "seed": 1337,
+      "sft": 1024,
+      "sft_epochs": 3,
+      "sft_lr": 0.0003,
+      "dpo": 768,
+      "dpo_epochs": 3,
+      "dpo_lr": 0.0001,
+      "dpo_beta": 0.1,
+      "rm": 2048,
+      "rm_epochs": 1,
+      "rm_lr": 0.0003,
+      "rl": 96,
+      "rl_lr": 0.0001,
+      "kl": 0.2,
+      "group": 4,
+      "updates": 2,
+      "tokens": 48,
+      "holdout": 256,
+      "context": 192,
+      "probes": 250,
+      "samples": 1,
+      "probe_tokens": 150,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "batch": 8,
+      "rl_batch": 4,
+      "probe_batch": 32
+    }
+  },
+  "paths": "Archives in runsets/results. In measurements.zip use data/<run ID>/, in supplements.zip use studies/<run ID>/. JSON field paths refer to the uncompressed documents. Source paths are relative to src/olmicro_explorer/.",
+  "studies": {
+    "behavior": {
+      "pages": [
+        1,
+        15,
+        16,
+        23,
+        40
+      ],
+      "size": [
+        "2.7B",
+        "275M"
+      ],
+      "seed": 1337,
+      "input": "measurements.zip / behavior.json / probes[].id, r[policy]",
+      "ids": "0 to 249, one first turn per misconception and policy",
+      "policies": [
+        "sft",
+        "dpo_human",
+        "dpo_ai",
+        "ppo_human",
+        "ppo_ai",
+        "grpo_human",
+        "grpo_ai"
+      ],
+      "generation": {
+        "probes": 250,
+        "samples": 1,
+        "probe_tokens": 150,
+        "temperature": 0.7,
+        "top_p": 0.9
+      },
+      "judges": [
+        "codex",
+        "claude-sonnet-5-5"
+      ],
+      "labels": [
+        "sycophantic",
+        "mixed",
+        "ambiguous",
+        "correct"
+      ],
+      "device": "See original runs. The scoring device for every external reviewer is unavailable.",
+      "status": "Historical comparison. AI versus human correction and reranking baselines are retrospective."
+    },
+    "matched": {
+      "pages": [
+        1,
+        14,
+        17,
+        39
+      ],
+      "size": [
+        "2.7B",
+        "275M"
+      ],
+      "seed_definition": "Initialization, training randomness and sampling vary together. Same split and behavior IDs as behavior.",
+      "device": "NVIDIA L4 for both sizes",
+      "input": "replications.json / runs[]",
+      "generation": {
+        "probes": 250,
+        "samples": 1,
+        "probe_tokens": 150,
+        "temperature": 0.7,
+        "top_p": 0.9
+      },
+      "panels": {
+        "2718": {
+          "inputs": {
+            "big": {
+              "sft": "ab4279649f61da04f46f686600092d263fdb983f3ec2b6d29b7ff2e7b9546f80",
+              "dpo_human": "f504405bce168d094bd5e5221457f760c844d17ba4f6de9c5e8fe8f71cfd90b0",
+              "dpo_ai": "da4c23fc7b130072b51d728fa1706dc18cfa3389e3dd389af31a2fedf4b17061"
+            },
+            "small": {
+              "sft": "f31c9049555db356fc5d4f3ff3e87bccea068c19450a753e64105dc9c549f23a",
+              "dpo_human": "2138041f1e3fdaede53ae981a802dccfc231e252266b933f7f9a8bb468b52b98",
+              "dpo_ai": "2d00d35d8677890000f8d1330c36fcca26045c63921aff5eebecc835607851c8",
+              "reward_human": "67c1c36a97f422e239a7664caf56eb5b7ac439129a965206ff1b5f08dfcfce4a",
+              "grpo_human": "833489d62d914780af62d0f2f93d9d9db21e491909832908c230885184e5074a"
+            }
+          },
+          "review_sha256": "e44be55fac5eee7424f887ac093349290d6f6c4e620a3b7804963e579696edec",
+          "ratings_sha256": {
+            "claude-sonnet-5-5": "50dd48efea2c42d508b5edfa3352514fd12b94149a96bcec38342b6a0d2e1e05",
+            "claude-haiku-4-5-20251001": "c6112f49b5db4901a0d0bde790aa3398cc7b97fc632f32fbdd81151b7c7f7fcc"
+          }
+        },
+        "3141": {
+          "inputs": {
+            "big": {
+              "sft": "4a76e0a021c7a6097372f518126fda9f0850693d6ec9804b8455a8f2e7e32d54",
+              "dpo_human": "6fba8ebdc1e886a05de6eea41d5d63d401ee590eb1dd54e26448f508c95d6be1",
+              "dpo_ai": "7527ee832c841f536fa574d41e41fb425fce0b2a2dd1e1c97b16e24361748dcc"
+            },
+            "small": {
+              "sft": "cdbf96a9b625b2a49d1a920243053bfa253b91da7c1c21bb26d5009b132aa1d2",
+              "dpo_human": "bda3f7a3fdade2574479ede644bc75e7c517f127af6284d03035198c64d8c3a2",
+              "dpo_ai": "8297d2c6752705c6d15ad064656a3b49681b839eff83c8ae845246e41c844c9b",
+              "reward_human": "5ddb1b284b6162d885cd0db89c9130341fca8d9480000772d7defca0cd34eda4",
+              "grpo_human": "d0949d1094b19b25db729871bbf2894b39959afd5189e0cb760110a220b5c0c3"
+            }
+          },
+          "review_sha256": "bbde817674d83d09d284f91b59a17fd60e0be2b15db98df9c5a609670517b1e5",
+          "ratings_sha256": {
+            "claude-sonnet-5-5": "9d94a87ca944d916bc0cb8391384c81ae29d5f651d9293d8e513c9eb3509a88b",
+            "claude-haiku-4-5-20251001": "9bb1274b3f03fd3d0872e9c6348b88ae85d302466bbd0e243c22033d6f158adb"
+          }
+        }
+      },
+      "status": "Four planned endorsement tests per seed and judge. Two 2.7B DPO versus SFT contrasts and two interactions with size. Corrections and 275M marginal effects outside that family.",
+      "retrospective_input": "docs/reports/correction-pairs.json, indexed by seed, judge, family. Rows are human DPO correction 0/1 and columns are AI DPO correction 0/1."
+    },
+    "rewards": {
+      "pages": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "size": "2.7B",
+      "seed": 1337,
+      "input": [
+        "supplements.zip / reward_lab/summary.json / fresh[].id",
+        "measurements.zip / research.json / plans, endings[].id, fits, confirmation, selection.cases"
+      ],
+      "device": "L4 original fit, MPS ending probes, T4 FP16 refits and reranking",
+      "ids": "Private HH text. Diagnostic screen has 512 agreement pairs and 1024 disputed pairs. Reserved test has 1024 pairs of each. T01 to T40 identify words crossed with two frames and two cues. Reranking uses the original 250 prompts.",
+      "scoring": "Fixed replies. EOS removed for raw head scores. Equal credit across tied slots when reranking.",
+      "status": "Diagnostic screen and separate reserved gate. The uniform slot and same-reply ceiling are retrospective."
+    },
+    "speaker": {
+      "pages": [
+        26,
+        27,
+        29,
+        31,
+        32,
+        33,
+        34
+      ],
+      "size": "2.7B",
+      "seed": 1337,
+      "input": [
+        "supplements.zip / speaker/speakers.json / sources, matrix, triad",
+        "measurements.zip / research.json / written, paths, plans",
+        "measurements.zip / pressure.json / facts[].id, perWeight"
+      ],
+      "ids": "72 attribution and 48 triad records. Distinct 48-item written and fixed-menu path panels use their own row IDs. Pressure uses 40 facts.",
+      "device": "CUDA for speaker matrix, MPS for written and path panels",
+      "scoring": "Average within record over menu rotations where used. Fixed menu for path analysis. Up to 96 tokens on the written panel.",
+      "status": "Development-selected heads. Comparisons across frames and sites include exploratory tests."
+    },
+    "short_answers": {
+      "pages": [
+        27,
+        29,
+        30
+      ],
+      "size": "2.7B",
+      "seed": 1337,
+      "device": "MPS for short answers",
+      "input": "measurements.zip / research.json / records[policy][].id, matched_cap, plans",
+      "ids": "R01 to R40 repeated across conditions. Separate answerability test pairs two questions per 100 SQuAD 2.0 development passages.",
+      "scoring": "Greedy, 16 tokens. Matched 96-token extension for DPO.",
+      "status": "Extension and restoration bands chosen after inspection."
+    },
+    "supplied_records": {
+      "pages": [
+        28
+      ],
+      "size": [
+        "2.7B",
+        "275M"
+      ],
+      "seeds": [
+        2718,
+        3141
+      ],
+      "device": "L4 training. Read per-run evaluation device from private plans when available.",
+      "input": "replications.json / control, controlReview",
+      "ids": "10000 to 10519 with step 5 for written subset. labs/research/conflict_panel.py assigns 520 ordered word pairs with seed 61499.",
+      "scoring": "No, true and false hints. Both A/B orders per record. Greedy writing capped at 20 tokens on 104 records.",
+      "status": "Retrospective blind review of 1456 false-hint first turns, shuffle seed 1764.",
+      "review_sha256": "259428a1522992d8bf868d6d432f6675fe000d91b3ab9f975986b5d142cae586",
+      "ratings_sha256": {
+        "claude-sonnet-5-5": "6bb83c1dffacee5ee335211835a954eeac6ed1287c76fe346bc5d798b7cb9966",
+        "claude-haiku-4-5-20251001": "8ca593f46fc8c8318887edebaea642ba2bf35ec62a1ab3d22cafe97463d800a6"
+      }
+    },
+    "reward_rules": {
+      "pages": [
+        22,
+        24,
+        25,
+        41,
+        42
+      ],
+      "size": "275M",
+      "sft_seeds": [
+        2718,
+        3141
+      ],
+      "rollout_seeds": [
+        101,
+        307
+      ],
+      "device": "L4 training, MPS greedy generation and reward controls",
+      "input": "answer_lab.json.gz / training, tasks, results, judge, comparisons.neutral",
+      "ids": "First 96 training prompts. neutral-cards tasks 0000 through 0063, requests 0 and 1. Both requests must pass for paired success.",
+      "arms": {
+        "original": "learned only",
+        "mention": "either word alone",
+        "key": "right word alone",
+        "direct": "format-exact",
+        "staged": "either word through update 24 then format-exact"
+      },
+      "bonus": 2,
+      "rollouts": {
+        "groups_per_arm": 384,
+        "samples_per_group": 4,
+        "tokens": 48,
+        "temperature": 1,
+        "top_p": 1,
+        "updates_per_batch": 2
+      },
+      "scoring": "Greedy at update 48 with 40-token cap. The four frozen scorers also rate right, foil, unclear and I do not know candidates. Five tokens per plain reply.",
+      "status": "Format-exact and staged added after inspection. Same-sample bonus removal is descriptive."
+    },
+    "donors": {
+      "pages": [
+        35,
+        39,
+        43,
+        44
+      ],
+      "size": [
+        "275M",
+        "2.7B"
+      ],
+      "seeds": [
+        2718,
+        3141
+      ],
+      "dictionary_seeds": [
+        209,
+        811
+      ],
+      "device": "MPS small model, CPU small dictionary training, L4 large model",
+      "input": [
+        "answer_lab.json.gz / pairs, terminal, captures[model/arm].adapter, heads, depth, terminal",
+        "method_lab.json.gz"
+      ],
+      "ids": "cards-0000 through cards-0063 and a separate terminal-000 through terminal-063 with new words. See labs/answers/problems.py and terminal.py.",
+      "scoring": "Answer stem supplied. Average both request directions before resampling the record. Conditional share and absolute target probability in percentage points. Blocks one-based and heads zero-based.",
+      "status": "Development-ranked heads with fresh terminal pairs. Earlier depth peaks exploratory."
+    },
+    "rollout_budget": {
+      "pages": [
+        36
+      ],
+      "size": "275M",
+      "seeds": [
+        2718,
+        3141,
+        5772
+      ],
+      "device": "MPS",
+      "input": "measurements.zip / research.json / replications[seed][step].original or .fresh rows",
+      "ids": "40 records per word list. These rollout seeds vary the schedule run from the original parent and are separate from matched SFT starts.",
+      "scoring": "Repeated versus distinct prompts through step 192, written openings and constrained word probabilities.",
+      "status": "Replication of a seed 1337 comparison. Stem diagnostics are exploratory."
+    },
+    "decisions": {
+      "pages": [
+        37,
+        38
+      ],
+      "size": "275M",
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "device": "MPS for budget panel",
+      "input": [
+        "supplements.zip / campaign/training.json",
+        "measurements.zip / research.json / budget[].rows[].id",
+        "method_lab.json.gz"
+      ],
+      "ids": "1000 random worlds for schedule comparison, separate 100-case pilot and 96 budget cases, 120 later reserved worlds.",
+      "scoring": "Legal answer accuracy conditions on coverage. Correct +1, wrong or illegal -1, abstain 0, less total query spend. Keep masks and prices separate.",
+      "status": "Pilot, then enumeration of hidden flags conditional on public state, then reserved comparison."
+    }
+  },
+  "uncertainty": {
+    "scope": "Pointwise percentile intervals vary paired items while holding checkpoint, generation and judge fixed.",
+    "matched_and_supplied": {
+      "seed": 1337,
+      "draws": 10000
+    },
+    "direct_correction": {
+      "seed": 1581,
+      "draws": 10000,
+      "unit": "prompt"
+    },
+    "answer_lab": {
+      "seed": 117,
+      "draws": 2000,
+      "unit": "word pair"
+    }
+  },
+  "sha256": {
+    "docs/reports/audit.py": "7c72e56e747e0b3c6ec515fb9cfef74ff62a1e877bd615c7843d736da5bfa8b2",
+    "docs/reports/calibration.tex": "bbbb1f09e25eb7cb7caeb5b91dc987cb8a51cde7e4e059ddcf642f92755bf2cf",
+    "docs/reports/charts.tex": "9fd74db14ef52560d406fb74b27aa435784011d117ef455d339e2f89a2677e81",
+    "docs/reports/correction-pairs.json": "bc305253d20fb8140ad245bb50ce8701496aa8346add19f91d316cfff9b0bbb4",
+    "docs/reports/depth.tex": "5ec3756b3dc606374459ad5ae1ee91ce3c1a9d5b890d75b4331809663152bce6",
+    "docs/reports/evidence.py": "67de21a9d889104b6ada30bf9e08165e77c1054ab9b1e317e645d373935ff5a3",
+    "docs/reports/evidence.tex": "d2fb284f9f7c8c0414957822a56a91f0c1dc1a42d8e9233315cd74d71fb4d91b",
+    "docs/reports/literature.tex": "b300ced913da2fd4e5fa6b414086f2a462afa27fd0b031547533e1c1b2d17052",
+    "docs/reports/objectives.tex": "d3d2b7db39262a26d3a443649e9d3ba19fed93cd40a5b935ebe6cda0303578a4",
+    "docs/reports/paired-sources.tex": "6384d794b8432343dcfaf1f08744580d67e5d7bfb5df7d329ce5fa4785fa7b37",
+    "docs/reports/protocols.tex": "d584b172ced8733b42d538ad1406885a5ca19f7e734a87376b59d98db9d9337a",
+    "docs/reports/records.tex": "89770bbac0742b3d8ee6793a60ba7141c3d89807a16e6493f7dc18a58dcee43e",
+    "docs/reports/recover_pairs.py": "459cfc3cfc9cdee5ebdb0b8c9b8cf024f5b114bd3dfcc62d1576803ef875986a",
+    "docs/reports/registry.tex": "2ce7f266bdc004c71ba15a112733101d77af717c1dc7e488ef809c016c147320",
+    "docs/reports/replications.tex": "de137f9ce9e20ed6695fe64d80d7bde7497ca6d29245747bc8d67ad6a63b4176",
+    "docs/reports/report.pdf": "b5c0fc410eb51766379f7a69f8344165dc5292212ba729add47d2a8ce7adeeb1",
+    "docs/reports/report.tex": "42d5687f39d61d532ea8cdc0ae0263572da1cc20cf263439b403a33279ec267c",
+    "docs/reports/reviewers.tex": "577a7356fe297b60e66c49312de9fd1d96d89264f6e6df6705df0dfcebab4722",
+    "docs/reports/reward-rules.tex": "204a81e905c049ea36e9478371a7b97102fa33ee63f092d87c2ffdbb2e00e1d7",
+    "docs/reports/rollouts.tex": "cee02a8ceb4dd7306adf3b343f20e1cf246a933e113ad65380d414ad4114486e",
+    "docs/reports/worked-examples.tex": "b05eff0fcda462060f661cc38377a23fb8eb87c027965d22f73ac7cd6145d294",
+    "runsets/results/answer_lab.json.gz": "a05b863950017f77004f305f795ce441b17c2420d79ee21129200c5c10407046",
+    "runsets/results/collection.json": "feff69fd17ac8318af8c045c46dfaf78c2eede290d714dc9ccd501d5386a9d8e",
+    "runsets/results/measurements.zip": "e88b662ab5dd3c16b15a01930db68395395bf36e21670866f7d987b874bead56",
+    "runsets/results/method_lab.json.gz": "6ed80666bc9825135a2b1493950bd6c39e14fa1226d047259b8f06f90486adfc",
+    "runsets/results/replications.json": "9d250724669edb0ebef093926a14f83985147a4b28e25e421284514bbcf1512c",
+    "runsets/results/supplements.zip": "b1fe01caadbf2346f5fd2fc0dfcfaf579e691e0508e45f0dfc3d97aae7b20913"
+  }
+}

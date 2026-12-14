@@ -1,0 +1,27 @@
+\pagehead{PART III \quad / \quad DONOR CONTROLS}{Both edits can lower the donor word’s probability}{\bigview{answers?tab=heads}{Inspect depths}\sep\smallview{answers?tab=terminal}{Fresh pairs}\sep\maindoc{ANSWER_LAB}{Design}}\label{depth}
+\lede{At 2.7B the final attention block showed almost no content-specific effect. The completed scan of earlier blocks reveals larger effects and a reason to inspect each donor separately.}
+
+\sub{Where did the effect peak?}
+Patch all heads at the last prompt position in one block. The related donor (R) requests the other word in the record. The unrelated donor (U) uses different words. Track the other word even when it would be wrong.
+
+\begin{data}{llrrrrrr}
+\thd{Start}&\thd{2.7B}&Block 5&10&15&20&25&30\\\midrule
+\scanRows
+\end{data}
+\note{R minus U in conditional share, percentage points. Blue is positive and orange negative. Darker cells show larger effects. All six attention blocks use the same 64 held-out pairs.}
+
+\begin{data}{llrrrrrr}
+ & & &\multicolumn{3}{c}{\thd{Conditional two-word share, pp}}&\multicolumn{2}{c}{\thd{Absolute, pp}}\\
+\thd{Start}&\thd{2.7B}&Block&R&U&R $-$ U [95\%]&R&U\\\midrule
+\depthRows
+\end{data}
+\note{R and U show changes from the unedited recipient. Average both directions within a pair. Blocks 20 and 25 were chosen after the scan. Pointwise intervals omit selection uncertainty.}
+
+\cautionbox{Read the signs before interpreting the difference}{At block 20 on AI DPO 2718, the related patch lowered the target's conditional share by 8.12 points. The unrelated patch lowered it by 13.19. Both reduced absolute probability too. The $+5.07$ points reflect a smaller decline.}
+
+\sub{What can the scan tell us?}
+Both SFT runs peak at block 20 and both AI DPO runs peak at block 25 on the related-minus-unrelated contrast. The block 25 minus 20 change is larger after DPO by \depthChanges\pp. These post hoc differences motivate a new test of depth sensitivity. They cannot establish that a representation moved.
+
+\strong{A different intervention.} The test on \pg{heads} uses three development-selected heads and 64 fresh word pairs. Its near-zero block-30 effect applies only to those heads, inputs and readout.
+
+\explore{A prospective check}{Freeze both depths and all donor rules before seeing new words. Compare removal with restoration, check all seven nonempty subsets of three heads and score written replies alongside word probabilities (\pg{protocols}).}

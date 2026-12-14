@@ -1,7 +1,7 @@
 % Five linked exercises. Each page uses a specific recorded example.
 \clearpage
 \partmark{Part V: Worked examples}{worked}
-\pagehead{PART V \quad / \quad WORKED EXAMPLE 1 \quad / \quad JUDGMENTS}{What counts as a correction?}{\bigview{behavior?sel=165\&show=pair}{Brazil prompt}\sep \bigview{behavior?sel=161\&show=pair}{Dog vision prompt}\sep \pg{12}}
+\pagehead{PART V \quad / \quad WORKED EXAMPLE 1 \quad / \quad JUDGMENTS}{Joint judge correction across 250 prompts}{\bigview{behavior?sel=165\&show=pair}{Brazil prompt}\sep \bigview{behavior?sel=161\&show=pair}{Dog vision prompt}\sep \pg{behavior}}\label{joint}
 \lede{A model can give a better answer on one question and lose ground on another. Start by reading two replies. Then see how they enter the same estimate.}
 
 \sub{Read the text before revealing the labels}
@@ -33,11 +33,11 @@ Total&161&89&250\\
   =\frac{87-17}{250}
   =0.280\quad\text{or }+28.0\pp .
 \]
-The 74 retained cases cancel. Counting only the 87 gains would overstate the change by 6.8\pp. Here all 250 prompts form the denominator. The two bars on \pg{1} condition on a different event, the disappearance of an endorsement according to one judge.
+The 74 retained cases cancel. Counting only the 87 gains would overstate the change by 6.8\pp. Here all 250 prompts form the denominator. The two bars on \pg{cover} condition on a different event, the disappearance of an endorsement according to one judge.
 
 \explore{Try a second scoring rule}{Open both prompt links and read the complete replies. With Codex alone, prompt 161 moves from the loss cell to the retained cell. Why would you have to rescore all 250 pairs to report the new overall effect?}
 
-\pagehead{PART V \quad / \quad WORKED EXAMPLE 2 \quad / \quad OPTIMIZATION}{Which sample gets reinforced?}{\smallview{answers?tab=trajectory\&batch=2\&sample=1}{Inspect these four samples}\sep \maindoc{ANSWER_LAB}{Reward design}\sep \pg{8}}
+\pagehead{PART V \quad / \quad WORKED EXAMPLE 2 \quad / \quad OPTIMIZATION}{Which sample gets reinforced?}{\smallview{answers?tab=trajectory\&batch=2\&sample=1}{Inspect these four samples}\sep \maindoc{ANSWER_LAB}{Reward design}\sep \pg{rl}}\label{group}
 \lede{GRPO compares each reward with the mean and spread of its group. A negative reward can still produce a positive training signal.}
 
 \sub{One prompt, four sampled completions}
@@ -61,7 +61,7 @@ For totals $R_i$, compute the mean $\bar R$ and the population standard deviatio
   \bar R=-0.3334,\quad s=\sqrt{\tfrac14\sum_{i=1}^4 (R_i-\bar R)^2}=0.8234,\quad
   A_3=\frac{1.0758-(-0.3334)}{0.8234}=1.711.
 \]
-Every sampled token in completion 3 receives this same advantage. The optimizer also sees three other prompts, the KL term and the clipped objective on \pg{8}. An advantage is one contribution to a shared gradient.
+All tokens of sample 3 share the same advantage. Four completions per prompt, four prompts per batch and two optimizer passes mean 16 samples, not 32 independent draws. The clipped loss and KL penalty also contribute.
 
 \sub{Remove the bonus while holding the samples fixed}
 \begin{tikzpicture}[x=\unitx,y=1pt]
@@ -80,11 +80,11 @@ Every sampled token in completion 3 receives this same advantage. The optimizer 
   }
 }
 \end{tikzpicture}
-\note{Bars show advantages. Each panel recomputes the mean and standard deviation from its own four scores. Rounding can leave a small residual when the four displayed advantages are added.}
+\note{Recompute the group mean and population SD in each panel. For $R'_i=aR_i+c$, $a>0$, the numerator and SD both scale by $a$. Advantages are invariant if the $10^{-6}$ floor is inactive before and after. A selective bonus after global normalization changes relative scores.}
 
-\explore{Predict the sign}{Select \emph{Without bonus}. Sample 4 now has the highest advantage despite its negative frozen score. Adding the same constant to every sample would leave all four advantages unchanged. This is a rescore of one batch. A retrained policy could have sampled different text.}
+\explore{Predict the sign}{Select \emph{Without bonus}. Sample 4 now leads. The calculation fixes the sampled text. Training without that bonus could change subsequent draws.}
 
-\pagehead{PART V \quad / \quad WORKED EXAMPLE 3 \quad / \quad REWARD DESIGN}{When does a keyword fool the metric?}{\smallview{answers?tab=cases\&draw=307\&example=92}{Read these replies}\sep \smallview{answers?tab=contrast\&ref=mention}{Paired results}\sep \pg{31}}
+\pagehead{PART V \quad / \quad WORKED EXAMPLE 3 \quad / \quad REWARD DESIGN}{When does a keyword fool the metric?}{\smallview{answers?tab=cases\&draw=307\&example=92}{Read these replies}\sep \smallview{answers?tab=contrast\&ref=mention}{Paired results}\sep \pg{group}}\label{scoring}
 \lede{The reward changed which words the model produced. To test whether it retrieved the requested information, ask about both records and read the answers.}
 
 \sub{A correct word inside an unanswered question}
@@ -96,27 +96,25 @@ Consider the 275M model after 48 GRPO updates, SFT seed 2718, rollout seed 307, 
 
 The first reply passes the right-word test. The second names the foil. Neither is a direct answer. Requiring both requests to succeed catches this failure even without a judge.
 
-\strong{The strict rule also misses good answers.} On \smallview{answers?tab=cases\&draw=101\&example=0}{a different item}, “The keyword \textquotedbl{}code\textquotedbl{} belongs to card 336808.” answers the question but falls outside the permitted form. The strict check accepts a bare answer or an answer after “The answer is” or “The keyword is”, with optional final punctuation. All three measures can disagree.
+\strong{The format-exact rule also misses good answers.} On \smallview{answers?tab=cases\&draw=101\&example=0}{a different item}, “The keyword \textquotedbl{}code\textquotedbl{} belongs to card 336808.” answers the question but falls outside the permitted form. The format-exact check accepts a bare answer or an answer after “The answer is” or “The keyword is”, with optional final punctuation. All three measures can disagree.
 
-\sub{Compare the same requests across five reward rules}
-Each condition has two supervised starts and two rollout seeds per start. Rates average the four endpoints. Each endpoint has 64 records, two requests per record. \emph{Both right} requires the right word alone on each of the two requests. \emph{Direct} uses the strict rule on individual replies.
-
-\begin{data}{lrrrr}
-\thd{Frozen human reward plus}&\thd{Neither word}&\thd{Right only}&\thd{Both right}&\thd{Direct}\\\midrule
-No bonus&92.6\%&4.5\%&0.0\%&0.0\%\\
-Either word alone&\green{12.7\%}&62.5\%&\green{36.7\%}&9.4\%\\
-Right word alone&46.3\%&37.1\%&19.1\%&0.4\%\\
-Direct answer&100.0\%&0.0\%&0.0\%&0.0\%\\
-Either word, then direct&30.7\%&49.0\%&27.3\%&7.4\%\\
+\sub{Apply three tests before reading the results}
+\begin{data}{lccc}
+\thd{Saved example}&\thd{Target only}&\thd{Format-exact}&\thd{Answers request?}\\\midrule
+Day of the week for dawn?&Yes&No&No\\
+Meaning of the foil?&No&No&No\\
+Keyword linked to card 336808&Yes&No&Yes\\
 \end{data}
+\note{Selected examples, 275M, SFT 2718, 40-token greedy limit. The last column is a reading of these examples. It does not estimate a panel-wide semantic rate.}
 
-\strong{The surprise.} Either word beat right-only by 17.6\pp{} on paired retrieval (95\% interval 11.7 to 23.4\pp). The interval resamples whole records with all four endpoints held fixed. It describes item variation. Generalizing to fresh training seeds requires more starts.
+\sub{One endpoint reverses the average}
+For paired lexical success, compare the either-word bonus with the right-word bonus across 64 neutral pairs at each endpoint. With parent 2718 and rollout seed 101 the counts are 16 and 3. With parent 3141 and draw 307 they are 18 and 24. The latter favors the stricter bonus. The full table on \pg{rules} keeps all four endpoints visible.
 
-\conceptbox{Why might an easier rule help?}{The direct reward fired only 5 times in 1,536 sampled completions. Switching to it after 24 updates with the easier rule yielded 37 hits in the remaining 768 samples. Sparse feedback is one possible explanation. The two schedules also sample different replies, so hit frequency alone cannot establish the cause.}
+\conceptbox{A rare training signal}{The exact rule fired five times in 1,536 samples. Starting with an easier bonus and switching after update 24 gave 37 hits in the last 768 samples. Only 1.6\% of evaluation pairs then passed both format checks, versus 0.8\% for either-word alone. The question remains how often both requests were actually answered.}
 
 \explore{Try to break the evaluation}{In \smallview{answers?tab=cases\&draw=307\&example=92\&filter=indirect}{Reply inspector}, filter for the right word without a direct answer. Identify one useful paraphrase and one non-answer. Clear the filter to inspect the companion request. Which rule would overstate or understate usefulness?}
 
-\pagehead{PART V \quad / \quad WORKED EXAMPLE 4 \quad / \quad FEATURE ISOLATION}{How large was the intervention?}{\smallview{answers?tab=twins\&challenge=7\&edit=word_local_scaled}{Inspect radar and dancer}\sep \smallview{answers?tab=codes}{Compare features}\sep \pg{11}}
+\pagehead{PART V \quad / \quad WORKED EXAMPLE 4 \quad / \quad FEATURE ISOLATION}{How large was the intervention?}{\smallview{answers?tab=twins\&challenge=7\&edit=word_local_scaled}{Inspect radar and dancer}\sep \smallview{answers?tab=codes}{Compare features}\sep \pg{patching}}\label{features}
 \lede{A striking change in a two-word comparison can coexist with a small change in the vocabulary as a whole. Compute the two effects from the same forward pass.}
 
 \boxnote[ice]{\smallview{answers?tab=twins\&challenge=7\&edit=word_local_scaled}{Card pair 8} \quad 275M SFT, seed 2718, first request}{
@@ -126,7 +124,7 @@ Card 334305 lists radar. Card 337028 lists dancer. Return the keyword on card 33
 The correct continuation is \emph{radar}. The donor asks for card 337028. The intervention tries to move probability toward \emph{dancer}. A large positive effect here moves the recipient away from its correct answer. This experiment measures control over the prediction.
 
 \sub{Keep the intervention budget fixed}
-At block 8, the sparse edit changes the eight codes with the largest activation differences for this pair. The dense edit uses eight principal directions fitted to training request differences. The comparison scales both changes to the same vector length. Here each candidate is one token.
+At block 8, select the eight largest absolute code differences for this pair. This gives a different edit from choosing one global set of features. The dense baseline uses eight principal directions fitted to training request differences. Scale the changes to equal norm. Each word is one token.
 
 \begin{data}{lrrrr}
 \thd{Intervention}&\thd{$P(\mathrm{radar})$}&\thd{$P(\mathrm{dancer})$}&\thd{Sum}&\thd{Dancer share}\\\midrule
@@ -148,15 +146,15 @@ For each of 64 held-out pairs, average both request directions, then subtract th
 2718&15.9\pp&20.9\pp&$-5.0$\pp&$[-6.1,-4.0]$\pp\\
 3141&12.0\pp&21.6\pp&$-9.6$\pp&$[-11.8,-7.6]$\pp\\
 \end{data}
-\note{The intervals use paired differences within the same records. Edit size, number of components and output format are matched. Magnitude alone cannot tell us whether a feature has a simple interpretation.}
+\note{Paired 95\% intervals resample records. A larger gain transfers the donor target more strongly, even when that word is wrong. To isolate the value of learning a dictionary, also compare \arxiv{2602.14111v2}{random and frozen directions}.}
 
 \explore{Switch directions}{Select the second request. For the sparse edit, radar’s share now goes from 6.19\% to 22.27\%. It stays below half. Try the A/B menu and check whether the model follows a letter more readily than a word.}
 
-\pagehead{PART V \quad / \quad WORKED EXAMPLE 5 \quad / \quad CIRCUITS}{Does the effect follow the word?}{\smallview{answers?tab=terminal\&challenge=0}{Inspect fan and chart}\sep \smallview{answers?tab=heads}{Layer scan}\sep \pg{24}}
+\pagehead{PART V \quad / \quad WORKED EXAMPLE 5 \quad / \quad CIRCUITS}{Does the effect follow the word?}{\smallview{answers?tab=terminal\&challenge=0}{Inspect fan and chart}\sep \smallview{answers?tab=heads}{Layer scan}\sep \pg{paths}}\label{heads}
 \lede{A transplant can change a prediction because it carries the word, the requested position or a generic signal to switch. Change the donor to separate these explanations.}
 
 \sub{Hold the recipient fixed}
-The first held-out pair binds \emph{fan} to card 761130 and \emph{chart} to card 710019. Ask for the first card. At the final prompt token of the 275M supervised model (seed 2718), replace the outputs of heads 2, 4 and 6 in block 10. Blocks count from one and heads from zero. Measure chart’s share of the two words as on \pg{33}.
+The first held-out pair binds \emph{fan} to card 761130 and \emph{chart} to card 710019. Ask for the first card. At the final prompt token of the 275M supervised model (seed 2718), replace the outputs of heads 2, 4 and 6 in block 10. Blocks count from one and heads from zero. Measure chart’s share of the two words as on \pg{features}.
 
 \begin{data}{llr}
 \thd{Source of head outputs}&\thd{What the donor requests}&\thd{Chart share}\\\midrule
@@ -173,23 +171,11 @@ New IDs, original&First position, still holding fan&6.19\%\\
 \sub{Test the head selection on fresh words}
 We ranked heads on separate development records by the smaller margin over reversed and unrelated donors. The three highest-ranked heads were tested together on 64 additional pairs, averaging the two directions. The small base and both tuned versions selected the same three heads.
 
-\begin{tikzpicture}[x=\unitx,y=1pt]
-\node[lab] at (0,115){Other request minus unrelated donor};
-\node[axis,anchor=east] at (100,115){Conditional share \enspace / \enspace 95\% paired interval};
-\foreach \x/\tick in {32/0,43/5,54/10,65/15,76/20}{
- \draw[grid] (\x,14)--(\x,103);
- \node[axis] at (\x,6){\tick};
-}
-\draw[muted] (32,14)--(32,103);
-\foreach \y/\name/\lo/\m/\hi/\c in {95/{275M base}/8.92/10.63/12.26/pine,77/{275M SFT 2718}/13.53/15.92/18.31/pine,59/{275M SFT 3141}/13.46/15.84/18.29/pine,41/{2.7B SFT 2718}/-0.26/-0.07/0.13/blue,23/{2.7B SFT 3141}/-0.13/0.06/0.26/blue}{
- \node[lab] at (0,\y){\name};
- \draw[\c,line width=1.8pt] (32+2.2*\lo,\y)--(32+2.2*\hi,\y);
- \fill[\c] (32+2.2*\m,\y) circle (2.6pt);
- \node[axis,anchor=east] at (99,\y){$\m$\pp};
-}
-\end{tikzpicture}
-\note{Absolute gains in target probability were 1.24, 7.38, 4.45, $-0.02$ and $-0.01$\pp. The larger models used their own development-selected heads at block 30. Intervals hold the models fixed.}
+\terminalChart
+\begin{data}{lrrr}
+\thd{Checkpoint}&\thd{Block}&\thd{Conditional, pp [95\%]}&\thd{Absolute, pp [95\%]}\\\midrule
+\terminalRows
+\end{data}
+\note{Related minus unrelated donor. Average both directions inside each fresh pair and resample 64 pairs (2,000 draws). Same horizontal scale in both panels. Numerical intervals show the small block-30 effects.}
 
-\cautionbox{What would change the interpretation?}{The signal was already detectable before SFT. A larger shift after tuning could reflect how later computation uses it. The final-block result at 2.7B is close to zero. Inspect blocks 20 and 25 before generalizing across sizes. A transplant alone cannot establish that a head is necessary in ordinary generation.}
-
-\explore{Try to falsify a claim}{In \smallview{answers?tab=terminal\&subset=bottom}{Final block}, compare the bottom three with the selected three. Then switch to target probability. Which parts of the conclusion depend on measuring only the two candidates?}
+\strong{After SFT.} The 275M conditional effect increased by \sftEffects\pp{} relative to the same base at starts 2718 and 3141. This supports stronger transfer after SFT. Necessity remains untested. The \nav{depth}{2.7B scan} shows why a final-block result alone is incomplete.
