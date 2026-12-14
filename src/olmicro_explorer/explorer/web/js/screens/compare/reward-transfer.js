@@ -190,17 +190,27 @@
             ? `${changes.length === 1 ? 'Only this change' : changes.length + ' of the ' + (n - 1) + ' changes'} clearly lower${changes.length === 1 ? 's' : ''} the paired head against the original format.`
             : 'Each change from the original format has an interval that includes zero.'
         }`,
-        check: sizeCheck(
-          there,
-          otherFrames
-            ? Object.values(otherFrames)
-                .slice(1)
-                .filter((r) => lab.side(r.change) < 0).length
-            : null,
-          (k) => k > 0 === changes.length > 0,
-          (k) =>
-            k ? k + ' of ' + (n - 1) + ' changes lower the paired head' : 'no change clearly lowers the paired head',
-        ),
+        // Check the change the title names, not just whether some change hurts.
+        check: worst
+          ? sizeCheck(
+              there,
+              otherFrames?.[worst[0]]?.change ?? null,
+              (c) => lab.side(c) < 0,
+              (c) =>
+                lab.side(c) < 0
+                  ? `${PHRASE[worst[0]]} cost${worst[0] === 'both' ? '' : 's'} ${fmt.fixed(-c[1], 1)} points`
+                  : `the interval for ${PHRASE[worst[0]]} ${lab.zeroText(c)} zero`,
+            )
+          : sizeCheck(
+              there,
+              otherFrames
+                ? Object.values(otherFrames)
+                    .slice(1)
+                    .filter((r) => lab.side(r.change) < 0).length
+                : null,
+              (k) => k === 0,
+              (k) => (k ? k + ' of ' + (n - 1) + ' changes lower the paired head' : 'no change clearly lowers it'),
+            ),
         focus: { reveal: '#cmp-frames' },
       });
     }
