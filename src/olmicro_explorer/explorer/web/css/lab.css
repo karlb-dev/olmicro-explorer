@@ -326,3 +326,32 @@ button.stack-row:hover { background: var(--raised); }
 /* ------------------------------------------------------------ intervention matrix groups */
 .dotm-group { padding: 0 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: center; border-bottom: 1px solid var(--edge); margin-bottom: 4px; }
 .dotm-div { align-self: stretch; border-left: 1px dashed var(--edge); margin-left: 6px; }
+
+/* ---- added for feature/web-compare */
+/* Compare → Interventions: the speaker-edit matrix stacks each value under its circle on phones. */
+@media (max-width: 620px) {
+  .cmp-dirs .dotm { grid-template-columns: 76px repeat(5, minmax(0, 1fr)) !important; overflow-x: visible; }
+  .cmp-dirs .dotm-col { padding: 0 1px 6px; font-size: 11px; line-height: 1.2; }
+  .cmp-dirs .dotm-row { padding-right: 4px; font-size: 11.5px; line-height: 1.25; min-height: 58px; }
+  .cmp-dirs .dotm-cell { flex-direction: column; gap: 3px; min-height: 58px; }
+  .cmp-dirs .dotm-cell span { min-width: 0; font-size: 11px; }
+}
+/* Compare → Interventions: one square per prompt for the fact edit. */
+.cmp-edit { display: grid; grid-template-columns: 58px 54px minmax(64px, auto) minmax(0, 1fr) 52px; gap: 0 12px; align-items: center; font-size: 12.5px; }
+.cmp-edit-head, .cmp-edit-row { display: contents; }
+.cmp-edit-head > span { padding-bottom: 6px; font-size: 11px; color: var(--ink3); }
+.cmp-edit-head > span:last-child, .cmp-edit-kl { text-align: right; }
+.cmp-edit-row > * { padding: 6px 0; border-top: 1px solid var(--hair); }
+.cmp-edit-step { color: var(--ink); }
+.cmp-edit-kl { font-variant-numeric: tabular-nums; color: var(--ink2); }
+.cmp-units { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.cmp-units i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--edge); }
+.cmp-units i.hit { background: var(--ink); box-shadow: none; }
+.cmp-units i.follow { background: var(--better); box-shadow: none; }
+.cmp-units i.spread { background: var(--worse); box-shadow: none; }
+@media (max-width: 620px) {
+  .cmp-edit { grid-template-columns: 40px 36px 64px minmax(0, 1fr) 42px; gap: 0 6px; font-size: 12px; }
+  .cmp-edit-head > span { font-size: 10.5px; }
+  .cmp-edit-row .cmp-units:last-of-type { max-width: 92px; }
+  .cmp-units i { width: 11px; height: 11px; }
+}

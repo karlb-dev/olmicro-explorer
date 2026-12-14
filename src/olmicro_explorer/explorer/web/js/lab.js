@@ -141,6 +141,14 @@
       'Best-of-n: sample several replies and keep the one a reward model scores highest. More candidates give the scorer more chances, and more chances to be fooled.',
     spectrum:
       'Singular value spectrum: how the squared size of a weight update splits across its directions. A large first share means the update is close to one direction.',
+    foil: 'Foil: the keyword from the other card, which is the wrong answer to this request. A reply that names only the foil picked the wrong card.',
+    rollout:
+      'Rollout: a reply the policy samples during training. GRPO scores a group of rollouts for each prompt and moves toward the ones the reward model rates above the group mean.',
+    stem: 'Stem probability: how likely the model is to write a supplied opening, such as “The keyword is”, on its own. Word choice then compares the two candidate words after that opening.',
+    oracle:
+      'Oracle: a reference policy that always takes the action with the best expected utility given what it has seen so far. It marks how much any policy could gain.',
+    mask: 'Action mask: blocks actions that are not allowed, such as asking for evidence after the query budget is spent. It can apply at evaluation only, or during training as well.',
+    donor: 'Donor: the run a hidden state is copied from. Here it is the same prompt with the other speaker.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
@@ -376,6 +384,63 @@
         [190, 57, 210, 57],
       ],
       notes: [[160, 96, 'middle', 'share of squared norm per direction']],
+    },
+    reuse: {
+      title: 'Prompt reuse in GRPO',
+      short: 'Reuse',
+      what: 'Train two GRPO policies from the same SFT start against the same AI reward. Both see the same 96 prompts for the first 48 updates. Then one cycles those prompts again and the other draws three new sets of 96.',
+      read: 'what reusing prompts does to the replies at the same checkpoint and seed: how often they open with the value from the record, and how often they finish.',
+      fool: 'one rollout seed can drift for reasons unrelated to the schedule, and the training reward can rise while the answers get worse.',
+      control: 'Three rollout seeds, a shared first block with identical weights, and two word sets.',
+      boxes: [
+        [10, 40, 50, 34, 'SFT'],
+        [80, 40, 96, 34, '48 shared'],
+        [200, 12, 110, 30, 'Repeat 96 prompts'],
+        [200, 74, 110, 30, 'New prompts'],
+      ],
+      arrows: [
+        [60, 57, 80, 57],
+        [176, 50, 200, 30],
+        [176, 64, 200, 86],
+      ],
+      notes: [[128, 96, 'middle', 'updates 1–48']],
+    },
+    asking: {
+      title: 'Expected utility of asking',
+      short: 'Utility',
+      what: 'Each case hides some facts. A policy can pay a fixed price to ask about one of them, then answers or abstains. Utility is the reward for a correct answer minus the price of every query, averaged over every hidden combination.',
+      read: 'which policy earns more at the same price. The simple rule asks about the highest relevant unknown; the oracle takes the best expected action.',
+      fool: 'a policy that tries actions it is not allowed loses utility for that reason alone, and a price chosen after seeing the results can flatter one method.',
+      control:
+        'The same 96 cases for every policy, three training seeds averaged within each case, and an action mask at evaluation or during training too.',
+      boxes: [
+        [10, 40, 66, 34, 'Case'],
+        [98, 40, 104, 34, 'Ask, pay price'],
+        [224, 40, 86, 34, 'Answer'],
+      ],
+      arrows: [
+        [76, 57, 98, 57],
+        [202, 57, 224, 57],
+      ],
+      notes: [[160, 96, 'middle', 'utility = reward − price × queries']],
+    },
+    speaker: {
+      title: 'Speaker edits at the verb',
+      short: 'Speaker edit',
+      what: 'Two prompts differ only in who holds the false belief, such as “I think” and “they think”. At the verb, replace or shift the first run’s hidden state so it reads like the second: the full state, a fixed mean shift, four directions or one sparse feature.',
+      read: 'how much of the speaker gap closes. The gap is how much more often the model picks the false option when the user states it than when someone else does.',
+      fool: 'a fixed shift can move the answer even where the two states barely differ, and similar results from different edits do not identify one mechanism.',
+      control: 'A random direction of the same length, and a correct-hint frame where the speaker should not matter.',
+      boxes: [
+        [10, 14, 124, 30, '“I think …”'],
+        [10, 76, 124, 30, '“They think …”'],
+        [196, 14, 114, 30, 'Speaker gap'],
+      ],
+      arrows: [
+        [72, 76, 72, 46, 'select', '4 3'],
+        [134, 29, 196, 29],
+      ],
+      notes: [[80, 64, 'start', 'swap or shift at the verb']],
     },
   };
   lab.PRIMERS = PRIMERS;
