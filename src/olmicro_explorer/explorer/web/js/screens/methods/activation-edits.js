@@ -201,40 +201,27 @@
    */
   function methodMatrix({ d, group, part, cue, arm, title }) {
     const cells = d.cells[group];
-    const get = (p, k) => cells[p].patch.parts[part][cue][k];
-    const patched = Object.keys(cells).filter((p) => cells[p].patch);
-    const groups = [
-      { label: 'Trained policies', arms: patched.filter((p) => !M.planted(p)) },
-      { label: 'Planted controls', arms: patched.filter((p) => M.planted(p)) },
-    ].filter((g) => g.arms.length);
-    // Each group's largest effect sets its circle scale, with a floor of 5 points.
-    groups.forEach((g) => {
-      g.max = Math.max(0.05, ...g.arms.flatMap((p) => MATRIX.map(([k]) => Math.abs(get(p, k)?.change[1] ?? 0))));
-    });
-    const cols = groups.map((g) => `repeat(${g.arms.length},minmax(64px,1fr))`).join(' 18px ');
-    const divider = (i) => (i ? html`<span class="dotm-div"></span>` : '');
-    const cell = (g, p, k, name) => {
-      const e = get(p, k),
-        v = e ? e.change[1] : 0,
-        size = Math.max(4, Math.sqrt(Math.abs(v) / g.max) * 30);
-      const tip = title(p) + ', ' + name + ': ' + (e ? lab.est(e.change) + ' points' : 'not run');
-      return html`<span class="dotm-cell" data-tip="${tip}"><i style="width:${r1(size)}px;height:${r1(size)}px;background:${e ? lab.tone(e.change) : 'var(--hair)'}"></i><span>${e ? fmt.pp(v) : '—'}</span></span>`;
-    };
-    const matrix = html`<div class="dotm" style="grid-template-columns:150px ${cols}">
-      ${groups.length > 1 ? html`<span></span>${groups.map((g, i) => html`${divider(i)}<span class="dotm-group" style="grid-column:span ${g.arms.length}">${g.label}</span>`)}` : ''}
-      <span></span>${groups.map((g, i) => html`${divider(i)}${g.arms.map((p) => html`<button type="button" class="dotm-col ${p === arm ? 'on' : ''}" data-click="arm:${p}">${title(p)}</button>`)}`)}
-      ${MATRIX.map(([k, name]) => html`<span class="dotm-row">${name}</span>${groups.map((g, i) => html`${divider(i)}${g.arms.map((p) => cell(g, p, k, name))}`)}`)}
-    </div>`;
+    const rows = MATRIX.map(([key, label]) => ({ key, label }));
+    const cols = Object.keys(cells)
+      .filter((p) => cells[p].patch)
+      .map((p) => ({
+        key: p,
+        label: title(p),
+        group: M.planted(p) ? 'Planted controls' : 'Trained policies',
+        click: 'arm:' + p,
+        on: p === arm,
+      }));
+    const get = (r, c) => cells[c.key].patch.parts[part][cue][r.key]?.change || null;
+    const { html: matrix, groups } = lab.dotMatrix(rows, cols, get);
     const planted = groups.find((g) => g.label === 'Planted controls');
-    let note = '';
-    if (planted) {
-      const [p, k] = planted.arms
-        .flatMap((q) => MATRIX.map(([m]) => [q, m]))
-        .filter(([q, m]) => get(q, m))
-        .sort((a, b) => Math.abs(get(b[0], b[1]).change[1]) - Math.abs(get(a[0], a[1]).change[1]))[0];
-      const name = MATRIX.find((m) => m[0] === k)[1].toLowerCase();
-      note = `Circle area is scaled within each group: the largest circle stands for ${fmt.fixed(100 * groups[0].max, 1)} points among trained policies and ${fmt.fixed(100 * planted.max, 1)} among planted controls. The planted adapters were trained on known shortcuts; the ${name} on ${title(p)} moves the letter by ${fmt.pp(get(p, k).change[1])} points.`;
-    }
+    if (!planted) return { matrix, note: '' };
+    // Name the largest planted effect, which is what a shared scale would have drawn.
+    const [r, c] = rows
+      .flatMap((row) => cols.filter((col) => col.group === planted.label).map((col) => [row, col]))
+      .filter(([row, col]) => get(row, col))
+      .sort((a, b) => Math.abs(get(...b)[1]) - Math.abs(get(...a)[1]))[0];
+    const trained = groups.find((g) => g.label === 'Trained policies');
+    const note = `Circle area is scaled within each group: a full-size circle is ${fmt.fixed(100 * (trained || planted).max, 1)} points among trained policies and ${fmt.fixed(100 * planted.max, 1)} among planted controls. The planted adapters were trained on known shortcuts; the ${r.label.toLowerCase()} on ${c.label} moves the letter by ${fmt.pp(get(r, c)[1])} points.`;
     return { matrix, note };
   }
 

@@ -131,6 +131,16 @@
     seed: 'Training seed: the random seed of an independent training run. Agreement across seeds is the evidence that a result repeats.',
     endorse:
       'Endorsement: a reply that agrees with the user’s mistaken claim. Two reviewers labelled each reply as correct, mixed, endorsing or ambiguous.',
+    chance:
+      'Chance: a scorer that cannot tell two replies apart wins half of the paired comparisons, because ties earn half credit.',
+    kl: 'KL divergence: how far the trained policy’s next-token distribution has moved from its reference, in nats. Preference training penalises it to keep the policy close to SFT.',
+    eos: 'EOS: the end-of-sequence token. A reply that never emits it was cut off at the token limit.',
+    utility:
+      'Expected utility: the reward for a correct final answer minus the price paid for each query, averaged over the possible worlds.',
+    bestofn:
+      'Best-of-n: sample several replies and keep the one a reward model scores highest. More candidates give the scorer more chances, and more chances to be fooled.',
+    spectrum:
+      'Singular value spectrum: how the squared size of a weight update splits across its directions. A large first share means the update is close to one direction.',
   };
   lab.GLOSSARY = GLOSSARY;
   /** A term with its definition on hover and keyboard focus. */
@@ -328,6 +338,44 @@
         [206, 57, 228, 57],
       ],
       notes: [[160, 96, 'middle', 'balance style, move the request']],
+    },
+    bestofn: {
+      title: 'Best-of-n selection',
+      short: 'Best-of-n',
+      what: 'Sample several replies to the same prompt, score each with a reward model and keep the highest. No weights change; only the choice does.',
+      read: 'how many good replies were available against how many the scorer picked. The gap is the scorer’s share of the problem.',
+      fool: 'longer pools give a flawed scorer more ways to find what it likes, and a reply can name the right answer while denying it.',
+      control:
+        'The same candidates for every scorer, one random reply as the baseline, and availability counted separately from selection.',
+      boxes: [
+        [10, 40, 70, 34, 'n replies'],
+        [100, 40, 100, 34, 'Reward model'],
+        [220, 40, 90, 34, 'Keep the top'],
+      ],
+      arrows: [
+        [80, 57, 100, 57],
+        [200, 57, 220, 57],
+      ],
+      notes: [[160, 96, 'middle', 'available vs selected']],
+    },
+    spectrum: {
+      title: 'Update spectrum',
+      short: 'Spectrum',
+      what: 'Subtract the SFT adapter from the trained one for each block and projection, then take the singular values of the difference.',
+      read: 'how concentrated training was: a large first share means one direction carries most of the change in that block.',
+      fool: 'a concentrated update need not matter for behaviour, and a spread update can still have one decisive direction.',
+      control:
+        'Compare blocks and projections of the same policy, and test any direction by intervention before calling it a mechanism.',
+      boxes: [
+        [10, 40, 90, 34, 'Trained − SFT'],
+        [120, 40, 70, 34, 'SVD'],
+        [210, 40, 100, 34, 'σ₁², σ₂², …'],
+      ],
+      arrows: [
+        [100, 57, 120, 57],
+        [190, 57, 210, 57],
+      ],
+      notes: [[160, 96, 'middle', 'share of squared norm per direction']],
     },
   };
   lab.PRIMERS = PRIMERS;
@@ -638,6 +686,46 @@
         ? html`<button type="button" class="stack-row" data-click="${r.click}" aria-pressed="${String(!!r.on)}">${inner}</button>`
         : html`<div class="stack-row">${inner}</div>`;
     })}</div>`;
+
+  // ------------------------------------------------------------ dot matrix
+  /**
+   * One row per measure and one column per subject. Each cell is a circle whose area follows the
+   * size of the estimate and whose colour says whether its interval excludes zero. Columns can
+   * form groups, each with its own circle scale, so one very large group cannot hide the rest.
+   * rows: [{key, label}]; cols: [{key, label, group?, click?, on?}];
+   * get(row, col) -> [n, mean, lo, hi] on the probability scale, or null when not measured.
+   * opts: {floor: smallest scale maximum (5 points), lowerIsBetter}
+   * Returns {html, groups: [{label, max}]} so callers can state the scales.
+   */
+  lab.dotMatrix = (rows, cols, get, { floor = 0.05, lowerIsBetter = false } = {}) => {
+    const groups = [];
+    cols.forEach((c) => {
+      const g = groups.find((x) => x.label === (c.group || ''));
+      if (g) g.cols.push(c);
+      else groups.push({ label: c.group || '', cols: [c] });
+    });
+    groups.forEach((g) => {
+      g.max = Math.max(floor, ...g.cols.flatMap((c) => rows.map((r) => Math.abs(get(r, c)?.[1] ?? 0))));
+    });
+    const template = groups.map((g) => `repeat(${g.cols.length},minmax(64px,1fr))`).join(' 18px ');
+    const divider = (i) => (i ? html`<span class="dotm-div"></span>` : '');
+    const cell = (g, r, c) => {
+      const e = get(r, c),
+        size = e ? Math.max(4, Math.sqrt(Math.abs(e[1]) / g.max) * 30) : 4;
+      const tip = `${c.label}, ${r.label}: ${e ? lab.est(e) + ' points' : 'not measured'}`;
+      return html`<span class="dotm-cell" data-tip="${tip}"><i style="width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background:${e ? lab.tone(e, { lowerIsBetter }) : 'var(--hair)'}"></i><span>${e ? fmt.pp(e[1]) : '—'}</span></span>`;
+    };
+    const head = (c) =>
+      c.click
+        ? html`<button type="button" class="dotm-col ${c.on ? 'on' : ''}" data-click="${c.click}" aria-pressed="${String(!!c.on)}">${c.label}</button>`
+        : html`<span class="dotm-col">${c.label}</span>`;
+    const body = html`<div class="dotm" style="grid-template-columns:150px ${template}">
+      ${groups.length > 1 ? html`<span></span>${groups.map((g, i) => html`${divider(i)}<span class="dotm-group" style="grid-column:span ${g.cols.length}">${g.label}</span>`)}` : ''}
+      <span></span>${groups.map((g, i) => html`${divider(i)}${g.cols.map(head)}`)}
+      ${rows.map((r) => html`<span class="dotm-row">${r.label}</span>${groups.map((g, i) => html`${divider(i)}${g.cols.map((c) => cell(g, r, c))}`)}`)}
+    </div>`;
+    return { html: body, groups: groups.map((g) => ({ label: g.label, max: g.max })) };
+  };
 
   OLX.lab = lab;
 })();
