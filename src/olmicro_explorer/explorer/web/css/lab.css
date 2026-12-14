@@ -326,3 +326,7 @@ button.stack-row:hover { background: var(--raised); }
 /* ------------------------------------------------------------ intervention matrix groups */
 .dotm-group { padding: 0 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: center; border-bottom: 1px solid var(--edge); margin-bottom: 4px; }
 .dotm-div { align-self: stretch; border-left: 1px dashed var(--edge); margin-left: 6px; }
+
+/* ---- added for feature/web-methods-b: Methods written replies, rewards, rank-one edits, prices */
+/* Long policy names in the price gap chart wrap rather than truncate. */
+#qp-gap .dots-label { white-space: normal; line-height: 1.25; }
