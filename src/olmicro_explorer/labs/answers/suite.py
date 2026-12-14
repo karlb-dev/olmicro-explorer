@@ -70,12 +70,24 @@ def main():
     p.add_argument(
         "stage",
         choices=("public", "public-report", "train", "evaluate", "report", "all"),
+        help="public: answer-word controls on the 275M base; public-report: rebuild their "
+        "page; train, evaluate, report or all: the private matched study",
     )
-    p.add_argument("work", type=Path)
-    p.add_argument("--device", default="auto")
-    p.add_argument("--parents", type=Path)
-    p.add_argument("--reward-checkpoints", type=Path)
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("work", type=Path, help="A fresh working folder")
+    p.add_argument(
+        "--device", default="auto", help="auto, cuda, mps or cpu (%(default)s)"
+    )
+    p.add_argument(
+        "--parents", type=Path, help="The two small and two large verified parent runs"
+    )
+    p.add_argument(
+        "--reward-checkpoints",
+        type=Path,
+        help="Small AI reward adapters under weights/small-*/reward_ai/256",
+    )
+    p.add_argument(
+        "--dry-run", action="store_true", help="Print the planned commands without running them"
+    )
     args = p.parse_args()
     tasks = list(plan(args))
     if any(None in cmd for cmd in tasks):

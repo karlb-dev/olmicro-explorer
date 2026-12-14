@@ -66,5 +66,7 @@ def fetch(root):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=DATA)
+    parser.add_argument(
+        "--data", type=Path, default=DATA, help="Download folder (%(default)s)"
+    )
     fetch(parser.parse_args().data)

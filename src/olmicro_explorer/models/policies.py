@@ -60,16 +60,27 @@ def run_study(description, source, read_items, measure, code, metadata=None):
     from ..files import digest
 
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--size", choices=DEFAULTS, default="3b")
     parser.add_argument(
-        "--device", default="auto", choices=("auto", "mps", "cpu", "cuda")
+        "--size", choices=DEFAULTS, default="3b", help="Model size (%(default)s)"
     )
-    parser.add_argument("--batch", type=int, default=16)
-    parser.add_argument("--items", type=Path, default=source)
+    parser.add_argument(
+        "--device",
+        default="auto",
+        choices=("auto", "mps", "cpu", "cuda"),
+        help="Auto prefers CUDA, then Apple MPS, then CPU",
+    )
+    parser.add_argument(
+        "--batch", type=int, default=16, help="Prompts per batch (%(default)s)"
+    )
+    parser.add_argument(
+        "--items", type=Path, default=source, help="Prompt suite (%(default)s)"
+    )
     parser.add_argument(
         "--run", type=Path, help="Comparison directory with all seven policy adapters"
     )
-    parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--out", type=Path, help="Output JSON (default: RUN/reading/NAME.json)"
+    )
     args = parser.parse_args()
     if args.batch < 1:
         parser.error("--batch must be positive")

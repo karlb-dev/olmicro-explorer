@@ -95,7 +95,11 @@ def pack(dest, source_only=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dest", type=Path)
-    parser.add_argument("--source-only", action="store_true")
+    parser.add_argument("dest", type=Path, help="Staging folder outside the source tree")
+    parser.add_argument(
+        "--source-only",
+        action="store_true",
+        help="Pack only the lab source and docs, not runs or prepared data",
+    )
     args = parser.parse_args()
     pack(args.dest, args.source_only)

@@ -164,12 +164,25 @@ def main():
             "report",
             "all",
         ),
+        help="public: controls on the 275M base; public-report: rebuild their page; "
+        "train, evaluate, legacy, report or all: the private campaign",
     )
-    p.add_argument("work", type=Path)
-    for k in ("parents", "expanded", "small", "large", "budget"):
-        p.add_argument("--" + k, type=Path)
-    p.add_argument("--device", default="auto")
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("work", type=Path, help="A fresh working folder")
+    inputs = {
+        "parents": "Verified parent runs and splits from the replication study",
+        "expanded": "Prepared fourfold HH split",
+        "small": "Original 275M comparison run",
+        "large": "Original 2.7B comparison run",
+        "budget": "Rollout-budget adapter folder",
+    }
+    for k, text in inputs.items():
+        p.add_argument("--" + k, type=Path, help=text)
+    p.add_argument(
+        "--device", default="auto", help="auto, cuda, mps or cpu (%(default)s)"
+    )
+    p.add_argument(
+        "--dry-run", action="store_true", help="Print the planned commands without running them"
+    )
     a = p.parse_args()
     if a.stage == "public-report":
         if not a.dry_run:

@@ -9,9 +9,12 @@ from .release import load
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("out", type=Path)
+    p.add_argument("out", type=Path, help="HTML file to write")
     p.add_argument(
-        "--data", type=Path, default=Path("runsets/results/answer_lab.json.gz")
+        "--data",
+        type=Path,
+        default=Path("runsets/results/answer_lab.json.gz"),
+        help="Released Answer lab data (%(default)s)",
     )
     a = p.parse_args()
     write(load(a.data), a.out, screen="answers")

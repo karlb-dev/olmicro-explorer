@@ -41,9 +41,16 @@ def extend(matched, other, tokenizer, original, cfg, factor):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--factor", type=int, default=4)
+    parser.add_argument("run", type=Path, help="Run folder trained on the original split")
+    parser.add_argument(
+        "--out", type=Path, required=True, help="Output file for the extended split"
+    )
+    parser.add_argument(
+        "--factor",
+        type=int,
+        default=4,
+        help="Multiply the DPO, reward and RL pools by this factor, at least 2 (%(default)s)",
+    )
     args = parser.parse_args()
     if args.out.exists():
         raise FileExistsError("Use a fresh split destination")

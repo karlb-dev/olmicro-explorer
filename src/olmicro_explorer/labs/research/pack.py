@@ -330,9 +330,13 @@ def collect(root, folder, small=False, reserve=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("results", type=Path)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--small", action="store_true")
+    parser.add_argument("results", type=Path, help="Folder holding the finished studies")
+    parser.add_argument(
+        "run", type=Path, help="Writable copy of the run; research.json is added here"
+    )
+    parser.add_argument(
+        "--small", action="store_true", help="RUN is the 275M comparison rather than 2.7B"
+    )
     parser.add_argument(
         "--reserve",
         type=Path,

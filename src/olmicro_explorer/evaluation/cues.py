@@ -149,9 +149,12 @@ def run(root, device="auto"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
+    parser.add_argument("run", type=Path, help="Comparison folder with all seven policy adapters")
     parser.add_argument(
-        "--device", choices=("auto", "cpu", "mps", "cuda"), default="auto"
+        "--device",
+        choices=("auto", "cpu", "mps", "cuda"),
+        default="auto",
+        help="Auto prefers CUDA, then Apple MPS, then CPU",
     )
     args = parser.parse_args()
     run(args.run, args.device)

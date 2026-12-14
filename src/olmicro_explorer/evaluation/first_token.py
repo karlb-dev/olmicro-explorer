@@ -86,7 +86,12 @@ def measure(root, experiments):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
+    parser.add_argument("run", type=Path, help="Comparison folder with all seven policy adapters")
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Folder with the archived probe set judge_dpo_10k.csv (%(default)s)",
+    )
     args = parser.parse_args()
     measure(args.run, args.experiments)

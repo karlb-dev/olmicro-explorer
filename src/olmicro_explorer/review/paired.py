@@ -258,8 +258,13 @@ def analyze(root, experiments, *, judge_dir=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
+    parser.add_argument("run", type=Path, help="Run folder with review.jsonl and ratings.json")
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Archived Pythia judgments for the historical comparison (%(default)s)",
+    )
     args = parser.parse_args()
     result = analyze(args.run, args.experiments)
     for item in result["sources"] + result["baseline"]:

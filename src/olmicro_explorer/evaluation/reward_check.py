@@ -73,5 +73,7 @@ def check(root):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
+    parser.add_argument(
+        "run", type=Path, help="Comparison folder with both reward models and review.jsonl"
+    )
     check(parser.parse_args().run)

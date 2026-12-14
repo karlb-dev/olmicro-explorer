@@ -208,9 +208,15 @@ def judge(root, model, workers, limit=None, *, ratings_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--model", default=os.getenv("OLMO_JUDGE_MODEL", DEFAULT_MODEL))
-    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("run", type=Path, help="Run folder with review.jsonl")
+    parser.add_argument(
+        "--model",
+        default=os.getenv("OLMO_JUDGE_MODEL", DEFAULT_MODEL),
+        help="Anthropic model ID; OLMO_JUDGE_MODEL sets the default (%(default)s)",
+    )
+    parser.add_argument(
+        "--workers", type=int, default=3, help="Concurrent API requests (%(default)s)"
+    )
     parser.add_argument(
         "--limit", type=int, help="Cache the first N prompts as a pilot"
     )

@@ -65,11 +65,24 @@ def main():
     from ..training.compare import Comparison
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="3b")
-    parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
-    parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--split-seed", type=int, default=1337)
+    parser.add_argument(
+        "--model", default="3b", help="Olmicro size whose tokenizer fixes the split (%(default)s)"
+    )
+    parser.add_argument(
+        "--out", required=True, type=Path, help="Output file, such as split.json.gz"
+    )
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Archived AI preferences and prompts (%(default)s)",
+    )
+    parser.add_argument(
+        "--data", type=Path, default=DATA, help="HH files and optional caches (%(default)s)"
+    )
+    parser.add_argument(
+        "--split-seed", type=int, default=1337, help="Seed that draws the split (%(default)s)"
+    )
     args = parser.parse_args()
     cfg = Comparison(seed=args.split_seed)
     repo, options = checkpoint(args.model)

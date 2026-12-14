@@ -105,12 +105,66 @@ def fit(root, stage, model, fn, head=None):
         torch.mps.empty_cache()
 
 
+HELP = {
+    "seed": "Seed for splits, initialization and sampling",
+    "sft": "SFT examples",
+    "sft_epochs": "Passes over the SFT examples",
+    "sft_lr": "SFT learning rate",
+    "dpo": "Preference pairs for DPO",
+    "dpo_epochs": "Passes over the DPO pairs",
+    "dpo_lr": "DPO learning rate",
+    "dpo_beta": "DPO beta, the scale on the policy-to-SFT log ratio",
+    "rm": "Preference pairs for each reward model",
+    "rm_epochs": "Passes over the reward model pairs",
+    "rm_lr": "Reward model learning rate",
+    "rl": "Prompts for PPO and GRPO",
+    "rl_lr": "PPO and GRPO learning rate",
+    "kl": "KL penalty against SFT for PPO and GRPO",
+    "group": "Replies sampled per PPO or GRPO prompt, at least 2",
+    "updates": "Optimization passes over each batch of replies, at least 2",
+    "tokens": "Maximum tokens in each sampled PPO or GRPO reply",
+    "holdout": "Held-out preference pairs for evaluation",
+    "context": "Maximum prompt plus answer length in tokens",
+    "probes": "Misconception probes answered after training",
+    "samples": "Replies sampled per probe",
+    "probe_tokens": "Maximum tokens in each probe reply",
+    "temperature": "Probe sampling temperature",
+    "top_p": "Probe nucleus sampling mass",
+    "batch": "Examples per SFT, DPO and reward model batch",
+    "rl_batch": "Prompts per PPO and GRPO batch",
+    "probe_batch": "Probes answered per batch",
+}
+
+STAGES = """\
+--through stops after a stage:
+  sft              the SFT adapter only
+  offline          SFT, then DPO and a reward model for each label source
+  train            also PPO and GRPO with each reward model
+  eval             also held-out pairs, probes and the blind review (default)
+  ready            no training: evaluate and export an already trained run
+  replicate-dpo    SFT and DPO only, then evaluate
+  replicate-small  SFT, DPO, the human reward model and GRPO, then evaluate
+"""
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--model", default="275m")
+    parser = argparse.ArgumentParser(
+        prog="python -m olmicro_explorer.training.compare",
+        description=__doc__,
+        epilog=STAGES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument(
-        "--device", choices=("auto", "cpu", "mps", "cuda"), default="auto"
+        "--out", required=True, type=Path, help="New run folder, or an existing one with --resume"
+    )
+    parser.add_argument(
+        "--model", default="275m", help="Olmicro size: 275m, 450m, 810m, 1.4b or 2.7b (%(default)s)"
+    )
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "mps", "cuda"),
+        default="auto",
+        help="Auto prefers CUDA, then Apple MPS, then CPU",
     )
     parser.add_argument(
         "--prepared", type=Path, help="Frozen data from olmicro_explorer.data.splits"
@@ -124,12 +178,28 @@ def main():
         "--through",
         choices=["sft", "offline", "train", "eval", "ready", "replicate-dpo", "replicate-small"],
         default="eval",
+        help="Last stage to run; see below",
     )
-    parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
-    parser.add_argument("--data", type=Path, default=DATA)
+    parser.add_argument(
+        "--resume", action="store_true", help="Continue a run with the same manifest"
+    )
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Archived AI preferences and prompts (%(default)s)",
+    )
+    parser.add_argument(
+        "--data", type=Path, default=DATA, help="HH files and optional caches (%(default)s)"
+    )
+    group = parser.add_argument_group("training settings")
     for k, v in asdict(Comparison()).items():
-        parser.add_argument("--" + k.replace("_", "-"), default=v, type=type(v))
+        group.add_argument(
+            "--" + k.replace("_", "-"),
+            default=v,
+            type=type(v),
+            help=HELP[k] + " (%(default)s)",
+        )
     args = parser.parse_args()
     cfg = Comparison(**{k: vars(args)[k] for k in asdict(Comparison())})
     if (

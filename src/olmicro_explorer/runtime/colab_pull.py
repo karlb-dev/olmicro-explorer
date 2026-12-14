@@ -92,10 +92,14 @@ def fetch(get, out, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--session", required=True)
-    parser.add_argument("--remote", required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--seed", type=int, default=1337)
+    parser.add_argument("--session", required=True, help="Colab CLI session name")
+    parser.add_argument("--remote", required=True, help="Remote workspace folder")
+    parser.add_argument(
+        "--out", type=Path, required=True, help="Local folder; the run lands in OUT/seed-SEED"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=1337, help="Training seed of the remote run (%(default)s)"
+    )
     parser.add_argument("--job", default="full", help="Remote log and exit marker stem")
     parser.add_argument(
         "--watch", action="store_true", help="Wait and collect results, up to 6 hours"

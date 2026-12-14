@@ -127,11 +127,30 @@ def unpack(root, lines, partial=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", type=Path)
-    parser.add_argument("--show", nargs=2, type=int, metavar=("START", "END"))
-    parser.add_argument("--check", action="store_true")
-    parser.add_argument("--add-controls", action="store_true")
-    parser.add_argument("--experiments", type=Path, default=EXPERIMENTS)
+    parser.add_argument("run", type=Path, help="Run folder with review.jsonl")
+    parser.add_argument(
+        "--show",
+        nargs=2,
+        type=int,
+        metavar=("START", "END"),
+        help="Print probes START to END-1 with numbered, unlabeled replies",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Parse judgments.txt and count the scored replies without saving",
+    )
+    parser.add_argument(
+        "--add-controls",
+        action="store_true",
+        help="Mix archived replies into the review as controls, before any scoring",
+    )
+    parser.add_argument(
+        "--experiments",
+        type=Path,
+        default=EXPERIMENTS,
+        help="Archived replies for --add-controls (%(default)s)",
+    )
     args = parser.parse_args()
     if args.add_controls:
         controls(args.run, args.experiments)

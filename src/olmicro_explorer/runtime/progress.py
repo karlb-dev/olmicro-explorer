@@ -61,10 +61,18 @@ def progress(lines, order):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "folder", type=Path, nargs="?", default=Path("alignment/runs/colab-3b")
+        "folder",
+        type=Path,
+        nargs="?",
+        default=Path("alignment/runs/colab-3b"),
+        help="Collector output folder (%(default)s)",
     )
-    parser.add_argument("--seed", type=int, default=1337)
-    parser.add_argument("--job", default="full")
+    parser.add_argument(
+        "--seed", type=int, default=1337, help="Training seed of the run (%(default)s)"
+    )
+    parser.add_argument(
+        "--job", default="full", help="Remote log and exit marker stem (%(default)s)"
+    )
     args = parser.parse_args()
     folder = args.folder
     run = folder / f"seed-{args.seed}"

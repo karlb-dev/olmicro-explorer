@@ -173,7 +173,9 @@ def main():
         action="store_true",
         help="Also score the separate 1,536-pair Drive holdout",
     )
-    train.add_argument("--seed", type=int, default=1337)
+    train.add_argument(
+        "--seed", type=int, default=1337, help="Training seed (%(default)s)"
+    )
     train.add_argument(
         "--smoke", action="store_true", help="Tiny prefixes of all training arms"
     )

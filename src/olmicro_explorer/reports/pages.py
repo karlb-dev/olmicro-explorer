@@ -135,10 +135,12 @@ def export(run, site):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    stage = commands.add_parser("export")
-    stage.add_argument("run", type=Path)
-    stage.add_argument("site", type=Path)
-    commands.add_parser("check").add_argument("site", type=Path)
+    stage = commands.add_parser("export", help="Copy the public pages of a run into a site folder")
+    stage.add_argument("run", type=Path, help="Saved 2.7B run folder")
+    stage.add_argument("site", type=Path, help="Site folder to write")
+    commands.add_parser("check", help="Validate a staged site").add_argument(
+        "site", type=Path, help="Site folder to check"
+    )
     args = parser.parse_args()
     if args.command == "check":
         check(args.site)
