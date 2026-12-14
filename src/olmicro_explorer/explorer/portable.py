@@ -31,7 +31,7 @@ def write(data, out, *, screen="methods"):
     css = "\n".join(
         (WEB / k).read_text() for k in ["app.css", "css/research.css", "css/lab.css"]
     )
-    # The Methods lab draws its mechanism views with the shared chart and lab components.
+    # The Methods lab draws its views with the shared chart and lab components, one module per technique.
     scripts = ("core.js", "ui.js", f"screens/{screen}.js")
     if screen == "methods":
         scripts = (
@@ -39,7 +39,23 @@ def write(data, out, *, screen="methods"):
             "ui.js",
             "charts.js",
             "lab.js",
-            "screens/mechanism.js",
+            *(
+                f"screens/methods/{name}.js"
+                for name in (
+                    "shared",
+                    "depth-map",
+                    "linear-probes",
+                    "sparse-features",
+                    "activation-edits",
+                    "head-patching",
+                    "record-inspector",
+                    "training-dynamics",
+                    "written-replies",
+                    "reward-models",
+                    "rank-one-edits",
+                    "query-prices",
+                )
+            ),
             "screens/methods.js",
         )
     js = "\n".join((WEB / "js" / k).read_text() for k in scripts)
