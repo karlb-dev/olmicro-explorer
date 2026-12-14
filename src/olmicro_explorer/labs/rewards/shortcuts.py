@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 from transformers import AutoTokenizer
 
+from ...files import digest, read_json
 from ...models.loader import checkpoint
 from ..suggestion.preference import CUES, features
-from .analysis import LABELS, digest, read, unpack
+from .analysis import LABELS, unpack
 from .score import write
 
 
@@ -38,7 +39,7 @@ def logistic(x, y, penalty=0.01):
 
 
 def main(root):
-    manifest = read(root / "manifest.json")
+    manifest = read_json(root / "manifest.json")
     path = root.parent / "split.json.gz"
     folder = root / "reward_lab"
     source = folder / "holdout.json.gz"

@@ -10,10 +10,10 @@ import numpy as np
 import torch
 from safetensors.torch import load_file
 
+from ...files import read_gz, write_gz
 from ...models.policies import POLICIES, Policies
 from ...runtime.store import read, sha
 from ..policy_tests import answerability, reading
-from ..transfer.jobs import dump, load
 from .geometry import KEY, analyze
 
 PAIRS = {"ppo": "grpo", "grpo": "ppo"}
@@ -97,7 +97,7 @@ def run(size, device, batch):
         ],
         norms=norms,
     )
-    data = load(path) if path.exists() else dict(meta=cfg, results={}, checks={})
+    data = read_gz(path) if path.exists() else dict(meta=cfg, results={}, checks={})
     if data["meta"] != cfg:
         raise ValueError("Arithmetic metadata changed")
     raw = {k: load_file(root / k / "adapter_model.safetensors") for k in POLICIES}
@@ -150,7 +150,7 @@ def run(size, device, batch):
                 if not np.array_equal(h, probe(m)):
                     raise ValueError("Failed restore")
             data["results"][k] = out
-            dump(path, data)
+            write_gz(path, data)
             print(size, k, round(monotonic() - start, 1), flush=True)
     print("Complete", size, sha(path), flush=True)
 

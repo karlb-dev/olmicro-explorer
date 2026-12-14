@@ -9,4 +9,6 @@ reports     offline pages for a saved run
 labs        follow-up experiments, one folder per question
 explorer    the app: live server, static export and web UI
 runtime     Colab and Drive support
+files       digests, JSON, gzip JSON and CSV shared by every lab
+stats       paired bootstrap estimates
 """

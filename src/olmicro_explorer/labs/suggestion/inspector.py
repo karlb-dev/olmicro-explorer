@@ -6,10 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_json
 from ...provenance import matches
 from ...reports import STYLESHEET
-from .focus_report import digest, read
-from .report import ORDER, estimate
+from ...stats import estimate
+from .report import ORDER
 
 HERE = Path(__file__).parent
 
@@ -115,14 +116,14 @@ def build(root, data):
     ):
         if not matches(file, t[key]):
             raise ValueError(f"Unmatched trace input {key}")
-    keys = read(root / "key.json")
+    keys = read_json(root / "key.json")
     if set(keys) != set(t["answers"]):
         raise ValueError("Missing replay")
-    details = read(folder / "summary.json")
+    details = read_json(folder / "summary.json")
     stages = {}
     for name in ORDER:
         st = t["stages"][name]
-        original = read(root / "mechanics" / (name + ".json"))["meta"]
+        original = read_json(root / "mechanics" / (name + ".json"))["meta"]
         if st["revision"] != original["revision"] or st["adapter"] != original.get(
             "adapter"
         ):
@@ -135,9 +136,9 @@ def build(root, data):
             "random": m["random1"]["wrong"][2],
             "lineage": {k: lineage(v) for k, v in st["lineage"].items()},
         }
-    pref = read(folder / "preferences.json")
-    manifest = read(root / "manifest.json")
-    cap = read(folder / "capacity.json")
+    pref = read_json(folder / "preferences.json")
+    manifest = read_json(root / "manifest.json")
+    cap = read_json(folder / "capacity.json")
     if (
         pref["split"] != manifest["audit"]["prepared_sha256"]
         or [r["id"] for r in pref["rows"]] != manifest["splits"]["eval"]

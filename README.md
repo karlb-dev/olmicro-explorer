@@ -189,6 +189,7 @@ The package under `src/olmicro_explorer/` is organized by topic. Each folder's `
 | `labs/` | Follow-up experiments on saved policies, one folder per question (below) |
 | `explorer/` | The app: live server, run sets, static export and the web UI |
 | `runtime/` | Colab and Drive support: packing, restore, resume, progress and reproduction |
+| `files.py`, `stats.py` | Shared helpers: file digests, JSON, gzip JSON and CSV, and paired bootstrap estimates |
 | `provenance.py` | Checks that a saved measurement came from the code in this checkout |
 
 | Lab | Question | Notes |

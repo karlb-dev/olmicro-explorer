@@ -7,9 +7,8 @@ from time import monotonic
 import torch
 from safetensors.torch import load_file
 
+from ...files import digest, read_gz, write_gz
 from ...runtime.store import copy
-from ..suggestion.focus_report import digest
-from ..transfer.jobs import dump, load
 from ..transfer.swaps import apply, mix
 from . import adapter_surgery as surgery
 
@@ -86,15 +85,15 @@ class Study:
         self.data = {"meta": meta, "records": {}}
         old = self.path if self.path.exists() else self.backup
         if old and old.is_file():
-            self.data = load(old)
+            self.data = read_gz(old)
             if self.data["meta"] != meta:
                 raise ValueError(f"Cannot mix results at {old}")
-            dump(self.path, self.data)
+            write_gz(self.path, self.data)
         self.records = self.data["records"]
 
     def save(self, key, result):
         self.records[key] = result
-        dump(self.path, self.data)
+        write_gz(self.path, self.data)
         if self.backup:
             copy(self.path, self.backup, digest(self.path))
         print(f"{monotonic() - self.start:.1f}s {len(self.records)} {key}", flush=True)

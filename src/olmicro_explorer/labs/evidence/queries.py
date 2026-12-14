@@ -6,13 +6,13 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
+from ...files import digest
 from ...models.lora import Update
 from ...models.policies import Policies
 from ...models.scoring import select
 from ...runtime.store import copy
 from ...training.stages import reload
 from ..restoration.trial import Study, token_ids
-from ..suggestion.focus_report import digest
 from ..transfer.passages import choices
 from . import evidence_world as ew
 from . import world

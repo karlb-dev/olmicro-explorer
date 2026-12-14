@@ -1,14 +1,12 @@
 """Paired case estimates and compact action replays for the trajectory and credit labs."""
 
 from functools import lru_cache
-from pathlib import Path
 
 import numpy as np
 
+from ...files import read_gz, write_csv
 from ...provenance import matches
 from ...runtime.store import read, sha
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
 from . import credit, evaluate, train
 from . import decisions as d
 
@@ -173,7 +171,7 @@ def cohort(root, rl=False):
     finals = {}
     for name, step, full in plan:
         path = paths[name, step]
-        obj = load(path)
+        obj = read_gz(path)
         meta = obj["meta"]
         key = name + "-" + str(step)
         summary["inputs"][key] = sha(path)
@@ -331,7 +329,7 @@ def cohort(root, rl=False):
                     if key in ("oracle", "highest"):
                         row.update(mass=None, legal=None)
                     output.append(row)
-    save_csv(dest, output)
+    write_csv(dest, output)
     return {
         "summary": summary,
         "curves": curves,

@@ -1,27 +1,11 @@
 """Durable, interruptible measurements. Each key is a complete paired comparison."""
 
-import gzip
-import json
 import os
 from pathlib import Path
 from time import monotonic
 
+from ...files import digest, read_gz, write_gz
 from ...runtime.store import copy
-from ..suggestion.focus_report import digest
-
-
-def load(path):
-    return json.loads(gzip.decompress(path.read_bytes()))
-
-
-def dump(path, data):
-    part = path.with_suffix(".part")
-    part.write_bytes(
-        gzip.compress(
-            json.dumps(data, allow_nan=False, separators=(",", ":")).encode(), mtime=0
-        )
-    )
-    part.replace(path)
 
 
 class Job:
@@ -42,18 +26,18 @@ class Job:
         self.data = {"meta": meta, "records": {}}
         prior = self.path if self.path.exists() else self.backup
         if prior and prior.is_file():
-            old = load(prior)
+            old = read_gz(prior)
             if old["meta"] != meta:
                 raise ValueError(
                     f"Different experiment at {prior}. Use a different output location."
                 )
             self.data = old
-            dump(self.path, self.data)
+            write_gz(self.path, self.data)
         self.records = self.data["records"]
 
     def save(self, key, values):
         self.records[key] = values
-        dump(self.path, self.data)
+        write_gz(self.path, self.data)
         if self.backup:
             copy(self.path, self.backup, digest(self.path))
         print(f"{monotonic() - self.start:6.1f}s {len(self.records)} {key}", flush=True)

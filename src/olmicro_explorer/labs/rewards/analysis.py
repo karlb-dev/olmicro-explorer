@@ -8,11 +8,11 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_json
 from ...provenance import matches
 from ...reports import STYLESHEET
-from ..suggestion.focus_report import digest, read
+from ...stats import estimate
 from ..suggestion.inspector import label_contrasts
-from ..suggestion.report import estimate
 
 HERE = Path(__file__).parent
 LABELS = ("human", "ai")
@@ -455,7 +455,7 @@ def replay_results(root, folder, manifest):
 
     def factual_endpoint(name, v):
         # Prior block study stores both orders separately and rounds to seven places.
-        study = read(root / "focus" / (name + ".json"))["values"]["base"]
+        study = read_json(root / "focus" / (name + ".json"))["values"]["base"]
         previous = np.asarray(study).mean(2)[:, :, [0, 4, 1]]
         return float(np.abs(previous - np.asarray(v["belief"])).max())
 
@@ -523,8 +523,8 @@ def replay_results(root, folder, manifest):
 
 def summarize(root, data):
     folder = root / "reward_lab"
-    manifest = read(root / "manifest.json")
-    old = read(root / "focus" / "preferences.json")["rows"]
+    manifest = read_json(root / "manifest.json")
+    old = read_json(root / "focus" / "preferences.json")["rows"]
     if [x["id"] for x in old] != manifest["splits"]["eval"]:
         raise ValueError("Original split changed")
     result = {
@@ -532,7 +532,7 @@ def summarize(root, data):
         "logs": train_logs(root, manifest),
         "outcomes": outcome_table(data),
         "config": manifest["config"],
-        "scales": {k: read(root / ("reward_" + k) / "scale.json") for k in LABELS},
+        "scales": {k: read_json(root / ("reward_" + k) / "scale.json") for k in LABELS},
         "contrasts": {"original": label_contrasts(old)},
         "reward": {"original": reward_table(old)},
     }
@@ -555,7 +555,7 @@ def summarize(root, data):
                 or scored["ids"] != [x["id"] for x in fresh]
                 or not matches(HERE / "small.py", scored["code"])
                 or not matches(HERE / "score.py", scored["scorer"])
-                or read(small / "manifest.json")["splits"] != manifest["splits"]
+                or read_json(small / "manifest.json")["splits"] != manifest["splits"]
             ):
                 raise ValueError("Cross-size holdout mismatch")
             if set(scored["models"]) == set(MODELS):

@@ -5,11 +5,10 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import read_gz, write_csv
 from ...provenance import matches
 from ...reports import STYLESHEET
 from ...runtime.store import read, sha
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
 from . import geometry
 
 HERE = Path(__file__).parent
@@ -67,7 +66,7 @@ def magnitudes(root):
         from . import arithmetic
         from .results import interval
 
-        obj = load(path)
+        obj = read_gz(path)
         if len(obj["results"]) != 12:
             return bundle
         if (
@@ -133,7 +132,7 @@ def magnitudes(root):
             k: read(root / "reading" / (k + ".json"))["items"]
             for k in ("answerability", "holdout")
         }
-        save_csv(root / "campaign/arithmetic.csv", raw)
+        write_csv(root / "campaign/arithmetic.csv", raw)
     return bundle
 
 

@@ -8,10 +8,10 @@ from time import monotonic
 
 import torch
 
+from ...files import read_gz, write_gz
 from ...models.policies import POLICIES, Policies
 from ...models.scoring import select
 from ...runtime.store import copy, sha
-from ..transfer.jobs import dump, load
 from ..transfer.passages import groups
 from . import design as d
 
@@ -38,12 +38,12 @@ def job(bank, name, src, extra):
         "dtype": str(bank.model.base.dtype),
         **extra,
     }
-    obj = load(path) if path.exists() else {"meta": meta, "results": {}}
+    obj = read_gz(path) if path.exists() else {"meta": meta, "results": {}}
     if obj["meta"] != meta:
         raise ValueError("Different model, inputs or code")
 
     def save():
-        dump(path, obj)
+        write_gz(path, obj)
         if os.environ.get("OLMICRO_SPEAKER"):
             copy(
                 path,

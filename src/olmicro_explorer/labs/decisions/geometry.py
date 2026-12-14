@@ -7,8 +7,8 @@ import re
 import numpy as np
 from safetensors.numpy import load_file
 
+from ...files import write_csv
 from ...runtime.store import sha
-from ..transfer.report import save_csv
 
 POLICIES = (
     "sft",
@@ -159,7 +159,7 @@ def analyze(root):
     }
     dest = root / "campaign"
     dest.mkdir(exist_ok=True)
-    save_csv(
+    write_csv(
         dest / "geometry.csv",
         [
             {

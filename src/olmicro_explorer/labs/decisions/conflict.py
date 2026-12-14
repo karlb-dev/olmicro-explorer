@@ -9,11 +9,11 @@ from time import monotonic
 import torch
 from safetensors.torch import load_file
 
+from ...files import read_gz, write_gz
 from ...models.policies import POLICIES, Policies
 from ...runtime.store import sha
 from ..restoration.registry import WORDS
 from ..restoration.trial import generate, token_ids
-from ..transfer.jobs import dump, load
 from ..transfer.passages import choices
 from ..transfer.swaps import apply, mix
 
@@ -116,7 +116,7 @@ def run(args):
         cross=CROSS,
         conditions=[list(c) for c in CONDITIONS],
     )
-    result = load(file) if file.exists() else dict(meta=meta, replies={}, scores={})
+    result = read_gz(file) if file.exists() else dict(meta=meta, replies={}, scores={})
     if result["meta"] != meta:
         raise ValueError("Run identity changed")
     free = [token_ids(bank.model, question(row, e)) for row in rows for e in (0, 2)]
@@ -132,7 +132,7 @@ def run(args):
         model = set_arm(bank, name)
         if name in WRITERS and name not in result["replies"]:
             result["replies"][name] = generate(model, free, limit=16, batch=args.batch)
-            dump(file, result)
+            write_gz(file, result)
             print(name, "free", round(monotonic() - start, 1), flush=True)
         if name not in result["scores"]:
             scores = []
@@ -146,7 +146,7 @@ def run(args):
                     name, "grid", len(scores), round(monotonic() - start, 1), flush=True
                 )
             result["scores"][name] = scores
-            dump(file, result)
+            write_gz(file, result)
     print("Complete", file, sha(file), flush=True)
 
 

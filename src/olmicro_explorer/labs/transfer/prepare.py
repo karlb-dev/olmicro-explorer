@@ -10,8 +10,8 @@ from pathlib import Path
 os.environ["HF_HUB_OFFLINE"] = "1"
 from transformers import AutoTokenizer
 
+from ...files import digest
 from ...models.loader import checkpoint
-from ..suggestion.focus_report import digest
 
 SHA = "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
 SOURCE = "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v2.0.json"

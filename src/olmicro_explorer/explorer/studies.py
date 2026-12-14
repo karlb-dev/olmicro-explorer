@@ -13,11 +13,11 @@ import re
 
 import numpy as np
 
+from ..stats import estimate
 from .common import (
     POLICIES,
     WEIGHTS,
     classical_mds,
-    estimate,
     judge_label,
     label,
     lineage,

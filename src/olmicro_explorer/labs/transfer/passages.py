@@ -5,9 +5,9 @@ from pathlib import Path
 
 import torch
 
+from ...files import digest
 from ...models.policies import POLICIES, Policies
 from ...models.scoring import select
-from ..suggestion.focus_report import digest
 from .jobs import Job
 from .prepare import prompt
 

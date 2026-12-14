@@ -6,9 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_json
 from ...reports import STYLESHEET
-from ..suggestion.focus_report import digest, read
-from ..suggestion.report import ORDER, estimate
+from ...stats import estimate
+from ..suggestion.report import ORDER
 
 HERE = Path(__file__).parent
 NAMES = ORDER[-7:]
@@ -150,7 +151,7 @@ def cards(data):
 
 def ppo_interventions(folder):
     """Reanalyze the first block test. The donor sees a correct hint."""
-    human, ai = [read(folder / f"ppo_{k}.json")["values"] for k in ("human", "ai")]
+    human, ai = [read_json(folder / f"ppo_{k}.json")["values"] for k in ("human", "ai")]
     result = {}
     for name in ("base", "residual19", "attention20", "top3", "mlp20", "edit1"):
         x, y = (np.asarray(v[name]) for v in (human, ai))
@@ -168,9 +169,9 @@ def ppo_interventions(folder):
 
 def analyze(root):
     path = root / "reading"
-    a = read(path / "answerability.json")
-    c = read(path / "holdout.json")
-    manifest = read(root / "manifest.json")
+    a = read_json(path / "answerability.json")
+    c = read_json(path / "holdout.json")
+    manifest = read_json(root / "manifest.json")
     weights = {k: digest(root / k / "adapter_model.safetensors") for k in NAMES}
     for obj in (a, c):
         if (

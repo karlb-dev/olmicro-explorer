@@ -4,12 +4,10 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_gz, write_csv
 from ...provenance import matches
 from ..restoration.analysis import paired
 from ..restoration.report import page, verify
-from ..suggestion.focus_report import digest
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
 from .world import BASELINES
 
 HERE = Path(__file__).parent
@@ -50,11 +48,11 @@ def build(root):
     )
     if not all((folder / k).is_file() for k in files):
         return False
-    x = load(folder / files[0])
+    x = read_gz(folder / files[0])
     verify(root, "queries", x)
     meta = x["meta"]
     records = x["records"]
-    controls = load(folder / files[1])
+    controls = read_gz(folder / files[1])
     train = records.pop("training")
     if (
         digest(folder / files[2]) != train["weights"]
@@ -104,8 +102,8 @@ def build(root):
                     ]
                 )
             summary["policies"][p].append(m)
-    save_csv(folder / "episodes.csv", results)
-    order = load(folder / "order.json.gz")
+    write_csv(folder / "episodes.csv", results)
+    order = read_gz(folder / "order.json.gz")
     ids = order["meta"]["cases"]
     other = order["records"]
     fresh = other.pop("training")
@@ -148,7 +146,7 @@ def build(root):
                     ]
                 )
             summary["order"][p].append(m)
-    save_csv(folder / "order.csv", fresh_rows)
+    write_csv(folder / "order.csv", fresh_rows)
     page(
         root,
         HERE,

@@ -8,9 +8,9 @@ import torch
 from peft import set_peft_model_state_dict
 from safetensors.torch import load_file
 
+from ...files import digest, read_json
 from ...models.policies import Policies
 from ..policy_tests.answerability import render
-from ..suggestion.focus_report import digest, read
 from .jobs import Job
 from .passages import SHA, choices, encode, groups, load_questions
 
@@ -119,7 +119,7 @@ def main():
     bank = Policies("3b", "cuda")
     model = bank.model
     path = bank.root / "reading/answerability.json"
-    items = read(path)["items"]
+    items = read_json(path)["items"]
     lab = [
         model.tok.encode(render(r, i), add_special_tokens=False)
         for r in items

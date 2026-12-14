@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from ...reports import STYLESHEET
+from ...stats import estimate
 from .checkpoints import STAGES
 from .design import CONDITIONS, SHA, facts, prompt
 
@@ -20,15 +21,6 @@ ORDER = [
     "grpo_human",
     "grpo_ai",
 ]
-
-
-def estimate(delta):
-    x = np.asarray(delta)
-    if not len(x):
-        return None
-    draw = np.random.default_rng(16029).integers(len(x), size=(10000, len(x)))
-    lo, hi = np.percentile(x[draw].mean(1), [2.5, 97.5])
-    return [float(x.mean()), float(lo), float(hi)]
 
 
 def checks(r):

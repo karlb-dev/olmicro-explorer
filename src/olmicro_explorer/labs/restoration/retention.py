@@ -2,10 +2,9 @@
 
 import torch
 
+from ...files import digest, read_gz
 from ...models.policies import Policies
 from ...models.scoring import sequence_logps
-from ..suggestion.focus_report import digest
-from ..transfer.jobs import load
 from .trial import FREE, Study, generate, run
 
 
@@ -14,7 +13,7 @@ def main():
     bank = Policies("3b", "cuda")
     source = bank.root.parent / "split.json.gz"
     sha = digest(source)
-    data = load(source)
+    data = read_gz(source)
     if (
         sha != bank.manifest["audit"]["prepared_sha256"]
         or data["revision"] != bank.manifest["revision"]

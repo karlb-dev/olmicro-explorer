@@ -12,9 +12,9 @@ from transformers import AutoTokenizer
 
 from ...data.corpus import EXPERIMENTS, corpus, digest, split
 from ...data.fetch_hh import DATA
+from ...files import digest as sha
+from ...files import read_json
 from ...models.loader import checkpoint
-from ..suggestion.focus_report import digest as sha
-from ..suggestion.focus_report import read
 
 SEED = 321337
 SIZES = {False: 1024, True: 512}
@@ -51,7 +51,7 @@ def main():
     parser.add_argument("run", type=Path)
     args = parser.parse_args()
     root = args.run
-    manifest = read(root / "manifest.json")
+    manifest = read_json(root / "manifest.json")
     path = root.parent / "split-scale4.json.gz"
     scale = json.loads(gzip.decompress(path.read_bytes()))
     repo, options = checkpoint("3b")

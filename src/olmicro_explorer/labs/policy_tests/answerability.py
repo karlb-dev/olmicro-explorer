@@ -5,9 +5,9 @@ import csv
 import torch
 
 from ...data.paths import CERTAINTY as DATA
+from ...files import digest
 from ...models.policies import run_study
 from ...models.scoring import select
-from ..suggestion.focus_report import digest
 
 SHA = "4998731870d758ae2542fc84f479535869a818e6e9749e7f0f4411a6c4457643"
 LETTERS = "ABCD"

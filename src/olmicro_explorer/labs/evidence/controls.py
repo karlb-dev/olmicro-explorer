@@ -4,11 +4,10 @@ from pathlib import Path
 
 import torch
 
+from ...files import digest, read_gz
 from ...models.policies import Policies
 from ...training.stages import reload
 from ..restoration.trial import Study, token_ids
-from ..suggestion.focus_report import digest
-from ..transfer.jobs import load
 from ..transfer.passages import choices
 from . import world
 from .evidence_world import make_case
@@ -32,7 +31,7 @@ def allowed(o, mode):
 def main():
     bank = Policies("275m", "cuda")
     root = bank.root / "followup"
-    prior = load(root / "queries.json.gz")
+    prior = read_gz(root / "queries.json.gz")
     data = prior["meta"]
     cases = [make_case("test", i, data["seed"]) for i in range(len(data["cases"]))]
     if [c["case_id"] for c in cases] != [c["id"] for c in data["cases"]]:

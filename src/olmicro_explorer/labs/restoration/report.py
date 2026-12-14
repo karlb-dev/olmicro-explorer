@@ -3,11 +3,9 @@
 import json
 from pathlib import Path
 
+from ...files import digest, read_gz, read_json, write_csv
 from ...provenance import matches
 from ...reports import STYLESHEET
-from ..suggestion.focus_report import digest, read
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
 from .analysis import (
     FORMATS,
     NAMES,
@@ -23,7 +21,7 @@ HERE = Path(__file__).parent
 
 def verify(root, name, study):
     m = study["meta"]
-    spec = read(HERE / "pilot.json")
+    spec = read_json(HERE / "pilot.json")
     module = HERE.parent / "evidence" if name == "queries" else HERE
     sources = {
         "code": (name, module / (name + ".py")),
@@ -40,7 +38,7 @@ def verify(root, name, study):
     for key, (k, path) in sources.items():
         if not m[key] or (m[key] != spec.get(k) and not matches(path, m[key])):
             raise ValueError("Unrecognized source " + k)
-    if m["revision"] != read(root / "manifest.json")["revision"]:
+    if m["revision"] != read_json(root / "manifest.json")["revision"]:
         raise ValueError("Wrong backbone")
     policies = (
         ("sft", "grpo_human", "grpo_ai") if name == "queries" else ("sft", "dpo_ai")
@@ -106,19 +104,19 @@ def build(root):
     files = ["lab14.json", *[name + ".json.gz" for name in names]]
     if not all((target / f).is_file() for f in files):
         return False
-    studies = {name: load(target / (name + ".json.gz")) for name in names}
+    studies = {name: read_gz(target / (name + ".json.gz")) for name in names}
     for name, obj in studies.items():
         verify(root, name, obj)
     h, r, w = studies.values()
-    lab = read(target / "lab14.json")
+    lab = read_json(target / "lab14.json")
     if (
         lab["revision"] != r["meta"]["revision"]
         or lab["weights"] != r["meta"]["weights"]
-        or lab["items"] != read(root / "reading/answerability.json")["items"]
+        or lab["items"] != read_json(root / "reading/answerability.json")["items"]
         or lab["recipient"] != "dpo_ai"
         or lab["donor"] != "sft"
         or h["meta"]["split"]
-        != read(root / "manifest.json")["audit"]["prepared_sha256"]
+        != read_json(root / "manifest.json")["audit"]["prepared_sha256"]
     ):
         raise ValueError("Different Lab 14 or HH inputs")
     for intervention in lab["interventions"].values():
@@ -155,7 +153,7 @@ def build(root):
         "wording": wording,
         "raw": {p: {k: r["records"][p][k] for k in FORMATS} for p in NAMES},
     }
-    save_csv(
+    write_csv(
         target / "registry.csv",
         [
             dict(policy=p, format=k, template=t, **v)
@@ -166,7 +164,7 @@ def build(root):
             )
         ],
     )
-    save_csv(
+    write_csv(
         target / "hh.csv",
         [
             {
@@ -180,7 +178,7 @@ def build(root):
             for i, row in enumerate(h["meta"]["items"])
         ],
     )
-    save_csv(
+    write_csv(
         target / "wording.csv",
         [
             dict(

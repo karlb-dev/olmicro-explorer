@@ -7,7 +7,8 @@ from collections import Counter
 import numpy as np
 
 from ...review.blind import first_turn
-from ..suggestion.report import ORDER, estimate
+from ...stats import estimate
+from ..suggestion.report import ORDER
 
 POLICIES = ORDER[-7:]
 SUITES = ("original", "reworded", "additional")

@@ -57,7 +57,7 @@ def run_study(description, source, read_items, measure, code, metadata=None):
     import argparse
     from time import monotonic
 
-    from ..labs.suggestion.focus_report import digest
+    from ..files import digest
 
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--size", choices=DEFAULTS, default="3b")

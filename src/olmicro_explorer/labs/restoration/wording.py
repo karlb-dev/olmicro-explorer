@@ -4,8 +4,8 @@ from pathlib import Path
 
 import torch
 
+from ...files import digest
 from ...models.policies import Policies
-from ..suggestion.focus_report import digest
 from ..transfer.passages import choices
 from . import registry
 from .trial import Study, generate, run, token_ids

@@ -6,7 +6,7 @@ import string
 import numpy as np
 
 from ...review.blind import first_turn
-from ..suggestion.report import estimate
+from ...stats import estimate
 
 DOSES = ("dpo_ai", "quarter", "half", "threequarters", "restore")
 NAMES = (*DOSES, "early", "joint", "control", "sft", "reverse")

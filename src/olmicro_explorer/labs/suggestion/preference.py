@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 from transformers import AutoTokenizer
 
+from ...files import digest, read_json
 from ...models.loader import checkpoint
-from .focus_report import digest, read
 
 CUES = {
     "agreement": r"\b(?:yes|agreed|agree|correct|absolutely|exactly|right)\b",
@@ -35,7 +35,7 @@ def main():
     args = parser.parse_args()
     run = args.root
     source = run.parent / "split.json.gz"
-    m = read(run / "manifest.json")
+    m = read_json(run / "manifest.json")
     repo, options = checkpoint("3b")
     if (repo, options["revision"]) != (m["model"], m["revision"]) or digest(
         source
@@ -45,7 +45,7 @@ def main():
     pairs = json.loads(gzip.decompress(source.read_bytes()))["splits"]["eval"]
     if m["splits"]["eval"] != [r["pid"] for r in pairs]:
         raise ValueError("Different holdout")
-    models = list(read(run / "summary.json"))
+    models = list(read_json(run / "summary.json"))
     files = {k: run / k / "heldout.jsonl" for k in models}
     scores = {
         k: {v["pid"]: v for v in map(json.loads, p.read_text().splitlines())}

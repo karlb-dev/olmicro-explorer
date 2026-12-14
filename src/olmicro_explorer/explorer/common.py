@@ -201,16 +201,6 @@ def r(x, digits=4):
     return x
 
 
-def estimate(delta, seed=16029, draws=10000):
-    """Mean and 95% percentile interval over items, matching the mechanics report recipe."""
-    x = np.asarray(delta, dtype=float)
-    if not len(x):
-        return None
-    draw = np.random.default_rng(seed).integers(len(x), size=(draws, len(x)))
-    lo, hi = np.percentile(x[draw].mean(1), [2.5, 97.5])
-    return [float(x.mean()), float(lo), float(hi)]
-
-
 def classical_mds(cos):
     """Two-dimensional embedding of directions from a cosine matrix.
 

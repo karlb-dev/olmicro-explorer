@@ -7,12 +7,12 @@ from time import monotonic, sleep
 
 import torch
 
+from ...files import read_gz, write_gz
 from ...models.policies import Policies
 from ...provenance import matches
 from ...runtime.store import sha
 from ...training.stages import reload
 from ..evidence import world
-from ..transfer.jobs import dump, load
 from ..transfer.passages import choices
 from . import decisions as d
 from . import train
@@ -130,13 +130,13 @@ def main(args):
             "all_orders": name.endswith("-17") and full,
         }
         if dest.exists():
-            if load(dest)["meta"] != meta:
+            if read_gz(dest)["meta"] != meta:
                 raise ValueError("Wrong result identity")
             continue
         reload(bank.model, source, None)
         t = monotonic()
         values = measure(bank.model, full, args.batch, meta["all_orders"])
-        dump(dest, dict(meta=meta, values=values))
+        write_gz(dest, dict(meta=meta, values=values))
         train.persist(root, dest)
         print(
             name,

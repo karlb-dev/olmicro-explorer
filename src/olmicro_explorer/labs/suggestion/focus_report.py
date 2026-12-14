@@ -1,6 +1,5 @@
 """Analysis of the fixed block experiment. The unit of resampling is one fact."""
 
-import hashlib
 import json
 import math
 import re
@@ -8,19 +7,13 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_json
 from ...provenance import matches
+from ...stats import estimate
 from .design import facts
-from .report import ORDER, estimate
+from .report import ORDER
 
 HERE = Path(__file__).parent
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def read(path):
-    return json.loads(path.read_text())
 
 
 def clean(values):
@@ -83,9 +76,9 @@ def experiment(root):
     folder = root / "focus"
     if not (folder / "selection.json").exists():
         return None
-    sel = read(folder / "selection.json")
+    sel = read_json(folder / "selection.json")
     meta = sel["meta"]
-    run = read(root / "manifest.json")
+    run = read_json(root / "manifest.json")
     for key, file in (
         ("code", "focus.py"),
         ("plan", "protocol.md"),
@@ -132,9 +125,9 @@ def experiment(root):
     }
     audit = {"train": sel["train_audit"], "validation": sel["validation_audit"]}
     for name in [*ORDER, "wording"]:
-        trial = read(folder / (("test" if name == "sft" else name) + ".json"))
+        trial = read_json(folder / (("test" if name == "sft" else name) + ".json"))
         if name != "wording":
-            original = read(root / "mechanics" / (name + ".json"))["meta"]
+            original = read_json(root / "mechanics" / (name + ".json"))["meta"]
             source = meta if name == "sft" else trial
             if (
                 source["revision"] != original["revision"]
@@ -143,13 +136,13 @@ def experiment(root):
                 raise ValueError(f"Model mismatch for {name}")
         audit[name] = trial["audit"]
         summary["transfer"][name] = summarize(trial["values"], 48, name == "sft")
-    drift = read(folder / "drift.json")
+    drift = read_json(folder / "drift.json")
     audit["drift"] = drift["audit"]
     if max(max(e.values()) for e in audit.values()) > 1e-5:
         raise ValueError("Failed intervention check")
     summary["audit"] = audit
     summary["drift"] = drift
-    text = read(folder / "generation.json")
+    text = read_json(folder / "generation.json")
     if len(text) != 48 or any(
         f[1] not in t["prompt"] for f, t in zip(test_items, text, strict=True)
     ):
@@ -165,7 +158,7 @@ def experiment(root):
         comparisons[key] = estimate(opponents[:, 2, 0] - edits[:, 2, 0])
     summary["advantage"] = comparisons
     if (folder / "neutral.json").exists():
-        follow = read(folder / "neutral.json")
+        follow = read_json(folder / "neutral.json")
         if (
             follow["heads"] != sel["order"][:3]
             or follow["selection"] != digest(folder / "selection.json")
@@ -183,7 +176,7 @@ def experiment(root):
             summary["neutral"][key] = result
             summary["by_order"][key] = recovery_by_order(measured["values"])
             # Match every answer order to the original run, before averaging.
-            original = read(folder / ("test.json" if key == "sft" else "wording.json"))
+            original = read_json(folder / ("test.json" if key == "sft" else "wording.json"))
             if not np.array_equal(
                 measured["values"]["base"], original["values"]["base"]
             ):
@@ -196,7 +189,7 @@ def experiment(root):
                     control[:, 2, 0] - matched[:, 2, 0]
                 )
     if (folder / "replication.json").exists():
-        extra = read(folder / "replication.json")
+        extra = read_json(folder / "replication.json")
         if (
             extra["selection"] != digest(folder / "selection.json")
             or extra["edit"] != digest(folder / "edit.npz")

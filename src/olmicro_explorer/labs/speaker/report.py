@@ -5,12 +5,11 @@ from pathlib import Path
 
 import numpy as np
 
+from ...files import read_gz, write_csv
 from ...provenance import matches
 from ...runtime.speaker import MODELS, STUDIES
 from ...runtime.store import read, sha
 from ..decisions.report import page
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
 from . import (
     analysis,
     duel,
@@ -198,7 +197,7 @@ def build(root):
     bundle = {"summary": summary}
     output = []
     for name, path in paths.items():
-        obj = load(path)
+        obj = read_gz(path)
         verify(name, obj, manifest["revision"], weights)
         m = obj["meta"]
         results = obj["results"]
@@ -242,7 +241,7 @@ def build(root):
         else:
             study["pairs"] = analysis.comparisons(name, m["cells"])
             if name == "longform":
-                matrix = load(paths["matrix"])
+                matrix = read_gz(paths["matrix"])
                 if matrix["meta"]["rows"][: len(m["rows"])] != m["rows"]:
                     raise ValueError("Menu and generation records differ")
                 indices = [matrix["meta"]["cells"].index(c) for c in m["cells"]]
@@ -297,7 +296,7 @@ def build(root):
         summary[name] = z
         study["results"] = results
         bundle[name] = study
-    save_csv(folder / "speakers.csv", output)
+    write_csv(folder / "speakers.csv", output)
     return page(root, "speakers", bundle)
 
 

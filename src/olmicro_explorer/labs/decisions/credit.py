@@ -9,6 +9,7 @@ import torch
 import torch.nn.functional as F
 from torch import no_grad
 
+from ...files import read_gz, write_gz
 from ...models.lora import Update
 from ...models.policies import Policies
 from ...models.scoring import select
@@ -16,7 +17,6 @@ from ...runtime.store import sha
 from ...training.stages import reload
 from ..evidence import evidence_world as ew
 from ..evidence import world
-from ..transfer.jobs import dump, load
 from . import decisions as d
 from . import train
 from .evaluate import measure
@@ -127,7 +127,7 @@ def run(bank, data, seed):
             start=sha(path / "adapter_model.safetensors"),
         )
         if dest.exists():
-            obj = load(dest)
+            obj = read_gz(dest)
             if (
                 obj["meta"] != meta
                 or sha(folder / "adapter_model.safetensors") != obj["weight"]
@@ -149,7 +149,7 @@ def run(bank, data, seed):
         for f in ("adapter_config.json", "adapter_model.safetensors"):
             train.persist(root, folder / f)
         values = measure(model, False, 128)
-        dump(
+        write_gz(
             dest,
             dict(
                 meta=meta,

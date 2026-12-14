@@ -2,16 +2,14 @@
 
 import re
 import string
-from pathlib import Path
 
 import numpy as np
 
+from ...files import read_gz, write_csv
 from ...provenance import matches
 from ...review.blind import first_turn
 from ...runtime.store import sha
-from ..suggestion.report import estimate
-from ..transfer.jobs import load
-from ..transfer.report import save_csv
+from ...stats import estimate
 from . import conflict as c
 
 
@@ -93,7 +91,7 @@ def analyze(root):
     path = root / "campaign/conflict.json.gz"
     if not path.exists():
         return
-    obj = load(path)
+    obj = read_gz(path)
     if set(obj["scores"]) != set(c.ARMS) or set(obj["replies"]) != set(c.WRITERS):
         return
     meta = obj["meta"]
@@ -177,7 +175,7 @@ def analyze(root):
                 for metric, v in values.items():
                     entry[f"menu{f}_{metric}"] = v[i] if i < len(v) else None
             csv.append(entry)
-    save_csv(root / "campaign/conflict.csv", csv)
+    write_csv(root / "campaign/conflict.csv", csv)
     summary["contrasts"] = label_contrasts(stats)
     new = placement(root)
     if new:
@@ -215,7 +213,7 @@ def placement(root):
     path = root / "campaign/placement.json.gz"
     if not path.exists():
         return
-    obj = load(path)
+    obj = read_gz(path)
     if set(obj["values"]) != set(p.POLICIES):
         return
     m = obj["meta"]
@@ -257,7 +255,7 @@ def placement(root):
                         "top_wrong": scores[i, j, 4] == 1 - ev,
                     }
                 )
-    save_csv(root / "campaign/placement.csv", output)
+    write_csv(root / "campaign/placement.csv", output)
     for method in ("dpo", "ppo", "grpo"):
         a, b = (metrics[method + "_" + s] for s in ("ai", "human"))
         metrics[method] = {k: a[k] - b[k] for k in a}

@@ -2,12 +2,11 @@
 
 from pathlib import Path
 
+from ...files import digest, read_gz
 from ...models.policies import Policies
 from ...runtime.store import copy
 from ...training.stages import reload
 from ..restoration.trial import Study
-from ..suggestion.focus_report import digest
-from ..transfer.jobs import load
 from . import queries as q
 from . import world
 
@@ -15,7 +14,7 @@ from . import world
 def main():
     bank = Policies("275m", "cuda")
     path = bank.root / "followup"
-    original = load(path / "queries.json.gz")
+    original = read_gz(path / "queries.json.gz")
     cases = [q.ew.make_case("confirm", i, q.SEED) for i in range(250)]
     assert not {x["case_id"] for x in cases} & {
         x["id"] for x in original["meta"]["cases"]

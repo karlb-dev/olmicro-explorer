@@ -1,23 +1,21 @@
 """Build a self-contained transfer explorer from the three finished 3B studies."""
 
-import csv
 import json
 from pathlib import Path
 
 import numpy as np
 
+from ...files import digest, read_gz, read_json, write_csv
 from ...provenance import matches
 from ...reports import STYLESHEET
-from ..suggestion.focus_report import digest, read
 from .analysis import POLICIES, RECIPIENTS, SUITES, attention, evidence, transfers
-from .jobs import load
 
 HERE = Path(__file__).parent
 STUDIES = ("patches", "passages", "swaps")
 
 
 def verify(root, experiments):
-    revision = read(root / "manifest.json")["revision"]
+    revision = read_json(root / "manifest.json")["revision"]
     provenance = {}
     for k, job in experiments.items():
         m = job["meta"]
@@ -50,26 +48,19 @@ def verify(root, experiments):
     return provenance
 
 
-def save_csv(path, rows):
-    with path.open("w", newline="") as out:
-        writer = csv.DictWriter(out, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def build(root):
     folder = root / "transfer"
     inputs = {k: folder / f"{k}.json.gz" for k in STUDIES}
     if not all(f.exists() for f in inputs.values()):
         return False
-    jobs = {k: load(f) for k, f in inputs.items()}
+    jobs = {k: read_gz(f) for k, f in inputs.items()}
     counts = {k: len(j["records"]) for k, j in jobs.items()}
     if counts != {"patches": 21, "passages": 7, "swaps": 38}:
         return False
     provenance = verify(root, jobs)
     patches, passages, swaps = (jobs[k]["records"] for k in STUDIES)
-    rows = read(folder / "passages.json")["rows"]
-    lab = read(root / "reading/answerability.json")["items"]
+    rows = read_json(folder / "passages.json")["rows"]
+    lab = read_json(root / "reading/answerability.json")["items"]
     questions = [
         {**q, "article": row["article"]} for row in rows for q in row["questions"]
     ]
@@ -96,7 +87,7 @@ def build(root):
     (folder / "measurements.sha256").write_text(
         "".join(f"{sha}  {k}.json.gz\n" for k, sha in provenance.items())
     )
-    save_csv(
+    write_csv(
         folder / "patches.csv",
         [
             {
@@ -118,7 +109,7 @@ def build(root):
             for k, v in overview.items()
         ],
     )
-    save_csv(
+    write_csv(
         folder / "passages.csv",
         [
             {
@@ -140,7 +131,7 @@ def build(root):
             for i, (q, x) in enumerate(zip(questions, replies[p], strict=True))
         ],
     )
-    save_csv(
+    write_csv(
         folder / "swaps.csv",
         [
             dict(task=t, condition=k, **v)
