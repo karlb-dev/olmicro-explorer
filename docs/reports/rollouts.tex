@@ -1,0 +1,31 @@
+\pagehead{PART II \quad / \quad GRPO ROLLOUTS}{When does a bonus reverse the signal?}{\smallview{answers?tab=trajectory}{Replay a batch}\sep\pg{rules}\sep\pg{group}\sep\pg{protocols}}\label{rollouts}
+\lede{Hold each sampled reply fixed. Remove the bonus and recompute the four advantages. In the second half, the strict bonus reversed 48 signs after an easier start and zero when used throughout.}
+
+\sub{Which replies moved across the group mean?}
+\begin{tikzpicture}[x=\unitx,y=14pt]
+\foreach \v in {0,75,150,225,300}{
+\draw[guide] ({23+.22*\v},-.42)--++(0,4.87);
+\node[axis] at ({23+.22*\v},-.95){\v};}
+\flipPlot
+\end{tikzpicture}
+\note{\legend{pine}{Updates 1--24}\qquad\legend{blue}{Updates 25--48}\quad Each bar counts sign reversals out of 768 samples. Zero advantages are excluded from the reversal count. A positive advantage increases a reply's weight in the unclipped objective.}
+
+\begin{data}{lrrrrrr}
+&\multicolumn{3}{c}{\thd{First half}}&\multicolumn{3}{c}{\thd{Second half}}\\
+\thd{Training rule}&Hits&Varied&Reversals&Hits&Varied&Reversals\\\midrule
+\phaseRows
+\end{data}
+\note{Per half, 192 groups of four across four trajectories. Hits count samples with a bonus. Varied counts groups with different bonuses. On the staged branch the rule switches from either word to format-exact after update 24.}
+
+\strong{Why more reversals than hits?} A bonus of $+2$ on one sample raises the four-reply mean by $0.5$. Another reply that was $0.3$ above the mean now sits $0.2$ below it. Dividing by a positive standard deviation preserves that new sign. Try the \nav{group}{four-sample example}.
+
+\sub{What else changed during training?}
+\begin{data}{lrrrrrrr}
+\thd{Whole run}&Variance&Ties&$\|A\|_2$&Tokens&EOS&Cap&Clip \%\\\midrule
+\rolloutRows
+\end{data}
+\note{Per rule, 384 groups and 1,536 samples. Average within-group population variance of total reward, groups with four equal rewards, mean advantage norm, mean generated length, EOS and non-EOS counts at a limit of 48 tokens. Clip averages the share of token ratios outside $[0.8,1.2]$ per reply on the second pass.}
+
+Only one group had tied rewards. Four standardized advantages have norm 2 when the scale floor is inactive. The strict arm retained a learned signal even when the bonus never varied.
+
+\strong{Limits of replay.} These are each policy’s own samples. Changing the rule alters future samples. Sign reversals alone cannot predict a net gradient or a correct final answer.

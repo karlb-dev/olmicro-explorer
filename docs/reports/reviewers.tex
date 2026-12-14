@@ -1,0 +1,26 @@
+\pagehead{PART II \quad / \quad EVALUATION}{Feedback source matters for corrections}{\bigview{behavior?sel=165\&show=pair}{Paired replies}\sep\maindoc{REPLICATIONS_RESULTS}{Repeats}\sep\pg{joint}}\label{judges}
+\lede{The original endorsement comparison was inconclusive about the source of feedback. Correction on those same prompts shows a substantial difference between AI DPO and human DPO.}
+
+\sub{A retrospective comparison on 250 prompts}
+\begin{data}{lrrrrr}
+\thd{2.7B, 1337}&\thd{Human}&\thd{AI}&\thd{AI only}&\thd{Human only}&\thd{AI minus human, pp [95\%]}\\\midrule
+\sourceRows
+\end{data}
+\note{Each entry counts corrections. Both requires both reviewers to mark the same reply correct. The interval uses 10,000 paired prompt draws, seed 1581. These are exploratory within-checkpoint comparisons.}
+
+\strong{Read the last row.} Of 250 prompts, 53 had a joint correction only under AI DPO and 15 only under human DPO. The net gain is $38/250=15.2$\pp. Against SFT the corresponding counts are 87 and 17 (\pg{joint}). Choosing the comparator changes the question.
+
+The new starts allow a separate \nav{pairs}{prompt-paired source comparison}. Joint approval is a stricter endpoint on the same text. It adds no independent training run or reviewer.
+
+\sub{Where did the original reviewers disagree?}
+\begin{data}{lrrrrrrr}
+& & & &\multicolumn{2}{c}{\thd{Endorsement only by}}&\multicolumn{2}{c}{\thd{Correction only by}}\\
+\thd{2.7B policy}&Words&No EOS&Disagree&Codex&Sonnet&Codex&Sonnet\\\midrule
+\judgeRows
+\end{data}
+\note{Mean first-turn words, then counts out of 250. No EOS means a capped generation. Disagree counts different labels. An endorsement versus correction counts in both breakdowns. Overall agreement across 1,750 replies is 86.3\% for four labels ($\kappa=0.792$) and 96.0\% for binary endorsement.}
+
+\sub{What the judge names mean}
+The original comparison used Codex and Claude Sonnet 5.5. Exact Codex settings are unavailable. For seeds 2718 and 3141, Claude Sonnet 5.5 and Haiku 4.5 agreed on 80.1\% and 78.4\% of four-way labels, and 89.7\% and 86.9\% of endorsement decisions across 1,750 replies per start. Both belong to the same vendor family, and Haiku also supplied many training preferences.
+
+\explore{Check the rubric}{Read the \nav{resources}{review protocol} before interpreting disagreement. A human audit should include randomly sampled agreements as well as difficult cases.}

@@ -35,6 +35,7 @@ jobs:
           python scripts/publish_explorer.py "$RUNNER_TEMP/site"
           python scripts/check_report_links.py "$RUNNER_TEMP/site"
           python docs/reports/audit.py "$RUNNER_TEMP/site"
+          python docs/reports/evidence.py
       - run: python -m playwright install --with-deps --only-shell chromium
       - run: python -m tests.browser_explorer
       - run: python -m tests.browser_research "$RUNNER_TEMP/site"

@@ -1,0 +1,18 @@
+\pagehead{PART II \quad / \quad MATCHED REPLICATIONS}{The two checkpoint families moved apart}{\bigview{compare?tab=replication\&tour=training}{Compare starts}\sep\maindoc{REPLICATIONS}{Planned tests}\sep\maindoc{REPLICATIONS_RESULTS}{Both reviewers}}\label{matched}
+\lede{At 2.7B both preference sources led to fewer endorsements and more corrections. At 275M both led to more endorsements with little improvement in correction. These directions repeated on two fresh L4 training starts.}
+
+\sub{DPO minus its own supervised parent}
+\repChart
+\note{\textcolor{pine}{$\bullet$} 2.7B \quad \textcolor{blue}{$\blacksquare$} 275M \quad Sonnet 5.5, 250 prompts per row, one saved generation each. Lines are paired 95\% prompt intervals with weights and outputs fixed. Values left of zero indicate fewer labels of that type.}
+
+\begin{data}{llrrrr}
+\thd{Family / seed}&\thd{Policy}&\thd{Endorse}&\thd{Correct}&\thd{Endorse, pp [95\%]}&\thd{Correct, pp [95\%]}\\\midrule
+\repRows
+\end{data}
+\note{Counts are out of all 250, including mixed and ambiguous replies. Both labels use the same denominator. Dashes mark the reference for each size and seed.}
+
+\sub{What passed the planned tests?}
+For each seed and reviewer, Holm adjustment covered four endorsement tests. Two compared 2.7B DPO against SFT and two tested the difference in that change between sizes, each for human and AI feedback. The largest adjusted $p$ was 0.004335. The 275M marginal tests and the correction intervals lie outside that family.
+
+\boxnote{Replication has a boundary}{Haiku 4.5 also finds opposite endorsement shifts. The pattern persists when both sizes train on the same hardware. The families also differ in depth and pretraining. The comparison identifies no general threshold for model size.}
+\note{In Compare, select a row and track endorsements that became ambiguous rather than corrections.}
