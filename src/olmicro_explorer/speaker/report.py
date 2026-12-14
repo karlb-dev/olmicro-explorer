@@ -23,6 +23,7 @@ from . import (
     written,
 )
 from . import design as d
+from ..provenance import matches
 
 MODULES = {
     "matrix": measure,
@@ -59,9 +60,9 @@ def verify(name, obj, revision, weights):
     rows, cells = expected(name)
     n = len(rows) * len(cells)
     if (
-        m["study"] != sha(Path(module.__file__))
-        or m["design"] != sha(Path(d.__file__))
-        or m["common"] != sha(Path(measure.__file__))
+        not matches(module.__file__, m["study"])
+        or not matches(d.__file__, m["design"])
+        or not matches(measure.__file__, m["common"])
         or m["weights"] != weights
         or m["revision"] != revision
         or m["rows"] != rows
@@ -74,11 +75,11 @@ def verify(name, obj, revision, weights):
         tests = [list(triad.quiz(c)) for c in triad.QUIZ] + [
             list(triad.binary(c)) for c in triad.BINARY
         ]
-        if m["roles"] != sha(Path(roles.__file__)) or tests != m["quizzes"]:
+        if not matches(roles.__file__, m["roles"]) or tests != m["quizzes"]:
             raise ValueError("Quiz mismatch")
     if name == "titles":
         tests = [list(titles.quiz(c)) for c in triad.QUIZ]
-        if m["triad"] != sha(Path(triad.__file__)) or tests != m["quizzes"]:
+        if not matches(triad.__file__, m["triad"]) or tests != m["quizzes"]:
             raise ValueError("Title quiz mismatch")
     if len(m["sequences"]) != n + len(tests) or len(m["texts"]) != n:
         raise ValueError("Prompt count")
@@ -131,7 +132,7 @@ def verify(name, obj, revision, weights):
                 *[k + str(i) for k in patch.REGIONS for i in patch.DEPTHS],
             }
             if name == "route":
-                if m["roles"] != sha(Path(roles.__file__)) or m["tests"] != {
+                if not matches(roles.__file__, m["roles"]) or m["tests"] != {
                     str(k): v for k, v in route.TESTS.items()
                 }:
                     raise ValueError("Invalid interventions")
@@ -150,7 +151,7 @@ def verify(name, obj, revision, weights):
             continue
         if name == "longform":
             if (
-                m["written"] != sha(Path(written.__file__))
+                not matches(written.__file__, m["written"])
                 or m["limit"] != longform.LIMIT
             ):
                 raise ValueError("Unexpected decoder")

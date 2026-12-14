@@ -27,7 +27,7 @@ def verify(root, experiments):
         if (
             m["weights"] != weights
             or m["revision"] != revision
-            or m["code"] != digest(HERE / (k + ".py"))
+            or not matches(HERE / (k + ".py"), m["code"])
         ):
             raise ValueError(f"Unexpected {k} provenance")
         provenance[k] = digest(root / f"transfer/{k}.json.gz")
@@ -36,7 +36,7 @@ def verify(root, experiments):
         p["heads"] != [9, 5, 10]
         or set(p["suites"]) != set(SUITES)
         or any(len(v) != 48 for v in p["suites"].values())
-        or p["neutral_code"] != digest(HERE.parent / "mechanics/neutral.py")
+        or not matches(HERE.parent / "mechanics/neutral.py", p["neutral_code"])
         or p["selection"] != digest(root / "focus/selection.json")
         or not matches(HERE / "prepare.py", e["prompt"])
         or s["scorer"] != e["code"]

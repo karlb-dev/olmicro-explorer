@@ -30,12 +30,21 @@ class LayoutTests(unittest.TestCase):
 
     def test_legacy_hash_is_bound_to_file_and_path(self):
         path = provenance.PACKAGE / "mechanics/focus.py"
-        before = provenance.LEGACY["mechanics/focus.py"]["previous"]
+        before = provenance.LEGACY["mechanics/focus.py"]["previous"][0]
         self.assertTrue(provenance.matches(path, before))
+        self.assertTrue(provenance.matches(str(path), before))
         self.assertFalse(provenance.matches(path, "0" * 64))
         copy = self.root / path.name
         copy.write_bytes(path.read_bytes())
         self.assertFalse(provenance.matches(copy, before))
+
+    def test_every_legacy_entry_names_the_current_file(self):
+        # An entry only vouches for one exact file: any later edit must be reviewed again.
+        for name, entry in provenance.LEGACY.items():
+            with self.subTest(name):
+                self.assertEqual(provenance.digest(provenance.PACKAGE / name), entry["source"])
+                self.assertTrue(entry["reason"])
+                self.assertTrue(all(len(d) == 64 for d in entry["previous"]))
 
     def test_overview_excludes_stale_pages_and_escapes_labels(self):
         for page in ("sycophancy.html", "rewards.html"):

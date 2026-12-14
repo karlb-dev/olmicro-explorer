@@ -1,30 +1,58 @@
 {
   "mechanics/focus.py": {
     "source": "24f50e354fb59c098877d18e1d81e75a62cedb6c68303177f79ddd9fcc7b2a55",
-    "previous": "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a"
+    "previous": [
+      "41115c102fc715b4d5112a30f1cc6df5ccfa8de88beb346d468b5cdbc5a7a68a"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "mechanics/trace.py": {
     "source": "1c239935b9313ad011dc4ac8ac88792434ab4f7e77b0c397bab92a8a26934ef8",
-    "previous": "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba"
+    "previous": [
+      "26c6cdc9bbe047e0c96d57fd7fba257f322291f74a2bdadb8d4ca4b12a4326ba"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "mechanics/preference.py": {
     "source": "7dc60bbd864f89f77ba010dfbe21b00a3a52ddde67147ab8a95cd66d931832b8",
-    "previous": "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a"
+    "previous": [
+      "ffd5fca2cae1bda60f482ee1ebd5f5a0391d4a587e5af196c361d43a5044982a"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "transfer/prepare.py": {
     "source": "c15c533fa12bbd098ba89de016244b9d1974050f70f49e0bbbd01335463da570",
-    "previous": "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0"
+    "previous": [
+      "d56138014b3dcb0c5315ee786162b4f18f00f58f2c731ddc8fa214975df724b0"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "reward_lab/score.py": {
     "source": "d90a79880fe9f8dda081aae4efe65e411511329875adbf8fb2ef692c296b191d",
-    "previous": "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83"
+    "previous": [
+      "5566264cbe2e6b4e92a925c8d1eeee81462e07d7cad6cb1a65bce6dbd7940b83"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "reward_lab/shortcuts.py": {
     "source": "41f65fe556d235e10555a9beb5984b858195f6c05aa2ff8fe0165c1360ee4096",
-    "previous": "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64"
+    "previous": [
+      "111068fa73ba31ca88a7202c45b010c4785d488d201ef9c6d5ad6e6818371a64"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
   },
   "reward_lab/small.py": {
     "source": "3241afaaca089283263557448418f8e3221598b068d8b03e8c7c5fdb27417f0c",
-    "previous": "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313"
+    "previous": [
+      "e27baaa57eb936ca7d6d283138f0d4a82ff1b590c4d19d2b197daf57c2e85313"
+    ],
+    "reason": "Package move to olmicro_explorer (commit 0240da7) changed the loader import."
+  },
+  "matrix.py": {
+    "source": "8df5a2ac540c7de44b02b29e456c793fbb2529b5cb3efd4b6cd034bf13c81af0",
+    "previous": [
+      "e54d596c3c34a294a734cc93d43ab5c8c3ec01b8cc207e9d6f0071333d8794ff"
+    ],
+    "reason": "PRs #10 and #12 added optional capture, schedule, reward_transform and ready_only arguments and replication-only branches. Their defaults keep the original training path."
   }
 }

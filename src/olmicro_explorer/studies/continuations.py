@@ -6,6 +6,7 @@ from pathlib import Path
 from ..experiment import reload
 from . import answers
 from .common import check_plan, load, manifest, read, save, sha
+from ..provenance import matches
 
 
 def main():
@@ -16,7 +17,7 @@ def main():
     a = p.parse_args()
     source = a.out.parent / "records"
     earlier = read(source / "plan.json")
-    if not earlier["limit"] < a.limit or earlier["code"] != sha(answers.__file__):
+    if not earlier["limit"] < a.limit or not matches(answers.__file__, earlier["code"]):
         raise ValueError("Wrong reference trials")
     m = load(a.root)
     check_plan(

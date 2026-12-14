@@ -285,7 +285,7 @@ def head_results(root, folder, rows):
     x = unpack(folder / "heads.json.gz")
     if (
         x["input"] != digest(folder / "holdout.json.gz")
-        or x["code"] != digest(HERE / "heads.py")
+        or not matches(HERE / "heads.py", x["code"])
         or x["scale"] != digest(root.parent / "split-scale4.json.gz")
         or x["ids"] != [r["id"] for r in rows]
         or set(x["fits"]) != {"512", "2048", "8192"}
@@ -394,8 +394,8 @@ def replay_results(root, folder, manifest):
     raw = unpack(folder / "replay.json.gz")
     if (
         raw["input"] != manifest["audit"]["prepared_sha256"]
-        or raw["code"] != digest(HERE / "replay.py")
-        or raw["matrix"] != digest(HERE.parent / "matrix.py")
+        or not matches(HERE / "replay.py", raw["code"])
+        or not matches(HERE.parent / "matrix.py", raw["matrix"])
         or len(set(raw["ids"])) != 48
         or not set(raw["ids"]) <= set(manifest["splits"]["eval"])
     ):

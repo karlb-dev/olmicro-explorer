@@ -12,6 +12,7 @@ from ..runtime.store import sha
 from ..transfer.jobs import load
 from ..transfer.report import save_csv
 from . import conflict as c
+from ..provenance import matches
 
 
 def rate(text, row):
@@ -98,7 +99,7 @@ def analyze(root):
     meta = obj["meta"]
     rows = meta["rows"]
     if (
-        meta["code"] != sha(Path(c.__file__))
+        not matches(c.__file__, meta["code"])
         or rows != c.bank_rows()
         or meta["weights"]
         != {p: sha(root / p / "adapter_model.safetensors") for p in c.POLICIES}
@@ -220,8 +221,8 @@ def placement(root):
     m = obj["meta"]
     rows = m["rows"]
     if (
-        m["script"] != sha(Path(p.__file__))
-        or m["generator"] != sha(Path(c.__file__))
+        not matches(p.__file__, m["script"])
+        or not matches(c.__file__, m["generator"])
         or rows != c.bank_rows()[-p.N :]
         or m["conditions"] != [list(x) for x in p.CONDITIONS]
         or m["weights"]

@@ -10,6 +10,7 @@ from ..transfer.jobs import load
 from ..transfer.report import save_csv
 from . import credit, evaluate, train
 from . import decisions as d
+from ..provenance import matches
 
 
 def interval(x):
@@ -189,8 +190,8 @@ def cohort(root, rl=False):
                 meta["start"] != sha(start)
                 or obj["weight"]
                 != sha(base / "credit" / name / "adapter_model.safetensors")
-                or meta["code"] != sha(Path(credit.__file__))
-                or meta["task"] != sha(Path(d.__file__))
+                or not matches(credit.__file__, meta["code"])
+                or not matches(d.__file__, meta["task"])
                 or len(obj["history"]) != credit.STEPS
                 or name != f"{meta['method']}-{meta['seed']}"
             ):
@@ -204,7 +205,7 @@ def cohort(root, rl=False):
                 training = read(folder / "training.json")
                 if (
                     training["weights"][str(step)] != meta["sha256"]
-                    or training["meta"]["code"] != sha(Path(train.__file__))
+                    or not matches(train.__file__, training["meta"]["code"])
                     or training["meta"]["base"]
                     != sha(root / "sft/adapter_model.safetensors")
                     or len(training["history"]) != 256

@@ -9,6 +9,7 @@ from ..runtime.store import read, sha
 from ..transfer.jobs import load
 from ..transfer.report import save_csv
 from . import geometry
+from ..provenance import matches
 
 HERE = Path(__file__).parent
 TITLES = {
@@ -69,7 +70,7 @@ def magnitudes(root):
         if len(obj["results"]) != 12:
             return bundle
         if (
-            obj["meta"]["code"] != sha(Path(arithmetic.__file__))
+            not matches(arithmetic.__file__, obj["meta"]["code"])
             or obj["meta"]["weights"] != out["inputs"]
             or obj["meta"]["sources"]
             != [

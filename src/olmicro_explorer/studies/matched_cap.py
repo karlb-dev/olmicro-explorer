@@ -6,6 +6,7 @@ from pathlib import Path
 from ..experiment import reload
 from . import answers
 from .common import check_plan, load, manifest, read, save, sha
+from ..provenance import matches
 
 
 def main():
@@ -16,7 +17,7 @@ def main():
     source = a.out.parent / "records"
     earlier = read(source / "plan.json")
     m = load(a.root)
-    if earlier["code"] != sha(answers.__file__) or earlier["dtype"] != str(
+    if not matches(answers.__file__, earlier["code"]) or earlier["dtype"] != str(
         m.base.dtype
     ):
         raise ValueError("Wrong generator")

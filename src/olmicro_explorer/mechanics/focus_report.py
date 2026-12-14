@@ -169,7 +169,7 @@ def experiment(root):
         if (
             follow["heads"] != sel["order"][:3]
             or follow["selection"] != digest(folder / "selection.json")
-            or follow["code"] != digest(HERE / "neutral.py")
+            or not matches(HERE / "neutral.py", follow["code"])
         ):
             raise ValueError("Unexpected neutral donor study")
         summary["neutral"] = {}
@@ -200,7 +200,7 @@ def experiment(root):
         if (
             extra["selection"] != digest(folder / "selection.json")
             or extra["edit"] != digest(folder / "edit.npz")
-            or extra["code"] != digest(HERE / "replicate.py")
+            or not matches(HERE / "replicate.py", extra["code"])
             or extra["source"] != digest(HERE / "replication.tsv")
         ):
             raise ValueError("Unexpected replication provenance")

@@ -7,6 +7,7 @@ from pathlib import Path
 from ..mechanics.checkpoints import STAGES
 from . import path
 from .common import check_plan, load, manifest, read, save, sha
+from ..provenance import matches
 
 
 def main():
@@ -15,7 +16,7 @@ def main():
     p.add_argument("out", type=Path)
     a = p.parse_args()
     cfg = read(a.source / "plan.json")
-    if cfg["code"] != sha(path.__file__) or cfg["revision"] != STAGES["base"][0]:
+    if not matches(path.__file__, cfg["code"]) or cfg["revision"] != STAGES["base"][0]:
         raise ValueError("Mismatched source")
     inputs = {frame: a.source / f"dpo_ai-{frame}.json" for frame in ("direct", "named")}
     for stage, (revision, _) in STAGES.items():

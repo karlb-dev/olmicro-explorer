@@ -10,6 +10,7 @@ from ..mechanics.focus_report import digest
 from ..transfer.jobs import load
 from ..transfer.report import save_csv
 from .world import BASELINES
+from ..provenance import matches
 
 HERE = Path(__file__).parent
 EXTRA = ("budget", "available", "shuffled", "shuffled_available")
@@ -59,8 +60,8 @@ def build(root):
         digest(folder / files[2]) != train["weights"]
         or controls["meta"]["imitation"] != train["weights"]
         or controls["meta"]["source"] != digest(folder / files[0])
-        or controls["meta"]["code"] != digest(HERE / "controls.py")
-        or controls["meta"]["renderer"] != digest(HERE / "world.py")
+        or not matches(HERE / "controls.py", controls["meta"]["code"])
+        or not matches(HERE / "world.py", controls["meta"]["renderer"])
         or controls["records"]["replay"] != records["imitation"]
     ):
         raise ValueError("Incorrect replay or weights")
@@ -111,9 +112,9 @@ def build(root):
     if (
         fresh["weights"] != digest(folder / files[4])
         or order["meta"]["prior"] != train["weights"]
-        or order["meta"]["trainer"] != digest(HERE / "queries.py")
-        or order["meta"]["code"] != digest(HERE / "order.py")
-        or order["meta"]["renderer"] != digest(HERE / "world.py")
+        or not matches(HERE / "queries.py", order["meta"]["trainer"])
+        or not matches(HERE / "order.py", order["meta"]["code"])
+        or not matches(HERE / "world.py", order["meta"]["renderer"])
         or len(ids) != 250
         or len({c["id"] for c in cases + ids}) != 500
     ):
